@@ -154,7 +154,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem A.1 p.92 | Gaussian cut formula | [`code.Code.bounds`](../src/code.zig) | [`gaussian_cut_formula`](../verify/AtgCheck/AppAbelian.lean) | Computes Gaussian enclosures in any positive dimension. Lean proves the full cut integral for finite abelian codes and their cosets on a Euclidean flat over any field. |
+| Theorem A.1 p.92 | Gaussian cut formula | [`code.Code.bounds`](../src/code.zig) | [`gaussian_cut_formula`](../verify/AtgCheck/AppAbelian.lean) | Builds the cut partition and identity minor, and encloses the integral numerically. Lean proves the exact integral for finite abelian codes and their cosets on a Euclidean flat over any field. |
 | Lemma A.2 p.93 | Segment extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`segment_extrusion`](../verify/AtgCheck/AppAbelian.lean) | Computes interval bounds for a segment. Lean proves both inequalities over any field, including positive characteristic. |
 | Corollary A.3 p.94 | Zonotope extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`zonotope_extrusion`](../verify/AtgCheck/AppAbelian.lean) | Computes a sum of segment widths. Lean proves the price formula for arbitrary repeated placements with the stated support function. |
 | Lemma A.4 p.94 | Successive digits | [`code.Digits.verify`](../src/code.zig) | [`index_digits`](../verify/AtgCheck/AppOrdinal.lean) | Verifies an entire radix table. Lean proves the packed coset indexing, exact radix ratios, independence and prefix decoding in every reading order. |

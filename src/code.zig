@@ -52,6 +52,91 @@ fn checkWords(groups: []const Alphabet, entries: []const usize) !void {
     for (entries, 0..) |x, k| if (x >= groups[k % groups.len].order) return error.InvalidIndex;
 }
 
+/// Nonzero blocks of a flattening. For codewords i and j the row
+/// from i and column from j are compatible iff state[i] == state[j].
+/// Each representative selects a row and a column of an identity minor.
+pub const CutBlocks = struct {
+    allocator: Allocator,
+    left_size: usize,
+    right_size: usize,
+    state: []const usize,
+    representatives: []const usize,
+
+    pub fn deinit(b: *CutBlocks) void {
+        b.allocator.free(b.state);
+        b.allocator.free(b.representatives);
+        b.* = undefined;
+    }
+
+    pub fn rank(b: CutBlocks) usize {
+        return b.representatives.len;
+    }
+
+    pub fn rowsPerBlock(b: CutBlocks) usize {
+        return @divExact(b.left_size, b.rank());
+    }
+
+    pub fn colsPerBlock(b: CutBlocks) usize {
+        return @divExact(b.right_size, b.rank());
+    }
+
+    /// Check every pair of words by gluing their two projections and
+    /// consulting the original code. Costs O(|C|² times the number of sites).
+    pub fn verify(b: CutBlocks, a: Allocator, c: Code, left: []const usize) !void {
+        if (b.state.len != c.count() or b.rank() == 0 or b.rank() > c.count()) return error.InvalidBlock;
+        const pick = try layout.mask(a, c.groups.len, left);
+        defer a.free(pick);
+        const right = try a.alloc(usize, pick.len - left.len);
+        defer a.free(right);
+        var j: usize = 0;
+        for (pick, 0..) |in_left, k| if (!in_left) {
+            right[j] = k;
+            j += 1;
+        };
+        if (b.left_size != try c.projectionSize(a, left) or b.right_size != try c.projectionSize(a, right))
+            return error.InvalidBlock;
+        if (b.left_size % b.rank() != 0 or b.right_size % b.rank() != 0 or
+            @as(u128, b.rank()) * c.count() != @as(u128, b.left_size) * b.right_size)
+            return error.InvalidBlock;
+        for (b.representatives, 0..) |r, k| if (r >= c.count() or b.state[r] != k) return error.InvalidBlock;
+        var words = std.StringHashMap(void).init(a);
+        defer words.deinit();
+        for (0..c.count()) |i| try words.put(std.mem.sliceAsBytes(c.word(i)), {});
+        const pair = try a.alloc(usize, c.groups.len);
+        defer a.free(pair);
+        for (b.state, 0..) |s, i| {
+            if (s >= b.rank()) return error.InvalidBlock;
+            for (b.state, 0..) |t, k| {
+                for (pair, pick, c.word(i), c.word(k)) |*v, in_left, u, w| v.* = if (in_left) u else w;
+                if (words.contains(std.mem.sliceAsBytes(pair)) != (s == t)) return error.InvalidBlock;
+            }
+        }
+    }
+
+    fn root(parent: []usize, start: usize) usize {
+        var node = start;
+        while (parent[node] != node) {
+            parent[node] = parent[parent[node]];
+            node = parent[node];
+        }
+        return node;
+    }
+
+    fn connect(parent: []usize, sizes: []usize, index: *std.StringHashMap(usize), key: []const usize, word: usize) !void {
+        const entry = try index.getOrPut(std.mem.sliceAsBytes(key));
+        if (!entry.found_existing) {
+            entry.value_ptr.* = word;
+            return;
+        }
+        var x = root(parent, entry.value_ptr.*);
+        var y = root(parent, word);
+        if (x == y) return;
+        if (sizes[y] > sizes[x]) std.mem.swap(usize, &x, &y);
+        parent[y] = x;
+        sizes[x] += sizes[y];
+    }
+};
+
 pub const Code = struct {
     allocator: Allocator,
     groups: []const Alphabet,
@@ -164,6 +249,59 @@ pub const Code = struct {
         const v = try c.projectionSize(a, right);
         return @intCast(@divExact(@as(u128, u) * v, c.count()));
     }
+    /// Form the quotient by the sum of the left and right kernels.
+    /// Union words with one equal projection, using separate hash tables
+    /// for the two sides even when their tuple dimensions coincide.
+    pub fn cutBlocks(c: Code, a: Allocator, left: []const usize) !CutBlocks {
+        const pick = try layout.mask(a, c.groups.len, left);
+        defer a.free(pick);
+        const keys = try a.alloc(usize, c.entries.len);
+        defer a.free(keys);
+        const parent = try a.alloc(usize, c.count());
+        defer a.free(parent);
+        const sizes = try a.alloc(usize, c.count());
+        defer a.free(sizes);
+        @memset(sizes, 1);
+        var l = std.StringHashMap(usize).init(a);
+        defer l.deinit();
+        var r = std.StringHashMap(usize).init(a);
+        defer r.deinit();
+        for (0..c.count()) |i| {
+            const key = keys[i * pick.len ..][0..pick.len];
+            var j: usize = 0;
+            var k = left.len;
+            for (pick, c.word(i)) |in_left, symbol| {
+                if (in_left) {
+                    key[j] = symbol;
+                    j += 1;
+                } else {
+                    key[k] = symbol;
+                    k += 1;
+                }
+            }
+            parent[i] = i;
+            try CutBlocks.connect(parent, sizes, &l, key[0..left.len], i);
+            try CutBlocks.connect(parent, sizes, &r, key[left.len..], i);
+        }
+        const states = try a.alloc(usize, c.count());
+        errdefer a.free(states);
+        var representatives: std.ArrayList(usize) = .empty;
+        defer representatives.deinit(a);
+        // Reuse the sizes array to label components by first occurrence.
+        @memset(sizes, c.count());
+        for (states, 0..) |*state, i| {
+            const root = CutBlocks.root(parent, i);
+            if (sizes[root] == c.count()) {
+                sizes[root] = representatives.items.len;
+                try representatives.append(a, i);
+            }
+            state.* = sizes[root];
+        }
+        if (@as(u128, l.count()) * r.count() != @as(u128, representatives.items.len) * c.count())
+            return error.NotCoset;
+        return .{ .allocator = a, .left_size = l.count(), .right_size = r.count(), .state = states, .representatives = try representatives.toOwnedSlice(a) };
+    }
+
     pub fn logRank(c: Code, a: Allocator, left: []const usize) !f64 {
         return @log2(@as(f64, @floatFromInt(try c.cutRank(a, left))));
     }
@@ -339,9 +477,45 @@ pub const Digits = struct {
     }
 
     pub fn wordIndex(d: Digits, symbols: []const usize) !usize {
-        return d.decoder[try layout.encode(d.radices, symbols)];
+        const k = try layout.encode(d.radices, symbols);
+        if (k >= d.decoder.len or d.decoder[k] >= d.decoder.len) return error.InvalidDecoder;
+        return d.decoder[k];
     }
 };
+
+test "A.1 quotient states, rectangular all-ones blocks and an identity minor" {
+    const t = std.testing;
+    const a = t.allocator;
+    const groups = [_]Alphabet{ .cyclic(2), .cyclic(2), .cyclic(2), .cyclic(3) };
+    // The two sides share one bit and have independent local alphabets of sizes 2 and 3.
+    var c = try Code.generate(a, &groups, &.{ 1, 0, 1, 0, 0, 1, 0, 0, 0, 0, 0, 1 }, &.{ 0, 0, 1, 2 }, 12);
+    defer c.deinit();
+    var blocks = try c.cutBlocks(a, &.{ 1, 0 });
+    defer blocks.deinit();
+    try blocks.verify(a, c, &.{ 0, 1 });
+    try t.expectEqual(2, blocks.rank());
+    try t.expectEqual(2, blocks.rowsPerBlock());
+    try t.expectEqual(3, blocks.colsPerBlock());
+    const bad = try a.dupe(usize, blocks.state);
+    defer a.free(bad);
+    var corrupt = blocks;
+    corrupt.state = bad;
+    bad[bad.len - 1] ^= 1;
+    try t.expectError(error.InvalidBlock, corrupt.verify(a, c, &.{ 0, 1 }));
+    try t.expectError(error.DuplicateIndex, c.cutBlocks(a, &.{ 1, 1 }));
+    for (0..16) |mask| {
+        var side: [4]usize = undefined;
+        var n: usize = 0;
+        for (0..4) |j| if ((mask >> @intCast(j)) & 1 != 0) {
+            side[n] = j;
+            n += 1;
+        };
+        var b = try c.cutBlocks(a, side[0..n]);
+        defer b.deinit();
+        try b.verify(a, c, side[0..n]);
+        try t.expectEqual(try c.cutRank(a, side[0..n]), b.rank());
+    }
+}
 
 test "A.4 parity first and second; both orders decode" {
     const a = std.testing.allocator;

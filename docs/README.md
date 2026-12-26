@@ -23,6 +23,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |
 | Replay multiprecision stages and check the final identity | [Rail recovery](rail-replay.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
+| Compute cut ranks and Gaussian integrals of abelian codes | [Appendix A](appendix-a.md) |
 | Look up a theorem, lemma or definition | [Results by number](results.md) |
 | Find the code for a paper equation | [Paper-to-code reference](coverage.md) |
 | Check a proof | [Verification scope](verification.md) · [Run Lean](../verify/README.md) |

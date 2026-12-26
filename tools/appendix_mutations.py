@@ -18,4 +18,6 @@ def alter(body, mutant):
            "def decodeRow : Fin 4 → Fin 4 := ![2,0,3,1]", "theorem decodeTable :")
     change("(flattening component offset K rowCut).rank = 2",
            "(flattening component offset K rowCut).rank = 3", "theorem rankEveryField ", 2)
+    change("def blockWitness : Fin 2 → Fin 4 := ![0,1]",
+           "def blockWitness : Fin 2 → Fin 4 := ![0,2]", "theorem blockMinor :")
     return mutant, checks

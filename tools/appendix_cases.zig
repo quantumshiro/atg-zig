@@ -67,6 +67,20 @@ fn abelian(a: Allocator, w: *Writer) !void {
         \\def rowCut : Finset (Fin 2) := {0}
         \\
     );
+    var blocks = try c.cutBlocks(a, &.{0});
+    defer blocks.deinit();
+    try blocks.verify(a, c, &.{0});
+    try w.writeAll("def blockState : Fin 4 → ℕ := ");
+    try vector(w, blocks.state);
+    try w.writeAll("\ndef blockWitness : Fin 2 → Fin 4 := ");
+    try vector(w, blocks.representatives);
+    try w.writeAll(
+        \\
+        \\theorem blockMinor : ∀ i, blockState (blockWitness i) = i.val := by decide +kernel
+        \\theorem glueTable : ∀ i j, blockState i = blockState j ↔
+        \\    ∃ k, codeRows k 0 = codeRows i 0 ∧ codeRows k 1 = codeRows j 1 := by decide +kernel
+        \\
+    );
     try w.print("theorem projected : projCount component rowCut = {d} := by decide +kernel\n", .{try c.projectionSize(a, &.{0})});
     try w.print("theorem rankEveryField (K : Type) [Field K] : (flattening component offset K rowCut).rank = {d} := by\n", .{try c.cutRank(a, &.{0})});
     try w.writeAll(
