@@ -128,7 +128,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`partial_sum`](../verify/AtgCheck/Acceleration.lean) | Schedules finite stages. Lean proves a single denominator bound and error reserve at every stage of the OpenAI recursion. |
+| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`wired`](../verify/AtgCheck/StageDescentSplice.lean) | Schedules finite stages. Lean proves the one-layer precision and denominator bounds, prices the catalyst contacts and derives the layout price from the wired restriction. |
 
 ## Section 16
 
