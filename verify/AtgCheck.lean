@@ -1,3 +1,4 @@
+import AtgCheck.SubstitutionDigits
 import AtgCheck.WireSums
 import AtgCheck.Coordinate
 import AtgCheck.OptimalFlux

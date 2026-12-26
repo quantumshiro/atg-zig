@@ -30,6 +30,7 @@ pub fn main(init: std.process.Init) !void {
     try motionCertificate(a, w);
     try fluxCertificate(a, w);
     try tileCertificate(a, w);
+    try substitutionCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -1012,6 +1013,52 @@ fn tileCertificate(a: Allocator, w: *Writer) !void {
         \\#print axioms AtgCheck.PerCopy.Sequence.prices
         \\#print axioms AtgCheck.PerCopy.Sequence.Menu.lower_bound
         \\end TileCheck
+        \\
+    );
+}
+
+fn substitutionCertificate(a: Allocator, w: *Writer) !void {
+    const sub = atg.substitution.wide;
+    const p = sub.Parameters{ .u = 2, .b = 7, .extra = 2, .max_fee = 3, .level = 4, .delta = 1, .denominator = 3 };
+    const r = try p.rates();
+    const prog = atg.program.Program{ .bits = 0, .pins = &.{}, .gates = &.{} };
+    var v = atg.graded.Entry{};
+    defer v.deinit(a);
+    try v.low.add(a, .{ .m = 1, .exp = -40 }, false);
+    try v.high.add(a, .{ .m = 1, .exp = 307 }, false);
+    try v.z.append(a, v.low, true);
+    try v.z.append(a, v.high, true);
+    const rows = [_]sub.Row{.{ .one = false, .value = v }};
+    const blocks = [_]sub.Block{.{ .copies = 1, .fee = 3, .rows = &rows }};
+    const terms = [_]sub.Term{.{ .exterior = prog, .exponent = -12, .blocks = &blocks }};
+    var out = try sub.evaluate(a, 0, &terms, p, .{});
+    defer out.deinit();
+    try w.writeAll(
+        \\
+        \\namespace SubstitutionCheck
+        \\open AtgCheck.Substitution
+        \\noncomputable def config : Parameters :=
+        \\  ⟨2, 7/3, 1/3, 1, 4, 2, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num, by norm_num⟩
+        \\
+    );
+    try w.print("def selectedRate : ℕ := {d}\n", .{r.high});
+    try w.print("theorem lowRate : config.lowRate = {d} := by norm_num [Parameters.lowRate, config]\n", .{r.low});
+    try w.writeAll("theorem highRate : config.highRate = selectedRate := by norm_num [Parameters.highRate, Parameters.highBase, lowRate, config, selectedRate, Parameters.lowRate]\n");
+    try w.print("theorem bottom : config.bottom = {d} := by norm_num [Parameters.bottom, config]\n", .{r.bottom});
+    try w.print("theorem budgets : config.mass = {d} ∧ config.bits = {d} := by\n  unfold Parameters.mass Parameters.bits\n  rw [Nat.floor_eq_iff' (by decide), Nat.ceil_eq_iff (by decide)]\n  norm_num [config]\n", .{ r.mass, r.path_bits });
+    inline for (.{ "retained", "lo", "hi", "paths" }, .{ out.retained, out.low, out.high, out.paths }) |name, val| {
+        try w.print("def {s} : ℚ := ", .{name});
+        try atg.lean_export.wideSum(w, val.data[0]);
+        try w.writeAll("\n");
+    }
+    try w.writeAll(
+        \\theorem entry : retained + hi + lo = 0 ∧ paths = 1 := by norm_num [retained,hi,lo,paths]
+        \\theorem kept : retained = (2:ℚ)^(-12:ℤ)*(-2^307 - (2:ℚ)^(-40:ℤ)) := by decide +kernel
+        \\theorem parts : hi = (2:ℚ)^295 ∧ lo = (2:ℚ)^(-52:ℤ) := by norm_num [hi,lo]
+        \\#print axioms AtgCheck.Substitution.substitution
+        \\#print axioms AtgCheck.Substitution.exponent
+        \\#print axioms AtgCheck.Substitution.from_template
+        \\end SubstitutionCheck
         \\
     );
 }

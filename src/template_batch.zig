@@ -74,7 +74,7 @@ pub const Product = struct {
     }
 };
 
-const Position = struct { low: u64, high: u64 };
+const Position = struct { low: u128, high: u128 };
 const States = std.AutoHashMapUnmanaged(Position, Sum);
 
 fn clear(m: *States, a: A) void {
@@ -134,6 +134,17 @@ pub const Expansion = struct {
 /// cutoffs and is responsible for the norm and divisibility estimates.
 /// Each factor must sum to its demand, since the absorbed buckets use it.
 pub fn expand(a: A, factors: []const Factor, cut: Cut, max_states: usize) !Expansion {
+    return expandWith(a, factors, cut.low, cut.high, max_states);
+}
+
+pub const Weighted = struct { width: u128, demand: i8, value: Entry };
+
+pub fn weighted(a: A, factors: []const Weighted, cap: u128, max_states: usize) !Expansion {
+    if (cap == math.maxInt(u128)) return error.Overflow;
+    return expandWith(a, factors, cap, cap, max_states);
+}
+
+fn expandWith(a: A, factors: anytype, low: u128, high: u128, max_states: usize) !Expansion {
     if (max_states == 0) return error.StateLimit;
     for (factors) |f| {
         var diff = try f.value.total(a);
@@ -155,8 +166,8 @@ pub fn expand(a: A, factors: []const Factor, cut: Cut, max_states: usize) !Expan
     try prev.put(a, zero, .{});
     try prev.getPtr(zero).?.add(a, .{ .m = 1, .exp = 0 }, false);
     var peak: usize = 1;
-    const lost = Position{ .low = @as(u64, cut.low) + 1, .high = 0 };
-    const high_bin = @as(u64, cut.high) + 1;
+    const lost = Position{ .low = low + 1, .high = 0 };
+    const high_bin = high + 1;
     for (factors) |f| {
         var total = try Sum.fromInt(a, f.demand);
         defer total.deinit(a);
@@ -171,14 +182,14 @@ pub fn expand(a: A, factors: []const Factor, cut: Cut, max_states: usize) !Expan
                 try push(a, &next, lost, v, total, max_states);
                 continue;
             }
-            const lo = k.low + f.width;
+            const lo = k.low +| f.width;
             const add_low = if (lo >= lost.low) lost else Position{ .low = lo, .high = k.high };
             try push(a, &next, add_low, v, f.value.low, max_states);
             if (k.high == high_bin) {
                 try push(a, &next, k, v, both, max_states);
             } else {
                 try push(a, &next, k, v, f.value.z, max_states);
-                try push(a, &next, .{ .low = k.low, .high = @min(high_bin, k.high + f.width) }, v, f.value.high, max_states);
+                try push(a, &next, .{ .low = k.low, .high = @min(high_bin, k.high +| f.width) }, v, f.value.high, max_states);
             }
         }
         peak = @max(peak, next.count());

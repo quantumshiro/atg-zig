@@ -96,7 +96,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Theorem 9.1 p.35 | Conditional acceleration | [`accelerator.conditional`](../src/accelerator.zig) | [`replicate_exact`](../verify/AtgCheck/Compression.lean) | Runs conditional finite constructions. No universal speedup or general extraction from cube exclusion. |
-| Lemma 9.2 p.37 | Substitution at fixed precision | [`program.evaluateWide`](../src/program.zig) | [`split`](../verify/AtgCheck/Certified.lean) | Evaluates descriptors and verifies both tails at the chosen exponent. |
+| Lemma 9.2 p.37 | Substitution at fixed precision | [`substitution.wide.evaluate`](../src/substitution.zig) | [`substitution`](../verify/AtgCheck/SubstitutionSum.lean) | Contracts signed programs with weighted template rows. Lean proves both error estimates for arbitrary finite path sums and a linear exponent bound for template expansions. |
 
 ## Section 10
 

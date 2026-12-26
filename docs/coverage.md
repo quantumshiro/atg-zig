@@ -39,7 +39,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | Paper reference | Zig entry points | What the implementation checks |
 |---|---|---|
 | (9.1) p.36 | [program](../src/program.zig) `evaluate`, [rails](../src/rails.zig) `recover` | Splits differences using an exponent window. [accelerator](../src/accelerator.zig) constructs exact single-descriptor cases. |
-| Lemma 9.2 | [substitution](../src/substitution.zig) `evaluate`, [network](../src/network.zig) `contract` | Checks signed contractions separately from unsigned path counts. |
+| Lemma 9.2 | [substitution](substitution.md) `wide.evaluate` | Checks signed contractions separately from unsigned paths. Lean proves the two error bounds and linear exponent bound. |
 | (10.1) p.40 | [energy](../src/energy.zig) `Metric.energy`, `six` | Six-point demand and supply. [Lean](../verify/AtgCheck/Finite.lean) proves the single-coordinate inequality. |
 | (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | Evaluates rounding and width energy on finite inputs. |
 | (10.3) p.42 | `energy.widthEnergy`, `six.shrink`, `Split.squares` | Computes sums of squares and shrinkage factors. Does not derive hidden asymptotic constants. |

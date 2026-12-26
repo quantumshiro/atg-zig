@@ -26,7 +26,7 @@ The reduction from four terms to one counts retained terms. It does not measure 
 
 ## Arithmetic and error budgets
 
-[wide.Sum](../src/wide.zig) stores signed binary digits at distinct exponents. The highest digit determines the sign and the lowest determines the 2-adic valuation. Addition, subtraction and comparison avoid constructing huge denominators. Memory limits the digit count. Exponents use `i64` and individual integer contractions use `i128`. General multiprecision multiplication and division are outside the implementation.
+[wide.Sum](../src/wide.zig) stores signed binary digits at distinct exponents. The highest digit determines the sign and the lowest determines the 2-adic valuation. Addition, subtraction and comparison avoid constructing huge denominators. Memory limits the digit count. Exponents use `i64`. The finite search uses `i128` for individual integer contractions. [Weighted substitution](substitution.md) also supports [multiprecision contractions](wide.md), including products of sums with widely separated digits.
 
 `Budget.theorem(E,k,B,V)` sets precision z = 1000E, denominator exponent limit B and correction price limit V < 2E. Place nonrail pins first, then alternate the left and right endpoints of each rail. For each entry, the search sums all discarded terms before splitting the digits.
 

@@ -15,6 +15,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Construct and decode signed tile boundaries | [Two-error bound and lattice checks](tiling.md) |
 | Build signed wire substitutions | [Wire templates and products](templates.md) |
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
+| Substitute weighted templates in a signed program | [Precision and path counts](substitution.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
 | Look up a theorem, lemma or definition | [Results by number](results.md) |

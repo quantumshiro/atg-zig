@@ -9,6 +9,8 @@ const D = @import("algebra.zig").Dyadic;
 const Tensor = @import("tensor.zig").Tensor;
 const program = @import("program.zig");
 
+pub const wide = @import("substitute_wide.zig");
+
 pub const Block = struct {
     /// The cutoff weight q_i m_i. Rational weights may all be scaled to
     /// integers, provided the cutoffs are scaled by the same denominator.

@@ -55,21 +55,21 @@ def outer (i : I) (a : Bool) : ℚ := if a then l i else z i + G i
 def inner (i : I) (a b : Bool) : ℚ :=
   if a then (if b then 0 else l i) else (if b then G i else z i)
 
-def kept (a b : ℕ) : ℚ :=
-  ∑ f : I → Bool, if weight w f ≤ a then
-    (∑ g : I → Bool, if weight w g ≤ b then ∏ i, inner z G l i (f i) (g i) else 0)
+def retained (a b : (I → Bool) → Prop) : ℚ :=
+  ∑ f : I → Bool, if a f then
+    (∑ g : I → Bool, if b g then ∏ i, inner z G l i (f i) (g i) else 0)
     else 0
 
-def low (a : ℕ) : ℚ :=
-  ∑ f : I → Bool, if weight w f ≤ a then 0 else ∏ i, outer z G l i (f i)
+def rejectedLow (a : (I → Bool) → Prop) : ℚ :=
+  ∑ f : I → Bool, if a f then 0 else ∏ i, outer z G l i (f i)
 
-def high (a b : ℕ) : ℚ :=
-  ∑ f : I → Bool, if weight w f ≤ a then
-    (∑ g : I → Bool, if weight w g ≤ b then 0 else ∏ i, inner z G l i (f i) (g i))
+def rejectedHigh (a b : (I → Bool) → Prop) : ℚ :=
+  ∑ f : I → Bool, if a f then
+    (∑ g : I → Bool, if b g then 0 else ∏ i, inner z G l i (f i) (g i))
     else 0
 
-theorem split (a b : ℕ) :
-    (∏ i, (z i+G i+l i)) = kept w z G l a b + high w z G l a b + low w z G l a := by
+theorem decompose (a b : (I → Bool) → Prop) :
+    (∏ i, (z i+G i+l i)) = retained z G l a b + rejectedHigh z G l a b + rejectedLow z G l a := by
   have e (i : I) : z i + G i + l i = ∑ s, outer z G l i s := by
     rw [Fintype.sum_bool]
     simp [outer,add_comm (l i)]
@@ -77,29 +77,30 @@ theorem split (a b : ℕ) :
     rw [Fintype.sum_bool]
     cases s <;> simp [outer,inner,add_comm]
   simp_rw [e,Fintype.prod_sum]
-  unfold kept high low
+  unfold retained rejectedHigh rejectedLow
   rw [← Finset.sum_add_distrib,← Finset.sum_add_distrib]
   apply Finset.sum_congr rfl
   intro f _
-  by_cases h : weight w f ≤ a
+  by_cases h : a f
   · simp only [if_pos h,add_zero,e',Fintype.prod_sum]
     rw [← Finset.sum_add_distrib]
     apply Finset.sum_congr rfl
     intro g _
-    by_cases hi : weight w g ≤ b <;> simp [hi]
+    by_cases hi : b g <;> simp [hi]
   · simp [h]
 
 variable {w z G l} {x : I → ℚ} {B : ℕ}
 
-lemma low_bound (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
-    (size : Fintype.card I ≤ B) (a : ℕ) :
-    |low w z G l a| ≤ (2:ℚ)^((2:ℤ)*B-L*(a+1:ℕ)) := by
+lemma boundLow (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
+    (size : Fintype.card I ≤ B) (a : (I → Bool) → Prop) (d : ℕ)
+    (large : ∀ f, ¬a f → d ≤ L*weight w f) :
+    |rejectedLow z G l a| ≤ (2:ℚ)^((2:ℤ)*B-d) := by
   have c : Nat.clog 2 (Nat.card (I → Bool)) ≤ B := by
     rw [Nat.card_eq_fintype_card,Fintype.card_fun,Fintype.card_bool]
     exact (Nat.clog_le_iff_le_pow (by decide)).mpr (Nat.pow_le_pow_right (by decide) size)
-  apply abs_sum_bits_int (a := (B:ℤ)-↑(L*(a+1))) _ (by push_cast; omega)
+  apply abs_sum_bits_int (a := (B:ℤ)-↑d) _ (by omega)
   intro f
-  by_cases h : weight w f ≤ a
+  by_cases h : a f
   · simp only [if_pos h,abs_zero]; positivity
   rw [if_neg h, Finset.abs_prod]
   have each (i : I) : |outer z G l i (f i)| ≤
@@ -110,7 +111,7 @@ lemma low_bound (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
   refine (Finset.prod_le_prod (fun i _ => abs_nonneg _) (fun i _ => each i)).trans ?_
   rw [Sparse.prod_two,Finset.sum_sub_distrib,Finset.sum_const,Finset.card_univ,
       nsmul_eq_mul,mul_one,← Nat.cast_sum,← Finset.mul_sum]
-  have le : L*(a+1) ≤ L*weight w f := Nat.mul_le_mul_left _ (by omega)
+  have le := large f h
   apply pow2_zmono
   unfold weight at le
   omega
@@ -121,9 +122,10 @@ private lemma ent_prod (f : I → ℚ) (u : I → ℤ) (e : ∀ i, Ent (u i) (f 
   refine ⟨∏ i, d i,?_⟩
   simp only [hd,Int.cast_prod,Finset.prod_mul_distrib,Sparse.prod_two]
 
-lemma high_bound (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
-    (u : ∀ i, Coeff 0 (x i)) (mass : ∑ i, w i ≤ B) (a b : ℕ) :
-    Ent (↑(H*(b+1)) - (↑((L+M)*B):ℤ)) (high w z G l a b) := by
+lemma boundHigh (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
+    (u : ∀ i, Coeff 0 (x i)) (mass : ∑ i, w i ≤ B) (a b : (I → Bool) → Prop) (d : ℕ)
+    (large : ∀ f, ¬b f → d ≤ H*weight w f) :
+    Ent (↑d - (↑((L+M)*B):ℤ)) (rejectedHigh z G l a b) := by
   apply Ent.sum
   intro f
   split
@@ -143,11 +145,35 @@ lemma high_bound (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
       · exact Ent.zero
     refine (ent_prod _ k each).mono ?_
     simp only [k,Finset.sum_sub_distrib,← Nat.cast_sum,← Finset.mul_sum]
-    have left := Nat.mul_le_mul_left H (show b+1 ≤ weight w g by omega)
+    have left := large g t
     have right := Nat.mul_le_mul_left (L+M) mass
     unfold weight at left
     omega
   · exact Ent.zero
+
+
+variable (w z G l)
+
+def kept (a b : ℕ) := retained z G l (fun f => weight w f ≤ a) (fun g => weight w g ≤ b)
+def low (a : ℕ) := rejectedLow z G l (fun f => weight w f ≤ a)
+def high (a b : ℕ) := rejectedHigh z G l (fun f => weight w f ≤ a) (fun g => weight w g ≤ b)
+
+theorem split (a b : ℕ) :
+    (∏ i, (z i+G i+l i)) = kept w z G l a b + high w z G l a b + low w z G l a :=
+  decompose z G l _ _
+
+variable {w z G l}
+
+lemma low_bound (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
+    (size : Fintype.card I ≤ B) (a : ℕ) :
+    |low w z G l a| ≤ (2:ℚ)^((2:ℤ)*B-L*(a+1:ℕ)) :=
+  boundLow e size (fun f => weight w f ≤ a) _ fun _ h => Nat.mul_le_mul_left _ (Nat.lt_of_not_ge h)
+
+lemma high_bound (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))
+    (u : ∀ i, Coeff 0 (x i)) (mass : ∑ i, w i ≤ B) (a b : ℕ) :
+    Ent (↑(H*(b+1)) - (↑((L+M)*B):ℤ)) (high w z G l a b) :=
+  boundHigh e u mass (fun f => weight w f ≤ a) (fun g => weight w g ≤ b) _
+    fun _ h => Nat.mul_le_mul_left _ (Nat.lt_of_not_ge h)
 
 /-- Integer cutoffs give slightly stronger exponents. -/
 theorem integer (e : ∀ i, Entry L H M (w i) (x i) (z i) (G i) (l i))

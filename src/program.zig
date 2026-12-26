@@ -88,6 +88,12 @@ pub const Program = struct {
         return p.compute(a, unsigned_paths, &remaining, true);
     }
 
+    /// Share a scalar-operation budget across several signed and unsigned
+    /// contractions, such as the cut path sums of Lemma 9.2.
+    pub fn contractWideBudget(p: Program, a: Allocator, unsigned_paths: bool, remaining: *u128) !wide.Tensor {
+        return p.compute(a, unsigned_paths, remaining, true);
+    }
+
     fn compute(p: Program, a: Allocator, unsigned_paths: bool, limit: ?*u128, comptime multi: bool) !(if (multi) wide.Tensor else Tensor(i128)) {
         try p.validate(a);
         const dims = try a.alloc(usize, p.bits);
