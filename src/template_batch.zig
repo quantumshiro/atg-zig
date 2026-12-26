@@ -113,6 +113,34 @@ pub fn truncate(a: A, factors: []const Factor, plan: Plan) !Product {
         try f.value.verify(a, f.demand, plan.budget(f.width));
         demand *= f.demand;
     }
+    const terms = try expand(a, factors, plan.cut, plan.max_states);
+    var out = Product{ .value = terms.value, .demand = demand, .bounds = limits, .peak_states = terms.peak_states };
+    errdefer out.deinit(a);
+    try out.verify(a);
+    return out;
+}
+
+pub const Expansion = struct {
+    value: Entry,
+    peak_states: usize,
+
+    pub fn deinit(out: *Expansion, a: A) void {
+        out.value.deinit(a);
+        out.* = undefined;
+    }
+};
+
+/// Algebraic kernel shared with §8. The caller supplies the width
+/// cutoffs and is responsible for the norm and divisibility estimates.
+/// Each factor must sum to its demand, since the absorbed buckets use it.
+pub fn expand(a: A, factors: []const Factor, cut: Cut, max_states: usize) !Expansion {
+    if (max_states == 0) return error.StateLimit;
+    for (factors) |f| {
+        var diff = try f.value.total(a);
+        defer diff.deinit(a);
+        try diff.add(a, .{ .m = f.demand, .exp = 0 }, true);
+        if (diff.signum() != 0) return error.IncorrectIdentity;
+    }
     var prev: States = .empty;
     defer {
         clear(&prev, a);
@@ -127,8 +155,8 @@ pub fn truncate(a: A, factors: []const Factor, plan: Plan) !Product {
     try prev.put(a, zero, .{});
     try prev.getPtr(zero).?.add(a, .{ .m = 1, .exp = 0 }, false);
     var peak: usize = 1;
-    const lost = Position{ .low = @as(u64, plan.cut.low) + 1, .high = 0 };
-    const high_bin = @as(u64, plan.cut.high) + 1;
+    const lost = Position{ .low = @as(u64, cut.low) + 1, .high = 0 };
+    const high_bin = @as(u64, cut.high) + 1;
     for (factors) |f| {
         var total = try Sum.fromInt(a, f.demand);
         defer total.deinit(a);
@@ -140,24 +168,24 @@ pub fn truncate(a: A, factors: []const Factor, plan: Plan) !Product {
             const k = item.key_ptr.*;
             const v = item.value_ptr.*;
             if (k.low == lost.low) {
-                try push(a, &next, lost, v, total, plan.max_states);
+                try push(a, &next, lost, v, total, max_states);
                 continue;
             }
             const lo = k.low + f.width;
             const add_low = if (lo >= lost.low) lost else Position{ .low = lo, .high = k.high };
-            try push(a, &next, add_low, v, f.value.low, plan.max_states);
+            try push(a, &next, add_low, v, f.value.low, max_states);
             if (k.high == high_bin) {
-                try push(a, &next, k, v, both, plan.max_states);
+                try push(a, &next, k, v, both, max_states);
             } else {
-                try push(a, &next, k, v, f.value.z, plan.max_states);
-                try push(a, &next, .{ .low = k.low, .high = @min(high_bin, k.high + f.width) }, v, f.value.high, plan.max_states);
+                try push(a, &next, k, v, f.value.z, max_states);
+                try push(a, &next, .{ .low = k.low, .high = @min(high_bin, k.high + f.width) }, v, f.value.high, max_states);
             }
         }
         peak = @max(peak, next.count());
         clear(&prev, a);
         std.mem.swap(States, &prev, &next);
     }
-    var out = Product{ .value = .{}, .demand = demand, .bounds = limits, .peak_states = peak };
+    var out = Expansion{ .value = .{}, .peak_states = peak };
     errdefer out.deinit(a);
     var it = prev.iterator();
     while (it.next()) |item| {
@@ -165,7 +193,6 @@ pub fn truncate(a: A, factors: []const Factor, plan: Plan) !Product {
         const slot = if (k.low == lost.low) &out.value.low else if (k.high == high_bin) &out.value.high else &out.value.z;
         try slot.append(a, item.value_ptr.*, false);
     }
-    try out.verify(a);
     return out;
 }
 

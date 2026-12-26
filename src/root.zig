@@ -35,6 +35,8 @@ pub const template = @import("template.zig");
 pub const wire_plan = @import("wire_plan.zig");
 pub const restriction = @import("restriction.zig");
 pub const Maps = restriction.Maps;
+pub const graded = @import("graded.zig");
+pub const tiling = @import("tiling.zig");
 pub const box = @import("box.zig");
 pub const network = @import("network.zig");
 pub const Network = network.Network;
@@ -77,6 +79,7 @@ pub const PrimeField = algebra.PrimeField;
 
 test {
     std.testing.refAllDecls(@This());
+    _ = tiling.bucket;
     _ = @import("interpolate.zig");
     _ = @import("wide_witness.zig");
     _ = @import("gaussian_grid.zig");

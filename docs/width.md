@@ -53,6 +53,8 @@ The inputs after p give the number of copies, relative norm error, denominator b
 
 [Width.lean](../verify/AtgCheck/Width.lean) applies OpenAI’s flat diagonal law to the coherent price. It proves the formula for a product of any finite family of labels in every finite dimension. It also proves that the width of the Minkowski sum of segments is the sum of their lengths.
 
-[PerCopy.lean](../verify/AtgCheck/PerCopy.lean) derives the tolerance estimate and both limit statements in Corollary 1.2 from the finite stability inequality and the price bound for sums. These are explicit hypotheses. The limit proof works in the extended reals, even if the normalized costs have no limit. It does not establish (1.1) for general input tensors.
+[Accuracy.lean](../verify/AtgCheck/Accuracy.lean) proves (1.1) using [the two-error construction](tiling.md). [PerCopy.lean](../verify/AtgCheck/PerCopy.lean) gives the tolerance and limit estimates. [SharedPower.lean](../verify/AtgCheck/SharedPower.lean) represents each tensor power as a bundle indexed by a copy number and a label. It checks that charge and log entry count scale by n and the Frobenius norm is raised to the power n.
+
+[SequencePrice.lean](../verify/AtgCheck/SequencePrice.lean) proves the first assertion of Corollary 1.2. [WireSums.lean](../verify/AtgCheck/WireSums.lean) proves the second assertion from a family of restrictions summing to each approximant. The proof bounds their common output price using a maximizing spatial price and a selector costing the width times the logarithm of the number of summands. Both bounds use the extended-real lower limit, so the costs need not converge.
 
 [Documentation](README.md) · [Verification scope](verification.md)

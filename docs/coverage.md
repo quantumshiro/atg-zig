@@ -9,7 +9,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | Paper reference | Zig entry points | What the implementation checks |
 |---|---|---|
 | (1.1) p.3 | [shared](../src/shared.zig) `Target.prices`, [bounds](../src/bounds.zig) `audit`, `Budget.geometric` | Computes shared-index weights, diameter, width and error-based lower bounds. No search for a spectral supremum over arbitrary tensors. |
-| Corollary 1.2 | [bounds](width.md) `PerCopy.compute`, `PerCopy.tolerance` | Finite normalized losses. Lean proves the limit and a sufficient tolerance under (1.1). |
+| Corollary 1.2 | [bounds](width.md) `PerCopy.compute`, `PerCopy.tolerance` | Lean proves the per-copy and maximum wire bounds from the decompositions and limits. |
 | Theorem 2.1 | [rank_proof](../src/rank_proof.zig) `Blocks.init`, `inspect`, [Tensor](../src/tensor.zig) `cutRank` | Flattenings, identity blocks, errors, minors and valuations. See the [Lean proof](../verify/AtgCheck/Blocks.lean) for general complex matrices. |
 | Proposition 3.1 | [restriction](../src/restriction.zig) `Maps`, [spectral](../src/spectral.zig) `Profile.validate` | Checks supplied restrictions and necessary conditions on finite price tables. The [general proof](../verify/AtgCheck/Spectral.lean) establishes strict comparison and extension of existing spectral points to larger fields. Constructing a spectral point from a partial table remains open. |
 | (3.1) p.8 | [geometry](../src/geometry.zig) `Plane.transport` | Computes transport cost from distances and local dimensions. |
@@ -29,8 +29,8 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (6.1) p.18 | `bounds.heightPenalty`, [precision](../src/precision.zig) `RankOne`, `Expansion` | Evaluates height penalties and finite power expansions. [Integer profiles](high-precision.md) implement the subdivision in the Lean proof of both asymptotic bounds. |
 | Lemma 6.2 | [Lifting](lifting.md) `lift.Schedule.budget`, `lift.bank.build` | Builds integral restrictions and both error checks. Lean proves the two limit statements and OpenAI’s non-strict version. |
 | Lemma 7.1 | [Boundary flux](flux.md) `flux.optimize`, `boundary.Plan.optimal`, [movement](movement.md) `grid.Plan` | Computes all determining sets, integrates the maximum and compiles planar decoders. Lean proves the general boundary bound for variable walls and inputs. |
-| (8.1) p.33 | `bounds.Budget.lower`, `geometric`, `traceBound` | Computes a lower bound from errors and geometry given a functional and its values. |
-| Lemma 8.2–Corollary 8.5 | [box](../src/box.zig) `Box`, `spectral.Profile.probe`, `bounds.correlationLower`, `oppositeLower` | Finite lattice boundaries, probe tensors, correlation bounds and opposite-endpoint bounds. Lean proves the simultaneous probe theorem. |
+| (8.1) p.33 | `bounds.Budget.lower`, `geometric`, `traceBound` | The [graded expansion](tiling.md) computes the two discarded parts separately. Lean proves the sharp inequality and its trace bound. |
+| Lemma 8.2–Corollary 8.5 | [tiling](tiling.md) `Plan`, `bucket.choose`, `spectral.Profile.probe`, `bounds.correlationLower`, `oppositeLower` | Signed boundaries and finite price bounds. Lean proves simultaneous probes, correlation, averaging and the opposite-terminal bound. |
 
 ## Sections 9–15. Compression and recovery
 

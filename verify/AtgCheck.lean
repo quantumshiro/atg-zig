@@ -1,3 +1,5 @@
+import AtgCheck.WireSums
+import AtgCheck.Coordinate
 import AtgCheck.OptimalFlux
 import AtgCheck.Moves
 import AtgCheck.HighRounding

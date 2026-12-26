@@ -29,6 +29,7 @@ pub fn main(init: std.process.Init) !void {
     try highProfile(a, w);
     try motionCertificate(a, w);
     try fluxCertificate(a, w);
+    try tileCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -941,6 +942,76 @@ fn fluxCertificate(a: Allocator, w: *Writer) !void {
         \\#print axioms AtgCheck.Flux.optimum
         \\#print axioms AtgCheck.Flux.Plot.discrete
         \\end FluxCheck
+        \\
+    );
+}
+
+fn tileCertificate(a: Allocator, w: *Writer) !void {
+    const p = try atg.tiling.Plan.init(.{ .sites = 2, .labels = &.{.{ .sites = &.{ 0, 1 }, .dim = 6 }} }, 1, 1);
+    const rhs = [_]usize{ 3, 4, 1, 5, 2, 2, 0, 1 };
+    const given = [_]usize{ 1, 5, 3, 4, 2, 5, 4 };
+    var x: [1]usize = undefined;
+    var y: [14]usize = undefined;
+    try p.decode(&.{1}, &rhs, &given, &x, &y);
+    try w.writeAll("\nnamespace TileCheck\n");
+    try w.print("def interior : ℕ := {d}\n", .{x[0]});
+    try w.writeAll("def rhs : Fin 8 → ℕ := ");
+    try natVec(w, &rhs);
+    try w.writeAll("\ndef outside : Fin 14 → ℕ := ");
+    try natVec(w, &y);
+    try w.writeAll("\ndef given : Fin 7 → ℕ := ");
+    try natVec(w, &given);
+    try w.writeAll("\n");
+    try w.writeAll(
+        \\def read (c : Fin 8) (u : Fin 2) : ℕ :=
+        \\  let hit := 2 ^ (2-u.val)
+        \\  if c.val = hit then interior else
+        \\    outside ⟨7*u.val + (if c.val < hit then c.val else c.val-1),by
+        \\      have pos : 0 < hit := by unfold hit; positivity
+        \\      have cap : hit ≤ 4 := (pow_le_pow_right₀ (by decide : 1 ≤ (2:ℕ)) (Nat.sub_le 2 u.val))
+        \\      split <;> omega⟩
+        \\theorem labels : interior < 6 ∧ ∀ i, outside i < 6 := by decide +kernel
+        \\theorem inputs : ∀ i : Fin 7, outside ⟨i,by omega⟩ = given i := by decide +kernel
+        \\theorem parity : ∀ c, (read c 0 + read c 1) % 6 = rhs c := by decide +kernel
+        \\
+    );
+    var v = atg.graded.Entry{};
+    defer v.deinit(a);
+    try v.low.add(a, .{ .m = 1, .exp = -5 }, false);
+    try v.high.add(a, .{ .m = 1, .exp = 32 }, false);
+    try v.z.add(a, .{ .m = 1, .exp = 0 }, false);
+    try v.z.append(a, v.low, true);
+    try v.z.append(a, v.high, true);
+    const rows = [_]atg.graded.Row{.{ .one = true, .value = v }};
+    const plan = try atg.graded.Plan.init(a, &rows, 3, 1, v.low, .{ .B = 5, .Q = 32 });
+    var r = try plan.evaluate(a, &.{ 0, 0, 0 }, 16);
+    defer r.deinit(a);
+    try w.print("def caps : ℕ × ℕ := ({d},{d})\n", .{ plan.bounds.cut.low, plan.bounds.cut.high });
+    try w.writeAll(
+        \\theorem cutoff : ∀ i : Fin 4, (i.val ≤ caps.1 ↔ 2^i.val * 32^3 < 2*35^3) ∧
+        \\  (i.val ≤ caps.2 ↔ 37*i.val < 16) := by decide +kernel
+        \\def l : ℚ := 1/32
+        \\def z : ℚ := 1 - l - 2^32
+        \\
+    );
+    inline for (.{ "keep", "tiny", "large" }, .{ r.value.z, r.value.low, r.value.high }) |name, value| {
+        try w.print("def {s} : ℚ := ", .{name});
+        try dy(w, try value.toDyadic());
+        try w.writeAll("\n");
+    }
+    try w.writeAll(
+        \\theorem keptTerms : keep = z^3 + 3*l*z^2 := by norm_num [keep,z,l]
+        \\theorem tail : tiny = 3*l^2 - 2*l^3 ∧ |tiny| ≤ 1/2 := by norm_num [tiny,l,abs_of_pos]
+        \\theorem recover : keep + tiny + large = 1 := by norm_num [keep,tiny,large]
+        \\#print axioms AtgCheck.Volume.volume_bound
+        \\#print axioms AtgCheck.Volume.Tiling.bijective
+        \\#print axioms AtgCheck.Barrier.result
+        \\#print axioms AtgCheck.Barrier.stability
+        \\#print axioms AtgCheck.Barrier.agreement
+        \\#print axioms AtgCheck.Poles.coordinate
+        \\#print axioms AtgCheck.PerCopy.Sequence.prices
+        \\#print axioms AtgCheck.PerCopy.Sequence.Menu.lower_bound
+        \\end TileCheck
         \\
     );
 }

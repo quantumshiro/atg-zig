@@ -26,8 +26,8 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 1.1 p.2 | Planar prices and stability | [`bounds.Budget.traceBound`](../src/bounds.zig) | [`shared_threshold`](../verify/AtgCheck/Published.lean) | Computes (1.1). Lean fixes the price of shared targets. The general stability inequality is a hypothesis. |
-| Corollary 1.2 p.3 | Lower bound per copy | [`bounds.PerCopy.compute`](../src/bounds.zig) | [`lower`](../verify/AtgCheck/PerCopy.lean) | Evaluates the losses without tensor powers. Lean derives both limit statements from the finite bounds. |
+| Theorem 1.1 p.2 | Planar prices and stability | [`bounds.Budget.traceBound`](../src/bounds.zig) | [`stability`](../verify/AtgCheck/Accuracy.lean) | Evaluates (1.1). Lean proves the two-error inequality for any shared product in positive finite dimension and supplies the spatial price systems through High.basics. |
+| Corollary 1.2 p.3 | Lower bound per copy | [`bounds.PerCopy.compute`](../src/bounds.zig) | [`lower_bound`](../verify/AtgCheck/WireSums.lean) | Computes the finite losses. Lean derives both liminf bounds from the tensor decompositions, convergence and restriction hypotheses, including the maximum over a subexponential menu. |
 
 ## Section 2
 
@@ -85,11 +85,11 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 8.1 p.27 | Modular approximation | [`bounds.Budget.geometric`](../src/bounds.zig) | [`finite`](../verify/AtgCheck/PerCopy.lean) | Evaluates geometric and entropy losses given the theorem inputs. Lean derives a bound assuming (1.1). |
+| Theorem 8.1 p.27 | Modular approximation | [`bounds.Budget.geometric`](../src/bounds.zig) | [`result`](../verify/AtgCheck/Accuracy.lean) | Evaluates the loss. Lean proves the sharp bound, geometric minimization, parity and trace consequences for both modes in all positive finite dimensions. |
 | Lemma 8.2 p.27 | Tests by auxiliary wires | [`spectral.Profile.probe`](../src/spectral.zig) | [`basics`](../verify/AtgCheck/Calculus.lean) | Constructs finite probes. Lean proves that a single auxiliary wire product works for a finite list of tensors in every positive Euclidean dimension. |
-| Theorem 8.3 p.31 | Correlation | [`bounds.correlationLower`](../src/bounds.zig) | [`noisy_price`](../verify/AtgCheck/Published.lean) | Computes correlation bounds. The upstream noisy theorem retains its own assumptions. |
-| Corollary 8.4 p.32 | One averaged functional | [`symmetry.average`](../src/symmetry.zig) | [`approximate`](../verify/AtgCheck/FrameSelection.lean) | Averages given actions. The Lean link supplies a finite frame selection argument. |
-| Corollary 8.5 p.33 | Opposite terminals | [`bounds.oppositeLower`](../src/bounds.zig) | [`selected_product`](../verify/AtgCheck/Width.lean) | Computes the endpoint bound and verifies shared-product weights. |
+| Theorem 8.3 p.31 | Correlation | [`bounds.correlationLower`](../src/bounds.zig) | [`agreement`](../verify/AtgCheck/Accuracy.lean) | Computes the correlation lower bound. Lean proves the inequality and the equality cases for every nonempty subalphabet. |
+| Corollary 8.4 p.32 | One averaged functional | [`symmetry.average`](../src/symmetry.zig) | [`agreement`](../verify/AtgCheck/Accuracy.lean) | Averages supplied actions. Lean constructs one probability measure whose average passes every correlation test and is additive on nonzero products. |
+| Corollary 8.5 p.33 | Opposite terminals | [`bounds.oppositeLower`](../src/bounds.zig) | [`coordinate`](../verify/AtgCheck/Coordinate.lean) | Evaluates the bound. Lean proves the logarithmic loss for arbitrary opposite unit vectors and a uniform square-root threshold when B ≤ n². |
 
 ## Section 9
 

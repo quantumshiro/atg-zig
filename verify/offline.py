@@ -77,7 +77,14 @@ def compile_one(name):
     return True
 
 
-with ThreadPoolExecutor(max_workers=4) as pool:
+try:
+    jobs = int(os.environ.get("ATG_LEAN_JOBS", "4"))
+    if jobs < 1:
+        raise ValueError
+except ValueError:
+    sys.exit("ATG_LEAN_JOBS must be a positive integer.")
+
+with ThreadPoolExecutor(max_workers=jobs) as pool:
     pending = {}
     while graph.is_active():
         for name in graph.get_ready():
@@ -189,6 +196,16 @@ for case in cases:
                 sys.exit("Missing boundary decoder.")
             mutant = mutant.replace(decoder, decoder.replace("0,2,3,1", "0,2,1,3"))
             decoder_line = body[:body.index(corrected)].count("\n") + 1
+            interior = "def interior : ℕ := 4"
+            parity = "theorem parity : ∀ c, (read c 0"
+            graded = "def tiny : ℚ := ((47:ℚ)*2^(-14:ℤ))"
+            identity = "theorem recover : keep + tiny + large"
+            if any(body.count(t) != 1 for t in (interior, parity, graded, identity)):
+                sys.exit("Missing tile or graded expansion certificate.")
+            mutant = mutant.replace(interior, interior.replace(":= 4", ":= 3"))
+            mutant = mutant.replace(graded, graded.replace("47:ℚ", "46:ℚ"))
+            parity_line = body[:body.index(parity)].count("\n") + 1
+            lines.append(body[:body.index(identity)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -207,4 +224,6 @@ for case in cases:
             if not re.search(rf"Mutant.lean:{decoder_line}:\d+: error: .*decide", rejection.stdout):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the wrong inverse for the signed support")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign and boundary decoder.")
+            if not re.search(rf"Mutant\.lean:{parity_line}:\d+: error: .*decide", rejection.stdout):
+                sys.exit("Lean did not reject the wrong tile symbol")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity and graded expansion.")

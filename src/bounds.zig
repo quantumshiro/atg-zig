@@ -314,14 +314,24 @@ fn asComplex(x: anytype) alg.Complex {
     return .init(x.toFloat(), 0);
 }
 
+/// Logarithmic form of Corollary 8.5. Use as a fallback even when
+/// a huge denominator leaves no room for the sharp entropy estimate.
+pub fn oppositeUniform(edges: u64, b: u64, width: f64) !f64 {
+    if (edges == 0) return error.InvalidParameter;
+    try nonneg(width);
+    const cost = 1 + math.log1p(scalar(b) / scalar(edges)) / math.ln2;
+    return @max(0, try finite(2 * scalar(edges) - @max(2, 6 * width) * cost));
+}
+
 /// Finite explicit bound from the proof of Corollary 8.5, with χ = 0.
 /// Use this function only after checking the stipulated entrywise precision.
 pub fn oppositeLower(edges: u32, b: u32, width: f64) !f64 {
     if (edges == 0) return error.InvalidParameter;
-    const q = try math.mul(u32, 4, edges);
+    const baseline = try oppositeUniform(edges, b, width);
+    const q = 4 * @as(u64, edges);
     const eps = @max(math.floatTrueMin(f64), @exp2(-3.5 * scalar(edges)));
-    const budget = try Budget.init(eps, b, q);
-    return budget.lower(2 * scalar(edges), width, 0, 0);
+    const budget = Budget.initWide(eps, b, q) catch return baseline;
+    return @max(baseline, try budget.lower(2 * scalar(edges), width, 0, 0));
 }
 
 test "entropy, copies, direct sums, blocks and special scales" {
@@ -386,4 +396,12 @@ test "even radices, integral congruence and the cosine sharpness example" {
     const gamma = try cosine(i64, y, z);
     try t.expectApproxEqAbs(@as(f64, 1.5), try correlationLower(3, 1.5, gamma), 1e-13);
     try t.expectError(error.InvalidCosine, correlationLower(3, 1.5, 0));
+}
+
+test "coordinate wire loss covers all denominators and large numbers of edges" {
+    const t = std.testing;
+    try t.expectEqual(0, try oppositeLower(1, math.maxInt(u32), 2));
+    try t.expect(try oppositeLower(math.maxInt(u32), math.maxInt(u32), 2) > 8e9);
+    try t.expect(try oppositeUniform(1_000_000, 1_000_000_000_000, 2) > 1_999_000);
+    try t.expectError(error.InvalidParameter, oppositeUniform(0, 0, 1));
 }

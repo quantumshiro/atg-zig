@@ -12,6 +12,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Lift a high-precision approximation | [Subsequences and integral test rows](lifting.md) |
 | Move tensor indices between placements | [Signed interpolation](movement.md) |
 | Find the determining sets of a signed tensor | [Boundary flux](flux.md) |
+| Construct and decode signed tile boundaries | [Two-error bound and lattice checks](tiling.md) |
 | Build signed wire substitutions | [Wire templates and products](templates.md) |
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
