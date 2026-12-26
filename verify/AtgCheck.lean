@@ -29,6 +29,7 @@ import AtgCheck.RouteReplay
 import AtgCheck.AppScoredRates
 import AtgCheck.RepackBound
 import AtgCheck.AppScoredMinkowski
+import AtgCheck.AppScoredBits
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
