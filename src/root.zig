@@ -26,6 +26,7 @@ pub const exterior = @import("exterior.zig");
 pub const combinatorics = @import("combinatorics.zig");
 pub const modular = @import("modular.zig");
 pub const comparison = @import("comparison.zig");
+pub const repetition = @import("repetition.zig");
 pub const template = @import("template.zig");
 pub const restriction = @import("restriction.zig");
 pub const Maps = restriction.Maps;

@@ -73,7 +73,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Theorem 6.1 p.18 | High-precision lower bound | [`bounds.heightPenalty`](../src/bounds.zig) | [`robust_price`](../verify/AtgCheck/Published.lean) | Evaluates the denominator penalty. The upstream obstruction has additional assumptions. |
-| Lemma 6.2 p.19 | Subsequence comparison | [`precision.splitPower`](../src/precision.zig) | [`repeat_test`](../verify/AtgCheck/DigitLayers.lean) | Proves repetition for a supplied signed dictionary with both errors. The spectral hypothesis of the general lemma needs a separate reduction. |
+| Lemma 6.2 p.19 | Subsequence comparison | [`repetition.Block.plan`](../src/repetition.zig) | [`repeat_test`](../verify/AtgCheck/DigitLayers.lean) | Proves repetition for a supplied signed dictionary with both errors. The spectral hypothesis of the general lemma needs a separate reduction. |
 
 ## Section 7
 

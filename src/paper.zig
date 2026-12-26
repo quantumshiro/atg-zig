@@ -51,7 +51,7 @@ pub const results = [_]Result{
     statement("5.10", "Lemma", 17, "Wire templates", "template.compile", "SignedMaps.Maps.digitize", "Expands dyadic maps into signed restrictions. Lean proves the digit identity and polynomial overhead."),
     statement("5.11", "Corollary", 17, "Products of templates", "modular.truncateProduct", "Palette.Placed.mul", "Truncates finite products and composes local maps."),
     statement("6.1", "Theorem", 18, "High-precision lower bound", "bounds.heightPenalty", "Published.robust_price", "Evaluates the denominator penalty. The upstream obstruction has additional assumptions."),
-    statement("6.2", "Lemma", 19, "Subsequence comparison", "precision.splitPower", "DigitLayers.repeat_test", "Proves repetition for a supplied signed dictionary with both errors. The spectral hypothesis of the general lemma needs a separate reduction."),
+    statement("6.2", "Lemma", 19, "Subsequence comparison", "repetition.Block.plan", "DigitLayers.repeat_test", "Proves repetition for a supplied signed dictionary with both errors. The spectral hypothesis of the general lemma needs a separate reduction."),
     statement("7.1", "Lemma", 23, "Boundary flux", "gaussian.flux", "Copy.copy_iff", "Integrates planar flux and verifies incoming words. Lean checks the consistency condition."),
     statement("8.1", "Theorem", 27, "Modular approximation", "bounds.Budget.geometric", "PerCopy.finite", "Evaluates geometric and entropy losses given the theorem inputs. Lean derives a bound assuming (1.1)."),
     statement("8.2", "Lemma", 27, "Tests by auxiliary wires", "spectral.Profile.probe", "Existence.attained", "Constructs finite probes. Lean proves attainment in the planar model."),

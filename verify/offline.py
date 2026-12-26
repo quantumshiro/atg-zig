@@ -142,6 +142,12 @@ for case in cases:
                 sys.exit("Missing signed-plane comparison.")
             mutant = mutant.replace(scale, scale.replace("-17:", "-7:"))
             lines.append(body[:body.index(failed)].count("\n") + 1)
+            powers = "def powers : Fin 3 → ℤ := ![0,-240,240]"
+            repeated = "· exact ⟨-1, by norm_num [accuracy, demand, digits, powers, Fin.sum_univ_succ]"
+            if body.count(powers) != 1 or body.count(repeated) != 1:
+                sys.exit("Missing repetition test.")
+            mutant = mutant.replace(powers, powers.replace("-240", "-239"))
+            lines.append(body[:body.index(repeated)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -154,4 +160,4 @@ for case in cases:
                 if not re.search(match, rejection.stdout):
                     print(rejection.stdout, end="")
                     sys.exit(f"Lean did not reject the false equation on line {line}")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance and digit exponent.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent and repetition precision.")

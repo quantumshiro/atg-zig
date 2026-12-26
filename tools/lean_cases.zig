@@ -21,6 +21,7 @@ pub fn main(init: std.process.Init) !void {
     try widths(a, w);
     try congruence(a, w);
     try comparison(a, w);
+    try repetition(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -643,4 +644,34 @@ fn comparison(a: Allocator, w: *Writer) !void {
     defer naf.deinit(a);
     try atg.lean_export.wideSum(w, naf);
     try w.writeAll(" := by norm_num\nend WideProduct\n");
+}
+
+fn repetition(a: Allocator, w: *Writer) !void {
+    var rows = try atg.Matrix(i64).fromSlice(a, 3, 2, &.{ 1, -1, 1, -1, 1, -1 });
+    defer rows.deinit();
+    const f: atg.comparison.Family = .{ .rows = rows, .target = &.{ 1, -1 } };
+    const atoms = [_]atg.wide.Atom{ .{ .m = 1, .exp = 0 }, .{ .m = 1, .exp = -240 }, .{ .m = 1, .exp = 240 } };
+    const b = try atg.repetition.Block.init(a, f, &atoms, 240);
+    const p = try b.plan(5, 0, 0);
+    try w.writeAll("\nnamespace Repetition\nopen OAI.NumberTheory.HeckeWeil.Flats Paper\n");
+    try matrix(w, "digits", rows);
+    try w.print("def demand : Fin 2 → ℚ := ![{d},{d}]\n", .{ f.target[0], f.target[1] });
+    try w.print("def powers : Fin 3 → ℤ := ![{d},{d},{d}]\n", .{ atoms[0].exp, atoms[1].exp, atoms[2].exp });
+    try w.print("def accuracy : ℕ := {d}\n", .{b.precision});
+    try w.print("theorem repeated (B : Type) [Fintype B] [Nonempty B] :\n    Stamp.Test ({d}*Fintype.card B) (Sparse.vector (t := {d}) (B := B) digits)\n      (fun x => ∏ i, demand (x i)) := by\n", .{ p.h, p.t });
+    try w.print("  refine Digit.repeat_test (q := {d}) (k := accuracy) (by decide) (by decide) ?_ ?_ powers ?_ (by decide) (by decide) B\n", .{b.q});
+    try w.writeAll(
+        \\  · intro x
+        \\    fin_cases x <;> norm_num [demand] <;> first | exact Coeff.one | exact Coeff.one.neg
+        \\  · intro i x
+        \\    fin_cases i <;> fin_cases x <;> norm_num [digits] <;> first | exact Coeff.one | exact Coeff.one.neg
+        \\  · intro x
+        \\    fin_cases x
+        \\    · exact ⟨-1, by norm_num [accuracy, demand, digits, powers, Fin.sum_univ_succ]⟩
+        \\    · exact ⟨1, by norm_num [accuracy, demand, digits, powers, Fin.sum_univ_succ]⟩
+        \\
+    );
+    try w.print("theorem selector : Fintype.card (Sparse.Word {d} (Fin {d}) (Fin {d}) (Fin {d})) ≤ 2^{d} := by\n", .{ p.t, p.copies, rows.rows, rows.cols, p.selector_bits });
+    try w.print("  convert! Sparse.count (I := Fin {d}) (X := Fin {d}) (t := {d}) (a := {d}) (by decide) (by decide) (Fin {d}) using 2\n", .{ rows.rows, rows.cols, p.t, p.a, p.copies });
+    try w.writeAll("#print axioms repeated\nend Repetition\n");
 }

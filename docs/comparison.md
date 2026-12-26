@@ -28,6 +28,41 @@ Let $2^p$ bound the number of entries, $2^q$ the magnitude of every row entry an
 
 The bounds are sufficient. For example, the Zig generator expands a map with entry $1+2^{-17}$ on the supply $(1,257)$. The target is $(1,1)$. At precision 8 the second residual has both a high part of −256 and a low part of $-257/2^{17}$. Lean proves that every test vector bounded by 4 passes. It also checks the counterexample $(257,-1)$ at 9 bits. That counterexample rules out the test for this particular family.
 
+## Repeat a block
+
+[repetition.Block](../src/repetition.zig) checks the two-error expansion once. Its `plan` uses only integer bit counts. A plan for b copies certifies a short test on the repeated target with a dictionary of products. Each slot contains an integral row or a coordinate vector. At most $\lfloor b/t\rfloor$ slots may use coordinates.
+
+```zig
+const std = @import("std");
+const atg = @import("atg");
+
+test "a repeated dictionary with both errors" {
+    const a = std.testing.allocator;
+    var rows = try atg.Matrix(i64).fromSlice(a, 3, 2, &.{ 1, -1, 1, -1, 1, -1 });
+    defer rows.deinit();
+    const factors = [_]atg.wide.Atom{
+        .{ .m = 1, .exp = 0 },
+        .{ .m = 1, .exp = -240 },
+        .{ .m = 1, .exp = 240 },
+    };
+    const block = try atg.repetition.Block.init(a, .{
+        .rows = rows, .target = &.{ 1, -1 },
+    }, &factors, 240);
+    const plan = try block.plan(5, 0, 0);
+    try std.testing.expectEqual(30, plan.test_bits);
+    try std.testing.expectEqual(25, plan.selector_bits);
+    var storage: [5]usize = undefined;
+    var it = try plan.words(&storage);
+    var count: usize = 0;
+    while (it.next()) |_| count += 1;
+    try std.testing.expectEqual(2133, count);
+}
+```
+
+Pass `plan(copies, t, required_bits)` a positive copy count, a denominator t (zero selects the largest certified value) and a minimum number of test bits per block. For $h\ge 2q+2$ and $k\ge 20ht$, the test covers $hb$ bits. Here $2^q$ bounds the number of rows, the number of coordinates, the absolute target entries and the absolute row entries after multiplication by the integer mantissas. If $2^a$ bounds the number of rows and $2^{at}$ bounds the dimension, the dictionary needs at most $(2a+1)b$ selector bits. These are sufficient conditions. `InsufficientPrecision` does not refute the comparison.
+
+The block borrows all input slices. The iterator reuses its storage and yields indices of rows followed by indices of coordinate vectors. `plan.entry` evaluates one coordinate exactly. `block.split` computes the integral layers at one coordinate and `recover` reconstructs the target entry. Release both returned objects with their respective `deinit` methods. The sparse word count concerns products before deduplication. Applying the dictionary to an actual supply also requires that each row be a restriction and that the supply be nonzero to generate coordinate vectors.
+
 ## Formal comparison
 
 [Comparison.lean](../verify/AtgCheck/Comparison.lean) proves both estimates, identifies the short-test clause over the rationals with OpenAI’s `Tests` and proves `uniform_iff` for families with exponential dimension and linear bit bounds. The transfer uses OpenAI’s lattice lemmas. It is an existence proof.
