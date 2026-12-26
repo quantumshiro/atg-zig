@@ -39,6 +39,7 @@ import AtgCheck.StageDescentBenes
 import AtgCheck.RoundLimits
 import AtgCheck.AppScoredLineBasis
 import AtgCheck.ProbeTheorem
+import AtgCheck.StageDescent
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
