@@ -169,9 +169,9 @@ pub fn run(a: A, terms: []const cert.Term, advice: []const rw.Options, b: cert.B
             };
         } else {
             const term = reduced[out - 1];
-            var values = try term.program.contract(a, false);
+            var values = try term.program.contractWide(a, false, math.maxInt(u128));
             defer values.deinit();
-            for (z, values.data) |*s, m| try s.add(a, .{ .m = m, .exp = term.exponent }, false);
+            for (z, values.data) |*s, m| try s.appendShifted(a, m, term.exponent, false);
         }
     }
     const report = Report{ .allocator = a, .plans = plans, .reduced = reduced, .witness = witness, .z = z, .f = f, .selectors = count };
@@ -233,8 +233,8 @@ pub fn checkFrame(a: A, r: Report, rails: usize, zhat: []const cert.Term, denomi
     const approx = try tmp.alloc(Sum, r.f.len);
     @memset(approx, .{});
     for (zhat) |t| {
-        const data = try t.program.contract(tmp, false);
-        for (approx, data.data) |*s, v| try s.add(tmp, .{ .m = v, .exp = t.exponent }, false);
+        const data = try t.program.contractWide(tmp, false, math.maxInt(u128));
+        for (approx, data.data) |*s, v| try s.appendShifted(tmp, v, t.exponent, false);
     }
     for (first.errors, r.z, r.f, approx, 0..) |v, orig, f, short, i| {
         var id = Sum{};

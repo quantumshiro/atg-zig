@@ -109,6 +109,9 @@ fn check(a: Allocator, t: Term, output_bits: usize, p: Parameters, r: Rates) !us
         const h = try math.mul(i64, r.high, n);
         const clear = try math.mul(i64, try math.add(i64, r.low, math.cast(i64, p.extra) orelse return error.Overflow), n);
         for (block.rows) |row| {
+            try row.value.z.validate();
+            try row.value.high.validate();
+            try row.value.low.validate();
             if (!row.value.z.divisible(-clear) or !row.value.low.divisible(-clear) or !row.value.high.divisible(h)) return error.NotDivisible;
             if (!try row.value.low.small(a, l)) return error.Inaccurate;
             var diff = try row.value.total(a);

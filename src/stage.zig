@@ -3,6 +3,7 @@
 //! introduces no new multiplicities into a signed tensor contraction.
 const std = @import("std");
 const math = std.math;
+const wide = @import("wide.zig");
 const alg = @import("algebra.zig");
 const rtl = @import("routing.zig");
 const programs = @import("program.zig");
@@ -188,19 +189,35 @@ test "bitonic tagged-call elimination has a unique extension on every legal entr
     try std.testing.expectEqual(9, y.supportSize());
 }
 
-pub const Descriptor = struct {
-    exponent: i32,
-    negative: bool = false,
-    /// Original factor number in each successive block slot.
-    order: []const usize,
-    settings: []const u1,
-};
+pub const Descriptor = DescriptorType(i32);
+pub const WideDescriptor = DescriptorType(i64);
+fn DescriptorType(comptime E: type) type {
+    return struct {
+        exponent: E,
+        negative: bool = false,
+        /// Original factor number in each successive block slot.
+        order: []const usize,
+        settings: []const u1,
+    };
+}
 
 pub const Stage = struct {
     factors: usize,
     pins_per_factor: usize,
     block: Block,
     pub fn evaluate(s: Stage, a: Allocator, descriptors: []const Descriptor) !Tensor(alg.Dyadic) {
+        return s.evaluateWith(a, descriptors, null, false);
+    }
+    /// Charge local contractions, one product per block and one final
+    /// addition per descriptor and output coordinate.
+    pub fn evaluateWide(s: Stage, a: Allocator, descriptors: []const WideDescriptor, max_ops: u128) !wide.Tensor {
+        var left = max_ops;
+        return s.evaluateWideBudget(a, descriptors, &left);
+    }
+    pub fn evaluateWideBudget(s: Stage, a: Allocator, descriptors: []const WideDescriptor, left: *u128) !wide.Tensor {
+        return s.evaluateWith(a, descriptors, left, true);
+    }
+    fn evaluateWith(s: Stage, a: Allocator, descriptors: anytype, left: ?*u128, comptime multi: bool) !(if (multi) wide.Tensor else Tensor(alg.Dyadic)) {
         const p = s.pins_per_factor;
         const pins = s.block.hardware.pins.len;
         if (p == 0 or pins == 0 or pins % p != 0 or s.factors == 0 or !math.isPowerOfTwo(s.factors)) return error.InvalidShape;
@@ -212,9 +229,14 @@ pub const Stage = struct {
         const dims = try a.alloc(usize, count);
         defer a.free(dims);
         @memset(dims, 2);
-        var out = try Tensor(alg.Dyadic).init(a, dims);
+        if (multi) {
+            const visits = try math.mul(u128, @as(u128, blocks) + 1, try math.mul(u128, descriptors.len, try layout.size(dims)));
+            if (visits > left.?.*) return error.OperationBudgetExceeded;
+            left.?.* -= visits;
+        }
+        var out = try (if (multi) wide.Tensor else Tensor(alg.Dyadic)).init(a, dims);
         errdefer out.deinit();
-        const local = try a.alloc(Tensor(i128), blocks);
+        const local = try a.alloc(if (multi) wide.Tensor else Tensor(i128), blocks);
         defer a.free(local);
         for (descriptors) |d| {
             try layout.permutation(s.factors, d.order);
@@ -225,23 +247,31 @@ pub const Stage = struct {
             for (local, 0..) |*t, b| {
                 var compiled = try s.block.compile(a, d.settings[b * stride ..][0..stride]);
                 defer compiled.deinit();
-                t.* = try compiled.program.contract(a, false);
+                t.* = if (multi) try compiled.program.contractWideBudget(a, false, left.?) else try compiled.program.contract(a, false);
                 made += 1;
             }
             const mask = (@as(usize, 1) << @intCast(p)) - 1;
             for (out.data, 0..) |*sum, i| {
-                var product = alg.Dyadic.pow2(d.exponent);
-                if (d.negative) product = try product.neg();
+                var product = if (multi) try wide.Sum.fromInt(a, @as(u8, 1)) else alg.Dyadic.pow2(d.exponent);
+                defer if (multi) product.deinit(a);
+                if (!multi and d.negative) product = try product.neg();
                 for (local, 0..) |t, b| {
                     var pos: usize = 0;
                     for (d.order[b * slots ..][0..slots]) |v| {
                         const digit = (i >> @intCast(count - (v + 1) * p)) & mask;
                         pos = (pos << @intCast(p)) | digit;
                     }
-                    product = try product.mul(try alg.Dyadic.init(t.data[pos], 0));
-                    if (product.m == 0) break;
+                    if (multi) {
+                        const next = try product.mul(a, t.data[pos]);
+                        product.deinit(a);
+                        product = next;
+                        if (product.signum() == 0) break;
+                    } else {
+                        product = try product.mul(try alg.Dyadic.init(t.data[pos], 0));
+                        if (product.m == 0) break;
+                    }
                 }
-                sum.* = try sum.add(product);
+                if (multi) try sum.appendShifted(a, product, d.exponent, d.negative) else sum.* = try sum.add(product);
             }
         }
         return out;
@@ -266,4 +296,20 @@ test "word tags work beyond native integer sizes" {
     try std.testing.expect(try tag.acceptsBits(std.testing.allocator, &x, &y, &.{ 1, 0 }, true));
     y[513] = 1;
     try std.testing.expect(!try tag.acceptsBits(std.testing.allocator, &x, &y, &.{ 1, 0 }, true));
+}
+
+test "wide stage preserves both tails through signed block permutations" {
+    const a = std.testing.allocator;
+    const s = Stage{ .factors = 2, .pins_per_factor = 1, .block = .{ .hardware = .{ .bits = 2, .pins = &.{0}, .gates = &.{.equal(0, 1)} }, .settings = &.{1} } };
+    const ds = [_]WideDescriptor{
+        .{ .exponent = 1_000_000_000_000, .order = &.{ 0, 1 }, .settings = &.{ 1, 0 } },
+        .{ .exponent = -1_000_000_000_000, .negative = true, .order = &.{ 1, 0 }, .settings = &.{ 1, 0 } },
+    };
+    var left: u128 = 10000;
+    var out = try s.evaluateWideBudget(a, &ds, &left);
+    defer out.deinit();
+    try std.testing.expectEqual(1_000_000_000_000, out.data[2].valuation().?);
+    try std.testing.expectEqual(-1_000_000_000_000, out.data[1].logFloor().?);
+    try std.testing.expectEqual(-1, out.data[1].signum());
+    try std.testing.expectError(error.OperationBudgetExceeded, s.evaluateWide(a, &ds, 9999 - left));
 }

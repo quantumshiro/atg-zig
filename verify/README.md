@@ -110,6 +110,8 @@ In [Certified.lean](AtgCheck/Certified.lean), `rectangle_pure` proves that a pro
 
 Lean compares the fixed random-access machine (RAM) instructions and selector results with a specification. Zig’s trace checker verifies the instruction transitions and individual writes.
 
-**Export limits.** The generator returns an error above 12 bits per input or stage, precision or denominator exponent above 4096, or absolute binary exponent above 4096. Discard partial output on error. Lean may still reach resource limits within those bounds. Automatically deriving all placement and locality assumptions from Zig arrays, proving exhaustive routing and verifying all Zig executions remain open.
+[Rail recovery](../docs/rail-replay.md) uses `lean_export.recovery` and a verified sparse binary checker. One mutation replaces exponent 1,000,000,000,130 by 1,000,000,000,129. The proof of reconstruction must fail.
+
+**Export limits.** The controller gate enumerator returns an error above 12 bits per input or stage. Its sparse arithmetic accepts the full `i64` exponent range. Discard partial output on error. Lean may still reach resource limits within those bounds. Automatically deriving all placement and locality assumptions from Zig arrays, proving exhaustive routing and verifying all Zig executions remain open.
 
 [Documentation](../docs/README.md) · [Project overview](../README.md)

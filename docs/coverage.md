@@ -56,10 +56,10 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (13.2) p.61 | `potential.chains`, `descent.Record.classify` | Totals and classifies supplied paths. Does not decide the existence of an optimal path. |
 | Lemma 14.1 | `descent.schedule`, `Precision`, `Grid`, `pipeline.run` | Checks heights, delays, catalyst allocation and connections between supplied stages. |
 | Self-application | [controller](../src/controller.zig) `run`, [acceleration](acceleration.md) | Lean applies OpenAI’s diagonal controller to the same conditional worker and compressed machine. |
-| (15.1) p.70 | `rails.recover` | Checks divisibility and small errors for Z − Ẑ − C. |
-| (15.2) p.72 | `rails.recover`, `pipeline.run` | Checks F − Ẑ, subtracts the two errors and recovers every identity entry. |
+| (15.1) p.70 | [`rails.recoverWide`](rail-replay.md) | Checks divisibility and small errors for Z − Ẑ − C. |
+| (15.2) p.72 | [`rails.recoverWide`, `pipeline.runWide`](rail-replay.md) | Checks F − Ẑ, subtracts the two errors and recovers every identity entry. |
 
-`Schedule.replay` checks height and call-volume limits and executes the final stage without truncation. It does not check the origin of delayed calls. `Control.descriptor` checks a shared selector and both message endpoints. It uses the sign and local settings accepted by the random-access machine (RAM).
+`Schedule.replay` and `Schedule.replayWide` check height and call-volume limits and execute the final stage without truncation. They do not check the origin of delayed calls. `Control.descriptor` checks a shared selector and both message endpoints. It uses the sign and local settings accepted by the random-access machine (RAM).
 
 `Advice.order` chooses physical execution order from the supplied distances, connections and lane loads while preserving logical output order. The caller supplies cuts, corrections, distance tables and accelerator outputs for this path.
 
@@ -71,7 +71,7 @@ Theorem 9.1 assumes a modular k-flat exists and a modular (k+1)-flat does not. S
 
 For stage i, let eᵢ be the number of output entries, dᵢ the eliminated dimension and fᵢ the number of participating factors. The stage uses eᵢdᵢ additions and at most eᵢdᵢfᵢ multiplications. Let V bound eᵢdᵢ, F bound fᵢ and L be the number of remaining factors times the output size. The total for m stages is at most mV(F+1)+L. Both V and L can grow exponentially. This count excludes planning, indexing, storage and the bit cost of scalar operations.
 
-**Trivalent programs.** [compress](../src/compress.zig) accepts `Program.validate` inputs with entries in {0, ±1} and at most two occurrences per bit, counting output pins. A local replacement must fit a table with at most three boundary bits after extracting a common power of two. Scaling each stage by its accumulated power recovers the original value. For nonempty outputs, `plan.layers(a)` provides stages for `pipeline.run` that borrow the plan.
+**Trivalent programs.** [compress](../src/compress.zig) accepts `Program.validate` inputs with entries in {0, ±1} and at most two occurrences per bit, counting output pins. A local replacement must fit a table with at most three boundary bits after extracting a common power of two. Scaling each stage by its accumulated power recovers the original value. For nonempty outputs, `plan.layers(a)` and `plan.layersWide(a)` provide stages for `pipeline.run` and `pipeline.runWide`. The stages borrow the plan.
 
 - For b bits and g gates, set n = b+g+1. Each candidate has at most eight rows of two terms. At most b+1 passes include the final scan. Each scan and copy costs O(n). Planning takes O(n²) time with fixed-width integers. Keeping all snapshots takes O(n²) space. `Work.upper` bounds local summands by 16n².
 - For r residual bits, `Terminal.next` visits each assignment once. Generating stages costs O(n·2^r) time and O(n) space beyond the plan. Consume each borrowed term before the next call. `finish` returns `TermBudgetExceeded` before enumeration if the budget is too small. Tensor evaluation and full comparison by `plan.verify` cost extra.

@@ -19,6 +19,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Route fields through a port graph | [Port routing and symbolic sizes](ports.md) |
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |
+| Replay multiprecision stages and check the final identity | [Rail recovery](rail-replay.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
 | Look up a theorem, lemma or definition | [Results by number](results.md) |
 | Find the code for a paper equation | [Paper-to-code reference](coverage.md) |

@@ -55,7 +55,7 @@ pub const Certificate = struct {
         const data = try tables(tmp, terms, b);
         try self.replay(tmp, terms, data, b);
     }
-    fn replay(self: Certificate, a: A, terms: []const Term, data: []const []const i128, b: Budget) !void {
+    fn replay(self: Certificate, a: A, terms: []const Term, data: []const []const Sum, b: Budget) !void {
         const n = data[0].len;
         if (self.kept.len != terms.len or self.errors.len != n) return error.InvalidCertificate;
         const width = @as(usize, 1) << @intCast(2 * b.rails);
@@ -67,7 +67,7 @@ pub const Certificate = struct {
             if (!v.high.divisible(b.precision) or !try v.low.small(a, b.precision)) return error.Inaccurate;
             var delta = Sum{};
             for (terms, data, self.kept) |t, row, keep| if (!keep) {
-                try delta.add(a, .{ .m = row[i], .exp = t.exponent }, false);
+                try delta.appendShifted(a, row[i], t.exponent, false);
             };
             try delta.append(a, v.high, true);
             try delta.append(a, v.low, true);
@@ -85,10 +85,10 @@ pub const Certificate = struct {
         @memset(out, .{});
         errdefer freeValues(a, out);
         for (terms, self.kept) |t, keep| if (keep) {
-            var raw = try t.program.contract(a, false);
+            var raw = try t.program.contractWide(a, false, math.maxInt(u128));
             defer raw.deinit();
             if (raw.data.len != out.len) return error.InvalidShape;
-            for (out, raw.data) |*s, m| try s.add(a, .{ .m = m, .exp = t.exponent }, false);
+            for (out, raw.data) |*s, m| try s.appendShifted(a, m, t.exponent, false);
         };
         return out;
     }
@@ -98,7 +98,7 @@ pub fn freeValues(a: A, out: []Sum) void {
     a.free(out);
 }
 fn checkDigits(s: Sum) !void {
-    for (s.digits.items, 0..) |d, i| if ((d.sign != 1 and d.sign != -1) or (i != 0 and d.exp <= s.digits.items[i - 1].exp)) return error.InvalidDigits;
+    try s.validate();
 }
 // A rank-r sum is a restriction of a common r-valued label. Distribute
 // it by a star on the 2k terminals with each edge of length at most 2.
@@ -117,14 +117,14 @@ fn bound(a: A, rs: []const Rectangle, slices: usize, width: usize, b: Budget) !u
     }
     return upper;
 }
-fn tables(a: A, terms: []const Term, b: Budget) ![]const []const i128 {
+fn tables(a: A, terms: []const Term, b: Budget) ![]const []const Sum {
     if (terms.len == 0) return error.EmptySet;
     const pins = terms[0].program.pins.len;
     try b.validate(pins);
-    const data = try a.alloc([]const i128, terms.len);
+    const data = try a.alloc([]const Sum, terms.len);
     for (terms, data) |t, *row| {
         if (t.program.pins.len != pins) return error.InvalidShape;
-        row.* = (try t.program.contract(a, false)).data;
+        row.* = (try t.program.contractWide(a, false, math.maxInt(u128))).data;
     }
     return data;
 }
@@ -138,7 +138,7 @@ fn costs(terms: []const Term, kept: []const bool) !Costs {
     }
     return c;
 }
-fn build(a: A, terms: []const Term, data: []const []const i128, kept: []const bool, b: Budget) !Certificate {
+fn build(a: A, terms: []const Term, data: []const []const Sum, kept: []const bool, b: Budget) !Certificate {
     var arena = std.heap.ArenaAllocator.init(a);
     errdefer arena.deinit();
     const tmp = arena.allocator();
@@ -149,15 +149,21 @@ fn build(a: A, terms: []const Term, data: []const []const i128, kept: []const bo
     for (entries, 0..) |*v, i| {
         var total = Sum{};
         for (terms, data, kept) |t, row, keep| if (!keep) {
-            try total.add(tmp, .{ .m = row[i], .exp = t.exponent }, false);
+            try total.appendShifted(tmp, row[i], t.exponent, false);
         };
-        var c = Sum{};
-        for (total.digits.items) |d| {
-            const dst = if (d.exp >= b.precision) &v.high else if (d.exp <= -b.precision) &v.low else &c;
-            try dst.add(tmp, .{ .m = d.sign, .exp = d.exp }, false);
+        // First try C = 0. Centering recovers values such as 2^p − 2^(-p)
+        // independently of the signed-digit representation of the total.
+        var c = try total.residue(tmp, b.precision);
+        v.high = total;
+        try v.high.append(tmp, c, true);
+        if (try c.small(tmp, b.precision)) {
+            v.low = c;
+            continue;
         }
-        if (!try v.low.small(tmp, b.precision)) return error.Inaccurate;
-        if (c.signum() == 0) continue;
+        if (!b.allow_c) return error.CorrectionExceeded;
+        v.low = try c.centered(tmp, -b.denominator);
+        if (!try v.low.small(tmp, b.precision)) return error.HeightExceeded;
+        try c.append(tmp, v.low, true);
         var r = Rectangle{ .slice = i / width, .mask = width - 1, .value = i % width, .coefficient = c };
         while (rs.getLastOrNull()) |prev| {
             const diff = r.value ^ prev.value;
@@ -197,7 +203,7 @@ pub fn search(a: A, terms: []const Term, b: Budget, trials: usize) !Certificate 
         }
         if ((try costs(terms, flags)).after >= best.after) continue;
         const next = build(a, terms, data, flags, b) catch |err| switch (err) {
-            error.HeightExceeded, error.Inaccurate, error.CorrectionExceeded => continue,
+            error.HeightExceeded, error.CorrectionExceeded => continue,
             else => return err,
         };
         best.deinit();
@@ -373,4 +379,39 @@ test "gate deletion checks the total correction against the original" {
     var unchanged = try shorten(a, source, strict, 8);
     defer unchanged.deinit();
     try t.expectEqual(2, unchanged.target.program.gates.len);
+}
+
+test "large path counts, centered high wrap and fractional-grid rounding" {
+    const a = std.testing.allocator;
+    const large = pg.Program{ .bits = 202, .pins = &.{ 0, 1 }, .gates = &.{.equal(0, 1)} };
+    const b = try Budget.theorem(1, 1, 0, 0);
+    var value = try search(a, &.{.{ .program = large }}, b, 2);
+    defer value.deinit();
+    const y = try value.evaluate(a, &.{.{ .program = large }});
+    defer freeValues(a, y);
+    try std.testing.expectEqual(200, y[0].valuation().?);
+    try std.testing.expectEqual(0, y[1].signum());
+
+    // 2^p − 2^(−p), deliberately written with adjacent positive units.
+    var wrap: [2000]Term = undefined;
+    for (&wrap, 0..) |*t, i| t.* = .{ .program = ones, .exponent = @as(i64, @intCast(i)) - 1000 };
+    var no_c = b;
+    no_c.allow_c = false;
+    var cert = try compare(a, &wrap, &.{}, no_c);
+    defer cert.deinit();
+    try verifyDifference(a, cert, &wrap, &.{}, no_c);
+    try std.testing.expectEqual(1000, cert.errors[0].high.valuation().?);
+    try std.testing.expectEqual(-1000, cert.errors[0].low.valuation().?);
+    try std.testing.expectEqual(-1, cert.errors[0].low.signum());
+    try std.testing.expectEqual(0, cert.correction.len);
+
+    var grid = b;
+    grid.denominator = 2;
+    grid.precision = 5;
+    const seven = [_]Term{ .{ .program = ones, .exponent = -3 }, .{ .program = ones, .exponent = -4 }, .{ .program = ones, .exponent = -5 } };
+    var rounded = try compare(a, &seven, &.{}, grid);
+    defer rounded.deinit();
+    try std.testing.expectEqual(-2, rounded.correction[0].coefficient.valuation().?);
+    try std.testing.expectEqual(-1, rounded.errors[0].low.signum());
+    try verifyDifference(a, rounded, &seven, &.{}, grid);
 }

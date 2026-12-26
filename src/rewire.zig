@@ -44,7 +44,7 @@ pub const Plan = struct {
         const tmp = arena.allocator();
         const g = try tmp.dupe(pg.Gate, p.gates);
         const cur = pg.Program{ .bits = p.bits, .pins = p.pins, .gates = g };
-        var goal = try p.contract(a, false);
+        var goal = try p.contractWide(a, false, math.maxInt(u128));
         defer goal.deinit();
         if (self.changes.len > o.max_rounds) return error.InvalidTrace;
         for (self.changes) |c| {
@@ -53,18 +53,18 @@ pub const Plan = struct {
             const expected = try assess(o, wires, c.x, c.y, c.flip_x, c.flip_y) orelse return error.InvalidTrace;
             if (!std.meta.eql(c, expected)) return error.InvalidTrace;
             try apply(a, g, wires, c, o.sites);
-            var actual = try cur.contract(a, false);
+            var actual = try cur.contractWide(a, false, math.maxInt(u128));
             defer actual.deinit();
-            if (!actual.eql(goal)) return error.ContractionMismatch;
+            if (!try actual.eql(goal)) return error.ContractionMismatch;
         }
         if (self.rewired.bits != p.bits or !std.mem.eql(usize, self.rewired.pins, p.pins) or g.len != self.rewired.gates.len) return error.InvalidTrace;
         for (g, self.rewired.gates) |x, y| if (!std.meta.eql(x, y)) return error.InvalidTrace;
         try self.contraction.verify(a);
-        var end = try self.contraction.last().evaluate(a);
+        var end = try self.contraction.last().evaluateWide(a);
         defer end.deinit();
-        var original = try (comp.Step{ .program = p, .exponent = 0 }).evaluate(a);
+        var original = try (comp.Step{ .program = p, .exponent = 0 }).evaluateWide(a);
         defer original.deinit();
-        if (!end.eql(original)) return error.ContractionMismatch;
+        if (!try end.eql(original)) return error.ContractionMismatch;
     }
 };
 fn validate(a: A, p: pg.Program, o: Options) !void {
@@ -178,7 +178,7 @@ pub fn generate(a: A, p: pg.Program, o: Options) !Plan {
     const tmp = pool.allocator();
     const g = try tmp.dupe(pg.Gate, p.gates);
     const cur = pg.Program{ .bits = p.bits, .pins = try tmp.dupe(usize, p.pins), .gates = g };
-    var goal = try p.contract(a, false);
+    var goal = try p.contractWide(a, false, math.maxInt(u128));
     defer goal.deinit();
     var steps: std.ArrayList(Exchange) = .empty;
     // Iterative descent: a successful pass strictly removes external bits.
@@ -197,9 +197,9 @@ pub fn generate(a: A, p: pg.Program, o: Options) !Plan {
                     if (tried == o.trials_per_round) break :pairs;
                     tried += 1;
                     try apply(a, g, wires, c, o.sites);
-                    var actual = try cur.contract(a, false);
+                    var actual = try cur.contractWide(a, false, math.maxInt(u128));
                     defer actual.deinit();
-                    if (actual.eql(goal)) best = c;
+                    if (try actual.eql(goal)) best = c;
                     try apply(a, g, wires, c, o.sites);
                 }
             }

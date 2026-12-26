@@ -39,6 +39,7 @@ pub fn main(init: std.process.Init) !void {
     try replay(a, w);
     try compression(a, w);
     try checkedController(a, w);
+    try wideRails(a, w);
     try minor(a, w);
     try powers(a, w);
     try routing(a, w);
@@ -1130,4 +1131,33 @@ fn portCertificate(a: Allocator, w: *Writer) !void {
         \\end PortCheck
         \\
     );
+}
+
+fn wideRails(a: Allocator, w: *Writer) !void {
+    const x = 1_000_000_000_000;
+    const layers = [_]atg.pipeline.WideLayer{
+        .{ .hardware = .{ .factors = 1, .pins_per_factor = 2, .block = .{ .hardware = .{ .bits = 132, .pins = &.{ 0, 1 }, .gates = &.{.equal(0, 1)} } } }, .descriptors = &.{
+            .{ .exponent = -130, .order = &.{0}, .settings = &.{} },
+            .{ .exponent = x, .order = &.{0}, .settings = &.{} },
+            .{ .exponent = -x, .order = &.{0}, .settings = &.{} },
+        }, .parameters = .{ .u = 135, .b = 1, .delta = 1, .max_fee = 1, .level = 100, .extra = 0 } },
+        .{ .hardware = .{ .factors = 1, .pins_per_factor = 2, .block = .{ .hardware = atg.certified.identity } }, .descriptors = &.{.{ .exponent = 0, .order = &.{0}, .settings = &.{} }}, .parameters = .{ .u = 1, .b = 1, .delta = 1, .max_fee = 1, .level = 1, .extra = 0 } },
+    };
+    var z = try atg.rails.identityWide(a, 1);
+    defer z.deinit();
+    try z.shiftInPlace(1);
+    var c = try atg.rails.identityWide(a, 1);
+    defer c.deinit();
+    for ([_]usize{ 0, 3 }) |i| {
+        try c.data[i].add(a, .{ .m = 1, .exp = x + 130 }, true);
+        try c.data[i].add(a, .{ .m = 1, .exp = 130 - x }, true);
+    }
+    const cap = 10_000_000;
+    var r = try atg.pipeline.runWide(a, 1, z, c, &layers, cap);
+    defer r.deinit();
+    var fast = try layers[0].hardware.evaluateWide(a, layers[0].descriptors, cap);
+    defer fast.deinit();
+    var stage = try layers[1].hardware.evaluateWide(a, layers[1].descriptors, cap);
+    defer stage.deinit();
+    try atg.lean_export.recovery(a, w, 1, z, fast, stage, r.recovery);
 }

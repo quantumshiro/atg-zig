@@ -10,6 +10,7 @@ const comp = @import("compress.zig");
 const Step = comp.Step;
 const D = @import("algebra.zig").Dyadic;
 const Tensor = @import("tensor.zig").Tensor;
+const wide = @import("wide.zig");
 const net = @import("network.zig");
 const metric = @import("metric.zig");
 
@@ -62,20 +63,23 @@ pub const Result = struct {
     pub fn evaluate(self: Result, a: A) !Tensor(D) {
         return self.step.evaluate(a);
     }
+    pub fn evaluateWide(self: Result, a: A) !wide.Tensor {
+        return self.step.evaluateWide(a);
+    }
     pub fn verify(self: Result, a: A, p: Program) !void {
-        var ref = try (Step{ .program = p, .exponent = 0 }).evaluate(a);
+        var ref = try (Step{ .program = p, .exponent = 0 }).evaluateWide(a);
         defer ref.deinit();
-        var actual = try self.evaluate(a);
+        var actual = try self.evaluateWide(a);
         defer actual.deinit();
-        if (!ref.eql(actual)) return error.ContractionMismatch;
+        if (!try ref.eql(actual)) return error.ContractionMismatch;
         if (self.before != try cost(a, p) or self.after != try cost(a, self.step.program) or self.after > self.before) return error.InvalidCost;
     }
-    fn consider(self: *Result, ref: Tensor(D), s: Step) !void {
+    fn consider(self: *Result, ref: wide.Tensor, s: Step) !void {
         const ops = try cost(self.allocator, s.program);
         if (ops >= self.after) return;
-        var actual = try s.evaluate(self.allocator);
+        var actual = try s.evaluateWide(self.allocator);
         defer actual.deinit();
-        if (!ref.eql(actual)) return error.ContractionMismatch;
+        if (!try ref.eql(actual)) return error.ContractionMismatch;
         try self.save(s);
         self.after = ops;
     }
@@ -83,7 +87,7 @@ pub const Result = struct {
 
 /// Fit a single trivalent gate, possibly ignoring constant axes. A common
 /// power of two is kept in the descriptor, including for signed tables.
-fn synthesize(result: *Result, ref: Tensor(D)) !void {
+fn synthesize(result: *Result, ref: wide.Tensor) !void {
     const n = ref.dims.len;
     var pins: [@bitSizeOf(usize)]usize = undefined;
     var ids: [3]usize = undefined;
@@ -91,7 +95,7 @@ fn synthesize(result: *Result, ref: Tensor(D)) !void {
     for (0..n) |i| {
         pins[i] = i;
         const mask = @as(usize, 1) << @intCast(n - 1 - i);
-        for (ref.data, 0..) |v, j| if (!v.eql(ref.data[j ^ mask])) {
+        for (ref.data, 0..) |v, j| if (!try v.eql(result.allocator, ref.data[j ^ mask])) {
             if (count == 3) return;
             ids[count] = i;
             count += 1;
@@ -105,10 +109,12 @@ fn synthesize(result: *Result, ref: Tensor(D)) !void {
         var j: usize = 0;
         for (ids[0..count], 0..) |id, k| j |= ((row >> @intCast(count - 1 - k)) & 1) << @intCast(n - 1 - id);
         const v = ref.data[j];
-        if (v.m == 0) continue;
-        if (@abs(v.m) != 1 or (exponent orelse v.exp) != v.exp) return;
-        exponent = v.exp;
-        table[row] = @intCast(v.m);
+        const e = v.valuation() orelse continue;
+        if (v.logFloor().? != e) return;
+        const shift = math.cast(i32, e) orelse return;
+        if ((exponent orelse shift) != shift) return;
+        exponent = shift;
+        table[row] = v.signum();
     }
     const gate = try Gate.init(ids[0..count], table[0..rows]);
     try result.consider(ref, .{ .program = .{ .bits = n, .pins = pins[0..n], .gates = if (count == 0 and table[0] == 1) &.{} else &.{gate} }, .exponent = exponent orelse 0 });
@@ -130,7 +136,7 @@ pub fn search(a: A, p: Program, limits: Limits) !Result {
     var res = Result{ .allocator = a, .step = .{ .program = .{ .bits = 0, .pins = &.{}, .gates = &.{} }, .exponent = 0 }, .before = ops, .after = ops };
     errdefer res.deinit();
     try res.save(original);
-    var ref = try original.evaluate(a);
+    var ref = try original.evaluateWide(a);
     defer ref.deinit();
     try synthesize(&res, ref);
     const pins = try a.alloc(usize, p.pins.len);
@@ -368,4 +374,24 @@ test "scalar and zero synthesis, including an empty program" {
         defer result.deinit();
         try result.verify(a, p);
     }
+}
+
+test "exact synthesis and streamed completion with more than 128 path bits" {
+    const a = std.testing.allocator;
+    const p = Program{ .bits = 132, .pins = &.{ 0, 1 }, .gates = &.{.sign(0)} };
+    var res = try search(a, p, .{ .orders = 1 });
+    defer res.deinit();
+    try res.verify(a, p);
+    try std.testing.expect(res.after < res.before);
+    var result = try res.evaluateWide(a);
+    defer result.deinit();
+    for (result.data, 0..) |x, i| {
+        try std.testing.expectEqual(130, x.valuation().?);
+        try std.testing.expectEqual(if (i < 2) @as(i8, 1) else -1, x.signum());
+    }
+    var plan = try comp.Plan.init(a, p);
+    defer plan.deinit();
+    var y = try comp.finishWide(a, plan, 1);
+    defer y.deinit();
+    try std.testing.expect(try result.eql(y));
 }

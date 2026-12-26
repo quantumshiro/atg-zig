@@ -298,11 +298,7 @@ pub fn evaluateWide(a: Allocator, terms: []const Descriptor, window: Window, max
             .high => high.data,
             .keep => z.data,
         };
-        for (t.data, dest) |v, *entry| {
-            var scaled = try v.shifted(a, term.exponent, false);
-            defer scaled.deinit(a);
-            try entry.append(a, scaled, false);
-        }
+        for (t.data, dest) |v, *entry| try entry.appendShifted(a, v, term.exponent, false);
     }
     for (low.data, high.data) |l, h| {
         if (!h.divisible(window.level) or !try l.small(a, window.level)) return error.Inaccurate;

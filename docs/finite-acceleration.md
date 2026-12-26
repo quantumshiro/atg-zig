@@ -26,17 +26,15 @@ The reduction from four terms to one counts retained terms. It does not measure 
 
 ## Arithmetic and error budgets
 
-[wide.Sum](../src/wide.zig) stores signed binary digits at distinct exponents. The highest digit determines the sign and the lowest determines the 2-adic valuation. Addition, subtraction and comparison avoid constructing huge denominators. Memory limits the digit count. Exponents use `i64`. The finite search uses `i128` for individual integer contractions. [Weighted substitution](substitution.md) also supports [multiprecision contractions](wide.md), including products of sums with widely separated digits.
+[wide.Sum](../src/wide.zig) stores signed binary digits at distinct exponents. The highest digit determines the sign and the lowest determines the 2-adic valuation. Addition, subtraction and comparison avoid constructing huge denominators. Memory limits the digit count. Exponents use `i64`. The finite search uses [multiprecision contractions](wide.md) for every integer table, including intermediate gates with large path counts.
 
-`Budget.theorem(E,k,B,V)` sets precision z = 1000E, denominator exponent limit B and correction price limit V < 2E. Place nonrail pins first, then alternate the left and right endpoints of each rail. For each entry, the search sums all discarded terms before splitting the digits.
+`Budget.theorem(E,k,B,V)` sets precision z = 1000E, denominator exponent limit B and correction price limit V < 2E. Place nonrail pins first, then alternate the left and right endpoints of each rail. The search sums all discarded terms before splitting them.
 
-| Exponent | Component |
-|---|---|
-| At least z | G |
-| At most −z | L |
-| Strictly between −z and z | C |
+1. Subtract the nearest multiple G of $2^z$.
+2. If the remaining magnitude is at most $2^{-z}$, take C = 0 and use the remainder as L.
+3. Otherwise round the remainder to the nearest point C on the $2^{-B}$ grid. Keep the difference as L and require $|L| \le 2^{-z}$.
 
-The checker bounds the absolute value of the combined L. Different signed-digit representations or rectangle decompositions can yield other valid witnesses that the search misses.
+The centered choice handles cancellation across the grid boundary. Other rectangle decompositions or choices at a rounding tie can still change the price.
 
 For each fixed nonrail assignment, the algorithm merges adjacent regions of C with equal coefficients. A mask and a value describe each rectangle as a product of per-pin indicators. For r ≥ 1 rectangles, distribute a common label to 2k terminals along a star with edge lengths at most two. This gives the price bound 2(2k−1)⌈log₂ r⌉. The zero correction has bound zero. Callers supply B and V for a finite instance. The code does not estimate the paper’s asymptotic constants.
 

@@ -5,6 +5,7 @@ const std = @import("std");
 const pg = @import("program.zig");
 const stage = @import("stage.zig");
 const pipeline = @import("pipeline.zig");
+const wide = @import("wide.zig");
 const D = @import("algebra.zig").Dyadic;
 const Tensor = @import("tensor.zig").Tensor;
 const Gate = pg.Gate;
@@ -28,6 +29,12 @@ pub const Step = struct {
     exponent: i32,
     /// Number of the removed bit in the preceding program.
     removed: ?usize = null,
+    pub fn evaluateWide(s: Step, a: A) !wide.Tensor {
+        var out = try s.program.contractWide(a, false, math.maxInt(u128));
+        errdefer out.deinit();
+        try out.shiftInPlace(s.exponent);
+        return out;
+    }
     pub fn evaluate(s: Step, a: A) !Tensor(D) {
         var raw = try s.program.contract(a, false);
         defer raw.deinit();
@@ -173,17 +180,40 @@ pub const Plan = struct {
     /// Independent dense check, exponential in the number of exposed
     /// wires and potentially also the elimination width.
     pub fn verify(self: Plan, a: A) !void {
-        var goal = try self.steps[0].evaluate(a);
+        if (self.steps.len == 0) return error.InvalidShape;
+        var goal = try self.steps[0].evaluateWide(a);
         defer goal.deinit();
         for (self.steps[1..]) |s| {
-            var v = try s.evaluate(a);
+            var v = try s.evaluateWide(a);
             defer v.deinit();
-            if (!goal.eql(v)) return error.ContractionMismatch;
+            if (!try goal.eql(v)) return error.ContractionMismatch;
         }
+    }
+    /// Use every snapshot as a whole stage. The path-count exponent
+    /// bounds all internal assignments even before cancellation. The
+    /// exponent window includes the global offset at every step.
+    pub fn layersWide(self: Plan, a: A) !WideLayers {
+        if (self.steps.len == 0) return error.InvalidShape;
+        const n = self.steps[0].program.pins.len;
+        if (n == 0) return error.NoOutputPins;
+        const desc = try a.alloc(stage.WideDescriptor, self.steps.len);
+        errdefer a.free(desc);
+        const list = try a.alloc(pipeline.WideLayer, self.steps.len);
+        errdefer a.free(list);
+        for (self.steps, desc, list, 0..) |s, *d, *l, i| {
+            if (s.program.pins.len != n or s.program.bits < n) return error.InvalidShape;
+            const level = @as(u64, @abs(s.exponent)) + 1;
+            const u = @max(level, s.program.bits - n);
+            d.* = .{ .order = &.{0}, .settings = &.{}, .exponent = s.exponent };
+            l.* = .{ .hardware = .{ .factors = 1, .pins_per_factor = n, .block = .{ .hardware = s.program } }, .descriptors = desc[i .. i + 1], .parameters = .{ .u = u, .level = level, .extra = 0, .b = 1, .delta = 1, .max_fee = 1 }, .limits = .{ .max_ops = math.maxInt(u128) } };
+            _ = try l.parameters.rates();
+        }
+        return .{ .allocator = a, .items = list, .descriptors = desc };
     }
     /// Layers borrow the snapshots. The caller frees only the returned
     /// slice and descriptor data via Layers.deinit. No truncation occurs.
     pub fn layers(self: Plan, a: A) !Layers {
+        if (self.steps.len == 0) return error.InvalidShape;
         const n = self.steps[0].program.pins.len;
         if (n == 0) return error.NoOutputPins;
         const desc = try a.alloc(stage.Descriptor, self.steps.len);
@@ -200,16 +230,20 @@ pub const Plan = struct {
 fn exactLayer(p: pg.Program, settings: []const usize, ds: []const stage.Descriptor) pipeline.Layer {
     return .{ .hardware = .{ .factors = 1, .pins_per_factor = p.pins.len, .block = .{ .hardware = p, .settings = settings } }, .descriptors = ds, .limits = .{ .window = .{ .level = math.maxInt(i32), .bottom = math.minInt(i32), .low_rate = 0, .high_rate = 0 }, .low_cap = 0, .high_cap = 0, .path_bits = 128 } };
 }
-pub const Layers = struct {
-    allocator: A,
-    items: []pipeline.Layer,
-    descriptors: []stage.Descriptor,
-    pub fn deinit(self: *Layers) void {
-        self.allocator.free(self.items);
-        self.allocator.free(self.descriptors);
-        self.* = undefined;
-    }
-};
+pub const Layers = LayerList(pipeline.Layer, stage.Descriptor);
+pub const WideLayers = LayerList(pipeline.WideLayer, stage.WideDescriptor);
+fn LayerList(comptime Layer: type, comptime Desc: type) type {
+    return struct {
+        allocator: A,
+        items: []Layer,
+        descriptors: []Desc,
+        pub fn deinit(self: *@This()) void {
+            self.allocator.free(self.items);
+            self.allocator.free(self.descriptors);
+            self.* = undefined;
+        }
+    };
+}
 
 test "automatic contraction, pin order and replay of every layer" {
     const a = std.testing.allocator;
@@ -328,6 +362,13 @@ pub const Terminal = struct {
 /// Evaluate the streaming sum under an explicit term limit. Reject the
 /// entire request up front if the limit cannot cover every assignment.
 pub fn finish(a: A, plan: Plan, max_terms: usize) !Tensor(D) {
+    return finishWith(a, plan, max_terms, false);
+}
+pub fn finishWide(a: A, plan: Plan, max_terms: usize) !wide.Tensor {
+    return finishWith(a, plan, max_terms, true);
+}
+fn finishWith(a: A, plan: Plan, max_terms: usize, comptime multi: bool) !(if (multi) wide.Tensor else Tensor(D)) {
+    if (plan.steps.len == 0) return error.InvalidShape;
     const r = plan.residual();
     if (r >= @bitSizeOf(usize) or (@as(usize, 1) << @intCast(r)) > max_terms) return error.TermBudgetExceeded;
     var stream = try Terminal.init(a, plan);
@@ -335,12 +376,14 @@ pub fn finish(a: A, plan: Plan, max_terms: usize) !Tensor(D) {
     const dims = try a.alloc(usize, stream.pins.len);
     defer a.free(dims);
     @memset(dims, 2);
-    var out = try Tensor(D).init(a, dims);
+    var out = try (if (multi) wide.Tensor else Tensor(D)).init(a, dims);
     errdefer out.deinit();
     while (stream.next()) |step| {
-        var t = try step.evaluate(a);
+        var t = if (multi) try step.evaluateWide(a) else try step.evaluate(a);
         defer t.deinit();
-        for (out.data, t.data) |*dst, x| dst.* = try dst.add(x);
+        for (out.data, t.data) |*dst, x| {
+            if (multi) try dst.append(a, x, false) else dst.* = try dst.add(x);
+        }
     }
     return out;
 }

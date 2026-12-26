@@ -11,6 +11,11 @@ pub const Sum = struct {
         s.digits.deinit(a);
         s.* = .{};
     }
+    pub fn validate(s: Sum) !void {
+        for (s.digits.items, 0..) |d, i| {
+            if ((d.sign != 1 and d.sign != -1) or (i != 0 and d.exp <= s.digits.items[i - 1].exp)) return error.InvalidDigits;
+        }
+    }
     // At most one signed unit per exponent. The top unit determines
     // sign, the bottom unit determines the exact 2-adic valuation.
     fn unit(s: *Sum, a: A, e0: i64, sign: i8) !void {
@@ -51,6 +56,25 @@ pub const Sum = struct {
             return;
         }
         for (other.digits.items) |d| try s.unit(a, d.exp, if (negative) -d.sign else d.sign);
+    }
+    /// Add ±other·2^offset directly without copying its mantissa.
+    pub fn appendShifted(s: *Sum, a: A, other: Sum, offset: i128, negative: bool) !void {
+        if (offset == 0) return s.append(a, other, negative);
+        if (s.digits.items.len > 0 and other.digits.items.ptr == s.digits.items.ptr) {
+            var copy = try other.shifted(a, offset, negative);
+            defer copy.deinit(a);
+            return s.append(a, copy, false);
+        }
+        try other.checkShift(offset);
+        for (other.digits.items) |d| {
+            try s.unit(a, @intCast(@as(i128, d.exp) + offset), if (negative) -d.sign else d.sign);
+        }
+    }
+    fn checkShift(s: Sum, offset: i128) !void {
+        const lo = s.valuation() orelse return;
+        const hi = s.digits.getLast().exp;
+        if (offset < @as(i128, math.minInt(i64)) - lo or offset > @as(i128, math.maxInt(i64)) - hi)
+            return error.Overflow;
     }
     pub fn fromAtom(a: A, x: Atom) !Sum {
         var out = Sum{};
@@ -222,6 +246,10 @@ pub const Sum = struct {
     /// spacing. Both choices at a tie are equally accurate.
     pub fn residue(s: Sum, a: A, k: i64) !Sum {
         if (k < 0) return error.InvalidPrecision;
+        return s.centered(a, k);
+    }
+    /// Nearest-grid remainder, also for fractional grids with negative k.
+    pub fn centered(s: Sum, a: A, k: i64) !Sum {
         var i: usize = 0;
         while (i < s.digits.items.len and s.digits.items[i].exp < k) i += 1;
         var out = Sum{};
@@ -380,6 +408,24 @@ pub const Tensor = struct {
         t.allocator.free(t.dims);
         t.* = undefined;
     }
+    pub fn validate(t: Tensor) !void {
+        if (try @import("layout.zig").size(t.dims) != t.data.len) return error.InvalidShape;
+        for (t.data) |x| try x.validate();
+    }
+    pub fn clone(t: Tensor, a: A) !Tensor {
+        try t.validate();
+        var out = try Tensor.init(a, t.dims);
+        errdefer out.deinit();
+        for (t.data, out.data) |x, *dst| dst.* = try x.clone(a);
+        return out;
+    }
+    /// Scale every entry by 2^offset. Overflow leaves the tensor unchanged.
+    pub fn shiftInPlace(t: Tensor, offset: i128) !void {
+        for (t.data) |x| try x.checkShift(offset);
+        for (t.data) |x| {
+            for (x.digits.items) |*d| d.exp = @intCast(@as(i128, d.exp) + offset);
+        }
+    }
     pub fn get(t: Tensor, coords: []const usize) !*const Sum {
         return &t.data[try @import("layout.zig").encode(t.dims, coords)];
     }
@@ -415,4 +461,22 @@ test "unsigned integer and an unrepresentable carry at the exponent limit" {
     defer limit.deinit(a);
     try std.testing.expectError(error.Overflow, limit.add(a, .{ .m = -1, .exp = math.maxInt(i64) }, false));
     try std.testing.expectEqual(-1, limit.signum());
+}
+
+test "shifted aliases, sparse fractional remainder and atomic tensor scaling" {
+    const a = std.testing.allocator;
+    var data = try Tensor.init(a, &.{2});
+    defer data.deinit();
+    const x = &data.data[0];
+    try x.add(a, .{ .m = 1, .exp = -1_000_000_000_000 }, false);
+    try x.appendShifted(a, x.*, 1_000_000_000_000, true);
+    var r = try x.centered(a, -300);
+    defer r.deinit(a);
+    try std.testing.expectEqual(1, r.signum());
+    try std.testing.expectEqual(-1_000_000_000_000, r.logFloor().?);
+    try data.data[1].add(a, .{ .m = 1, .exp = math.maxInt(i64) }, false);
+    try std.testing.expectError(error.Overflow, data.shiftInPlace(1));
+    try std.testing.expectEqual(-1_000_000_000_000, x.valuation().?);
+    try data.shiftInPlace(-2);
+    try std.testing.expectEqual(-2, x.logFloor().? + 1);
 }

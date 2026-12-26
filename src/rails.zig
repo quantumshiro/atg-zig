@@ -6,6 +6,8 @@ const math = std.math;
 const Allocator = std.mem.Allocator;
 const alg = @import("algebra.zig");
 const D = alg.Dyadic;
+const wide = @import("wide.zig");
+const Sum = wide.Sum;
 const mod = @import("modular.zig");
 const Tensor = @import("tensor.zig").Tensor;
 const layout = @import("layout.zig");
@@ -254,4 +256,162 @@ test "identity recovery keeps selector multiplicity and subtracts the second err
     short.data[3] = D.one;
     c.data[3] = try z.data[3].sub(D.one);
     try std.testing.expectError(error.CompressionMismatch, recover(a, 1, z, short, f, c));
+}
+
+/// The two adjacent endpoint bits of each rail must agree.
+fn isDiagonal(index: usize, rails: usize) bool {
+    var x = index;
+    for (0..rails) |_| {
+        const pair = x & 3;
+        if (pair == 1 or pair == 2) return false;
+        x >>= 2;
+    }
+    return true;
+}
+
+fn wideDims(a: Allocator, e: usize) ![]usize {
+    if (e >= @bitSizeOf(usize) / 2) return error.Overflow;
+    const dims = try a.alloc(usize, 2 * e);
+    @memset(dims, 2);
+    return dims;
+}
+
+pub fn identityWide(a: Allocator, e: usize) !wide.Tensor {
+    return executeWide(a, e, &.{}, true);
+}
+
+pub const WideTerm = struct {
+    integer: wide.Tensor,
+    exponent: i64,
+    rails: []const usize,
+};
+
+pub fn executeWide(a: Allocator, e: usize, terms: []const WideTerm, add_identity: bool) !wide.Tensor {
+    const dims = try wideDims(a, e);
+    defer a.free(dims);
+    var result = try wide.Tensor.init(a, dims);
+    errdefer result.deinit();
+    if (add_identity) {
+        for (result.data, 0..) |*x, i| {
+            if (isDiagonal(i, e)) try x.add(a, .{ .m = 1, .exp = 0 }, false);
+        }
+    }
+    for (terms) |t| {
+        if (!std.mem.eql(usize, dims, t.integer.dims)) return error.InvalidShape;
+        try t.integer.validate();
+        try layout.permutation(e, t.rails);
+        for (result.data, 0..) |*v, i| {
+            var src: usize = 0;
+            for (t.rails) |j| src = src * 4 + ((i >> @intCast(2 * (e - 1 - j))) & 3);
+            const value = t.integer.data[src];
+            if (!value.divisible(0)) return error.NotIntegral;
+            try v.appendShifted(a, value, t.exponent, false);
+        }
+    }
+    return result;
+}
+
+pub const WideRecovery = struct {
+    /// The supplied C is copied. All three tensors are independently owned.
+    correction: wide.Tensor,
+    high: wide.Tensor,
+    low: wide.Tensor,
+    denominator_bits: u64,
+
+    pub fn deinit(r: *WideRecovery) void {
+        r.correction.deinit();
+        r.high.deinit();
+        r.low.deinit();
+        r.* = undefined;
+    }
+};
+
+/// Equations (15.1) and (15.2) on arbitrary mantissas. Use centered
+/// residues for the two precisions before subtracting their error pairs.
+pub fn recoverWide(a: Allocator, e: usize, z: wide.Tensor, zhat: wide.Tensor, f: wide.Tensor, c: wide.Tensor) !WideRecovery {
+    if (e == 0) return error.InvalidDimension;
+    const dims = try wideDims(a, e);
+    defer a.free(dims);
+    for ([_]wide.Tensor{ z, zhat, f, c }) |t| {
+        if (!std.mem.eql(usize, t.dims, dims)) return error.InvalidShape;
+        try t.validate();
+    }
+    var high = try wide.Tensor.init(a, dims);
+    errdefer high.deinit();
+    var low = try wide.Tensor.init(a, dims);
+    errdefer low.deinit();
+    var denominator: u64 = 0;
+    const bits: i64 = @intCast(e);
+    for (z.data, zhat.data, f.data, c.data, 0..) |orig, short, plan, v, i| {
+        var id = Sum{};
+        defer id.deinit(a);
+        if (isDiagonal(i, e)) try id.add(a, .{ .m = 1, .exp = 0 }, false);
+        var delta = try orig.clone(a);
+        defer delta.deinit(a);
+        try delta.append(a, plan, true);
+        if (!try delta.eql(a, id)) return error.IdentityMismatch;
+
+        var first = try orig.clone(a);
+        defer first.deinit(a);
+        try first.append(a, short, true);
+        try first.append(a, v, true);
+        const l = &low.data[i];
+        l.* = try first.residue(a, 100 * bits);
+        if (!try l.small(a, 100 * bits)) return error.AccelerationMismatch;
+        const h = &high.data[i];
+        h.* = try first.clone(a);
+        try h.append(a, l.*, true);
+
+        var second = try plan.clone(a);
+        defer second.deinit(a);
+        try second.append(a, short, true);
+        var l2 = try second.residue(a, 20 * bits);
+        defer l2.deinit(a);
+        if (!try l2.small(a, 19 * bits)) return error.CompressionMismatch;
+        try second.append(a, l2, true);
+        try h.append(a, second, true);
+        try l.append(a, l2, true);
+        if (!h.divisible(20 * bits) or !try l.small(a, 18 * bits)) return error.Inaccurate;
+
+        var total = try v.clone(a);
+        defer total.deinit(a);
+        try total.append(a, h.*, false);
+        try total.append(a, l.*, false);
+        if (!try total.eql(a, id)) return error.RecoveryMismatch;
+        if (v.valuation()) |k| {
+            if (k < 0) denominator = @max(denominator, @abs(k));
+        }
+    }
+    return .{ .correction = try c.clone(a), .high = high, .low = low, .denominator_bits = denominator };
+}
+
+test "wide rail recovery preserves both signed tails and detects wrong identity" {
+    const a = std.testing.allocator;
+    var unit = try identityWide(a, 2);
+    defer unit.deinit();
+    const term = WideTerm{ .integer = unit, .exponent = 1_000_000_000_000, .rails = &.{ 1, 0 } };
+    var z = try executeWide(a, 2, &.{term}, true);
+    defer z.deinit();
+    var f = try executeWide(a, 2, &.{term}, false);
+    defer f.deinit();
+    var c = try unit.clone(a);
+    defer c.deinit();
+    var short = try f.clone(a);
+    defer short.deinit();
+    try short.data[1].add(a, .{ .m = 1, .exp = 1_000_000_000_000 }, false);
+    try short.data[1].add(a, .{ .m = 1, .exp = -1_000_000_000_000 }, false);
+    try c.data[1].add(a, .{ .m = 1, .exp = 40 }, true);
+    try c.data[1].add(a, .{ .m = 1, .exp = -38 }, false);
+    try std.testing.expectError(error.AccelerationMismatch, recoverWide(a, 2, z, short, f, c));
+    try short.data[1].add(a, .{ .m = 1, .exp = 40 }, false);
+    try short.data[1].add(a, .{ .m = 1, .exp = -38 }, true);
+    var res = try recoverWide(a, 2, z, short, f, c);
+    defer res.deinit();
+    try std.testing.expectEqual(38, res.denominator_bits);
+    try std.testing.expectEqual(-1, res.low.data[1].signum());
+    try std.testing.expectEqual(40, res.high.data[1].valuation().?);
+    try z.data[0].add(a, .{ .m = 1, .exp = -1_000_000_000_000 }, true);
+    try std.testing.expectError(error.IdentityMismatch, recoverWide(a, 2, z, short, f, c));
+    try f.data[1].add(a, .{ .m = 1, .exp = -1 }, false);
+    try std.testing.expectError(error.NotIntegral, executeWide(a, 2, &.{.{ .integer = f, .exponent = 1, .rails = &.{ 0, 1 } }}, false));
 }

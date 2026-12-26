@@ -21,13 +21,14 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 - **[Bound approximation errors](docs/tiling.md).** Compute the two-error expansion, reconstruct signed boundaries and check price lower bounds. Lean proves the stability inequality and its per-copy consequences.
 - **[Plan a contraction](docs/wide.md).** Choose the order in which to sum out internal indices and bound the number of additions and multiplications.
 - **[Compress a circuit](docs/compression.md).** Search for shorter wiring that preserves every output. When errors are allowed, generate a certificate for the difference.
+- **[Replay compression stages](docs/rail-replay.md).** Track large signed path counts, residuals and divisibility through the final identity.
 - **[Restore port wiring](docs/ports.md).** Compile finite lane layouts into port routes and trace every field back to its original wire.
 - **[Verify results](verify/README.md).** Recompute outputs from gate tables in Lean and check error bounds and correction costs.
 
 ## Open problems
 
 - **General compression.** Connect the finite wiring code to the [conditional Lean construction](docs/acceleration.md) and match the paper’s input format and size parameters.
-- **Larger circuits.** Use multiprecision throughout compression and implement task distribution and communication in the self-referential circuit.
+- **Larger circuits.** Implement task distribution and communication in the self-referential circuit.
 - **Proof coverage.** Extend verification to the full circuit construction, rounding and memory operations in Zig.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.

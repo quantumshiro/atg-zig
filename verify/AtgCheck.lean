@@ -1,3 +1,5 @@
+import AtgCheck.BinaryRows
+import AtgCheck.RailBarrier
 import AtgCheck.SixPoint
 import AtgCheck.PortFields
 import AtgCheck.CertifiedSpeed

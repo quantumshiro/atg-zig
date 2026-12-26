@@ -128,11 +128,16 @@ for case in cases:
             mutant = body.replace(known, known.replace("= 4", "= 5"))
             mutant = mutant.replace(circuit, circuit.replace("-16", "-15"))
             mutant = mutant.replace(rail, rail.replace("-8796084633601", "-8796084633600"), 1)
-            high = "apply Certified.split _ _ _ _ ((0:ℚ) + (1:ℚ)*2^(1000:ℤ))"
-            if high not in body:
-                sys.exit("Missing wide error certificate")
-            bad_high_line = body[:body.index(high)].count("\n") + 2
-            mutant = mutant.replace(high, high.replace("1000:ℤ", "999:ℤ"), 1)
+            high = "def high0 : Binary.Number := [(1000,false)]"
+            high_check = "theorem checked0 : Binary.split 1000"
+            enormous = "def large0 : Binary.Number := [(1000000000130,false)]"
+            recovery_check = "theorem reconstructed0 : Binary.recovery 1"
+            if any(body.count(t) != 1 for t in (high, high_check, enormous, recovery_check)):
+                sys.exit("Missing wide controller or rail certificate")
+            bad_high_line = body[:body.index(high_check)].count("\n") + 1
+            recovery_line = body[:body.index(recovery_check)].count("\n") + 1
+            mutant = mutant.replace(high, high.replace("1000", "999"))
+            mutant = mutant.replace(enormous, enormous.replace("130,false", "129,false"))
             # Both independently generated embeddings must be checked against
             # the exported distance table, even if they agree with one another.
             table = "def distances : Matrix (Fin 4) (Fin 4) ℚ := !![((0:ℚ)/1),((2:ℚ)/1)"
@@ -229,7 +234,11 @@ for case in cases:
             if not rejection.returncode or not all(t in rejection.stdout for t in expected):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the false rank for the expected reason")
-            for line in [*lines, bad_high_line]:
+            for line in [bad_high_line, recovery_line]:
+                if not re.search(rf"Mutant\.lean:{line}:\d+: error: .*decide", rejection.stdout):
+                    print(rejection.stdout, end="")
+                    sys.exit(f"Lean did not reject the false binary exponent on line {line}")
+            for line in lines:
                 match = rf"Mutant\.lean:{line}:\d+: error: unsolved goals"
                 if not re.search(match, rejection.stdout):
                     print(rejection.stdout, end="")
@@ -244,4 +253,4 @@ for case in cases:
                 sys.exit("Lean did not reject the wrong tile symbol")
             if not re.search(rf"Mutant\.lean:{port_line}:\d+: error: .*decide", rejection.stdout):
                 sys.exit("Lean did not reject the misdirected port bit")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity and port bit.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity, port bit and trillion-bit rail exponent.")

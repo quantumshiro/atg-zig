@@ -3,6 +3,7 @@
 //! is needed to check a supplied witness.
 const std = @import("std");
 const A = std.mem.Allocator;
+const wide = @import("wide.zig");
 const stage = @import("stage.zig");
 const routing = @import("routing.zig");
 const sub = @import("substitution.zig");
@@ -89,7 +90,7 @@ pub const Advice = struct {
 };
 
 // Storage belongs to the replay arena.
-fn compile(a: A, l: Layer, d: stage.Descriptor) !sub.Term {
+fn compile(a: A, l: anytype, d: anytype, comptime multi: bool) !(if (multi) sub.wide.Term else sub.Term) {
     const s = l.hardware;
     const p = s.pins_per_factor;
     const width = s.block.hardware.pins.len;
@@ -108,7 +109,7 @@ fn compile(a: A, l: Layer, d: stage.Descriptor) !sub.Term {
         try route.apply(usize, routed);
     }
     const n = try std.math.mul(usize, s.factors, p);
-    const blocks = try a.alloc(sub.Block, try std.math.mul(usize, l.cuts.len, count));
+    const blocks = try a.alloc(if (multi) sub.wide.Block else sub.Block, try std.math.mul(usize, l.cuts.len, count));
     const pins = try a.alloc(usize, try std.math.add(usize, n, try std.math.mul(usize, 2, blocks.len)));
     var gates: std.ArrayList(pg.Gate) = .empty;
     if (d.negative) try gates.append(a, try pg.Gate.init(&.{}, &.{-1}));
@@ -127,9 +128,16 @@ fn compile(a: A, l: Layer, d: stage.Descriptor) !sub.Term {
         }
         for (l.cuts, 0..) |cut, j| {
             if (cut.bit >= block.bits or layout.contains(block.pins, cut.bit)) return error.InvalidCut;
-            const t = cut.block.entries;
-            if (!std.mem.eql(usize, t.dims, &.{ 2, 2 })) return error.InvalidShape;
-            for (t.data, 0..) |v, i| if (!(try v.total()).eql(if (i % 3 == 0) D.one else D.zero)) return error.InvalidDemand;
+            if (multi) {
+                const rows = cut.block.rows;
+                if (rows.len != 4) return error.InvalidShape;
+                // The substitution checker independently verifies every sum.
+                for (rows, 0..) |row, i| if (row.one != (i % 3 == 0)) return error.InvalidDemand;
+            } else {
+                const t = cut.block.entries;
+                if (!std.mem.eql(usize, t.dims, &.{ 2, 2 }) or t.data.len != 4) return error.InvalidShape;
+                for (t.data, 0..) |v, i| if (!(try v.total()).eql(if (i % 3 == 0) D.one else D.zero)) return error.InvalidDemand;
+            }
             var seen: usize = 0;
             for (gates.items[start..]) |*g| for (g.ids[0..g.arity]) |*id| {
                 if (id.* == base + cut.bit) {
@@ -175,7 +183,7 @@ pub fn run(a: A, e: usize, z: Tensor(D), c: Tensor(D), layers: []const Layer) !R
         defer arena.deinit();
         const tmp = arena.allocator();
         const terms = try tmp.alloc(sub.Term, l.descriptors.len);
-        for (terms, l.descriptors) |*t, d| t.* = try compile(tmp, l, d);
+        for (terms, l.descriptors) |*t, d| t.* = try compile(tmp, l, d, false);
         var result = try sub.evaluate(a, 2 * e, terms, l.limits);
         defer result.deinit();
         peak = @max(peak, result.max_paths);
@@ -257,6 +265,10 @@ pub const Control = struct {
     bits: u8,
     guesses: []const u128,
     pub fn descriptor(self: Control, a: A, settings: []u1) !stage.Descriptor {
+        const d = try self.descriptorWide(a, settings);
+        return .{ .order = d.order, .settings = d.settings, .exponent = std.math.cast(i32, d.exponent) orelse return error.Overflow, .negative = d.negative };
+    }
+    pub fn descriptorWide(self: Control, a: A, settings: []u1) !stage.WideDescriptor {
         if (self.messages.len != self.types.widths.len or self.order.len == 0) return error.InvalidShape;
         try layout.permutation(self.order.len, self.order);
         var packing = try rails.Packing.init(a, self.order.len, self.quantum, self.messages, self.sender.len, self.per_factor);
@@ -288,7 +300,7 @@ pub const Control = struct {
         var trace = try machine.execute(a, self.guesses) orelse return error.Rejected;
         defer trace.deinit();
         if (!try machine.verify(a, self.guesses, trace)) return error.InvalidTrace;
-        const exponent = std.math.cast(i32, self.types.exponent) orelse return error.Overflow;
+        const exponent = std.math.cast(i64, self.types.exponent) orelse return error.Overflow;
         for (payload, settings) |v, *b| b.* = @intCast(v);
         return .{ .order = self.order, .settings = settings, .exponent = exponent, .negative = trace.sign < 0 };
     }
@@ -349,6 +361,14 @@ pub const Schedule = struct {
     kappa: f64,
     initial_log_budget: f64,
     pub fn replay(s: Schedule, a: A, e: usize, z: Tensor(D), c: Tensor(D), layers: []const Layer) !Report {
+        try s.validate(a, layers, false);
+        return run(a, e, z, c, layers);
+    }
+    pub fn replayWide(s: Schedule, a: A, e: usize, z: wide.Tensor, c: wide.Tensor, layers: []const WideLayer, max_ops: u128) !WideReport {
+        try s.validate(a, layers, true);
+        return runWide(a, e, z, c, layers, max_ops);
+    }
+    fn validate(s: Schedule, a: A, layers: anytype, comptime multi: bool) !void {
         const levels = try descent.schedule(a, s.first, s.cutoff, s.w, s.b0, s.d, s.kappa, s.initial_log_budget);
         defer a.free(levels);
         if (layers.len != levels.len + 1) return error.InvalidSchedule;
@@ -368,9 +388,139 @@ pub const Schedule = struct {
             if (volume != 0 and @log2(@as(f64, @floatFromInt(volume))) > log_budget) return error.VolumeExceeded;
             if (terminal) {
                 if (l.cuts.len != 0) return error.InexactTerminal;
-                for (l.descriptors) |d| if (l.limits.window.classify(d.exponent) != .keep) return error.InexactTerminal;
+                if (multi) {
+                    const r = try l.parameters.rates();
+                    for (l.descriptors) |d| if (d.exponent < r.bottom or d.exponent >= r.level) return error.InexactTerminal;
+                } else {
+                    for (l.descriptors) |d| if (l.limits.window.classify(d.exponent) != .keep) return error.InexactTerminal;
+                }
             }
         }
-        return run(a, e, z, c, layers);
     }
 };
+
+pub const WideCut = struct { bit: usize, block: sub.wide.Block };
+pub const WideLayer = struct {
+    hardware: stage.Stage,
+    descriptors: []const stage.WideDescriptor,
+    cuts: []const WideCut = &.{},
+    parameters: sub.wide.Parameters,
+    limits: sub.wide.Limits = .{},
+    placement: ?[]const usize = null,
+};
+
+pub const WideReport = struct {
+    recovery: rails.WideRecovery,
+    max_paths: wide.Sum,
+    operations: u128,
+    peak_states: usize,
+    pub fn deinit(r: *WideReport) void {
+        r.max_paths.deinit(r.recovery.high.allocator);
+        r.recovery.deinit();
+        r.* = undefined;
+    }
+};
+
+/// Check the independent stage evaluation against weighted substitution.
+/// The retained part alone feeds the next stage. Charge both evaluations
+/// against the same global limit and the current layer limit.
+pub fn runWide(a: A, e: usize, z: wide.Tensor, c: wide.Tensor, layers: []const WideLayer, max_ops: u128) !WideReport {
+    if (e == 0 or e >= @bitSizeOf(usize) / 2 or layers.len == 0) return error.InvalidShape;
+    var short: ?wide.Tensor = null;
+    defer if (short) |*t| t.deinit();
+    var original: ?wide.Tensor = null;
+    defer if (original) |*t| t.deinit();
+    var peak = wide.Sum{};
+    errdefer peak.deinit(a);
+    var left = max_ops;
+    var states: usize = 0;
+    for (layers) |l| {
+        if (try std.math.mul(usize, l.hardware.factors, l.hardware.pins_per_factor) != 2 * e) return error.InvalidShape;
+        if (l.descriptors.len == 0) return error.EmptySet;
+        const cap = @min(left, l.limits.max_ops);
+        var balance = cap;
+        var exact = try l.hardware.evaluateWideBudget(a, l.descriptors, &balance);
+        defer exact.deinit();
+        var arena = std.heap.ArenaAllocator.init(a);
+        defer arena.deinit();
+        const tmp = arena.allocator();
+        const terms = try tmp.alloc(sub.wide.Term, l.descriptors.len);
+        for (terms, l.descriptors) |*t, d| t.* = try compile(tmp, l, d, true);
+        var result = try sub.wide.evaluate(a, 2 * e, terms, l.parameters, .{ .max_ops = balance, .max_states = l.limits.max_states });
+        defer result.deinit();
+        left -= cap - balance + result.operations;
+        states = @max(states, result.peak_states);
+        for (exact.data, result.paths.data, 0..) |v, count, i| {
+            var diff = try count.clone(a);
+            defer diff.deinit(a);
+            try diff.append(a, peak, true);
+            if (diff.signum() > 0) {
+                peak.deinit(a);
+                peak = try count.clone(a);
+            }
+            var total = try result.total(a, i);
+            defer total.deinit(a);
+            if (!try v.eql(a, total)) return error.SubstitutionMismatch;
+        }
+        if (short) |*prior| {
+            if (!try prior.eql(exact)) return error.LayerMismatch;
+            prior.deinit();
+            short = null;
+        } else original = try exact.clone(a);
+        short = try result.retained.clone(a);
+    }
+    return .{ .recovery = try rails.recoverWide(a, e, z, original.?, short.?, c), .max_paths = peak, .operations = max_ops - left, .peak_states = states };
+}
+
+fn wideExample(a: A, check_failures: bool) !void {
+    const t = std.testing;
+    const x = 1_000_000_000_000;
+    const first = stage.Stage{ .factors = 1, .pins_per_factor = 2, .block = .{ .hardware = .{ .bits = 133, .pins = &.{ 0, 1 }, .gates = &.{ .equal(0, 2), .equal(2, 1) } } } };
+    const last = stage.Stage{ .factors = 1, .pins_per_factor = 2, .block = .{ .hardware = .{ .bits = 2, .pins = &.{ 0, 1 }, .gates = &.{.equal(0, 1)} } } };
+    const ds = [_]stage.WideDescriptor{
+        .{ .exponent = -130, .order = &.{0}, .settings = &.{} },
+        .{ .exponent = x, .order = &.{0}, .settings = &.{} },
+        .{ .exponent = -x, .order = &.{0}, .settings = &.{} },
+        .{ .exponent = 0, .order = &.{0}, .settings = &.{} },
+    };
+    var d = sub.wide.Row{ .one = true, .value = .{} };
+    defer d.value.deinit(a);
+    try d.value.z.add(a, .{ .m = 1, .exp = 0 }, false);
+    const zero = sub.wide.Row{ .one = false, .value = .{} };
+    var rows = [_]sub.wide.Row{ d, zero, zero, d };
+    const cuts = [_]WideCut{.{ .bit = 2, .block = .{ .copies = 1, .fee = 1, .rows = &rows } }};
+    const params = sub.wide.Parameters{ .u = 135, .b = 1, .delta = 1, .max_fee = 1, .level = 100, .extra = 0 };
+    var layers = [_]WideLayer{
+        .{ .hardware = first, .descriptors = ds[0..3], .cuts = &cuts, .parameters = params },
+        .{ .hardware = last, .descriptors = ds[3..], .parameters = params },
+    };
+    const sched = Schedule{ .first = 2, .cutoff = 2, .w = 1, .b0 = 0, .d = 0.04, .kappa = 0.09, .initial_log_budget = 1 };
+    var z = try rails.identityWide(a, 1);
+    defer z.deinit();
+    try z.shiftInPlace(1);
+    var c = try rails.identityWide(a, 1);
+    defer c.deinit();
+    for ([_]usize{ 0, 3 }) |i| {
+        try c.data[i].add(a, .{ .m = 1, .exp = x + 130 }, true);
+        try c.data[i].add(a, .{ .m = 1, .exp = 130 - x }, true);
+    }
+    var out = try sched.replayWide(a, 1, z, c, &layers, 10_000_000);
+    defer out.deinit();
+    try t.expectEqual(131, out.max_paths.logFloor().?);
+    try t.expectEqual(130, out.max_paths.valuation().?);
+    try t.expectEqual(x - 130, out.recovery.denominator_bits);
+    try t.expectEqual(x + 130, out.recovery.high.data[0].valuation().?);
+    try t.expectEqual(130 - x, out.recovery.low.data[3].valuation().?);
+    if (!check_failures) return;
+    try t.expectError(error.OperationBudgetExceeded, runWide(a, 1, z, c, &layers, out.operations - 1));
+    layers[1].descriptors = ds[0..1];
+    try t.expectError(error.LayerMismatch, runWide(a, 1, z, c, &layers, out.operations));
+    layers[1].descriptors = ds[2..3];
+    try t.expectError(error.InexactTerminal, sched.replayWide(a, 1, z, c, &layers, out.operations));
+    rows[1].one = true;
+    try t.expectError(error.InvalidDemand, runWide(a, 1, z, c, &layers, out.operations));
+}
+
+test "wide schedule with a genuine cut, 130 free bits, two tails and a smaller terminal stage" {
+    try wideExample(std.testing.allocator, true);
+}
