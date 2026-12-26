@@ -116,7 +116,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 12.1 p.55 | Probe-induced distance changes | [`potential.discrepancy`](../src/potential.zig) | [`hinge_divergence`](../verify/AtgCheck/Finite.lean) | Tests the scalar potential inequalities and probe constraints on finite input. |
+| Theorem 12.1 p.55 | Probe-induced distance changes | [`potential.discrepancy`](../src/potential.zig) | [`distance_changes`](../verify/AtgCheck/ProbeTheorem.lean) | From the excluded next flat, rational p₀ > 1 and admissible layouts, proves the dyadic choice of parameters and positive liminf of the net change. |
 
 ## Section 13
 
