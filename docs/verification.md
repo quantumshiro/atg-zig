@@ -34,6 +34,8 @@
 
 **Sparse routing.** [Lemmas 10.2 and 10.3](sorting.md) give one bounded-degree graph for all permitted subsets, a greedy scan with reserve matching and a stable lifted sorter with explicit call and depth bounds.
 
+**Polynomial interpolation.** [Lemma 16.6](../verify/AtgCheck/S16Interpolation.lean) yields one set of sample points for all coefficients on a measurable subset of positive measure in any polydisc. [Zig](../src/interpolation_grid.zig) selects a hierarchical grid from finite candidates and verifies the coefficient weights.
+
 **Covering over number fields.** [Lemma 16.3](../verify/AtgCheck/S16Covering.lean) gives simultaneous approximation at every place of a number field with the stated discriminant and degree threshold. The [Zig solver](../src/local_cover.zig) searches a finite box of coefficients using the trace-dual basis.
 
 **Rail reconstruction.** [The final estimate of Section 15](rail-replay.md) combines sums of accepted terms, a bound on discarded errors and an upper bound for the price of each correction. Lean proves a finite lower bound and a uniform asymptotic obstruction for opposite pairs. The kernel checks sparse arithmetic without constructing enormous integers.

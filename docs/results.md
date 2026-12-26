@@ -134,12 +134,12 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Definition 16.1 p.76 | Polynomial certificate | [`polynomial.certificateSize`](../src/polynomial.zig) | [`lift_sum`](../verify/AtgCheck/Transfer.lean) | Computes finite size data. A general polynomial certificate remains an input. |
+| Definition 16.1 p.76 | Polynomial certificate | [`polynomial.certificateSize`](../src/polynomial.zig) | [`Certificate`](../verify/AtgCheck/S16Certificate.lean) | Computes size data. Lean specifies the specialization, uniform validity, degree, coefficient height and evaluation radius. |
 | Lemma 16.2 p.77 | Modular obstruction | [`radix.truncate`](../src/radix.zig) | [`trace_divBy`](../verify/AtgCheck/Transfer.lean) | Checks finite Laurent truncations and rational divisibility. |
 | Lemma 16.3 p.78 | Covering | [`transfer.local.Problem`](../src/transfer.zig) | [`covering`](../verify/AtgCheck/S16Covering.lean) | Lean proves the exact weighted covering threshold at all places of any number field. Zig searches the trace-dual coefficient box with rational root enclosures and explicit resource limits. |
 | Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Computes finite transfer thresholds and verifies a corrected trace. |
 | Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Computes the finite rank estimate. Additional arithmetic hypotheses are supplied. |
-| Lemma 16.6 p.82 | Positive-measure interpolation | [`polynomial.Family`](../src/polynomial.zig) | [`lift_sum`](../verify/AtgCheck/Transfer.lean) | Interpolates given samples. Selecting points from arbitrary measurable sets remains open. |
+| Lemma 16.6 p.82 | Positive-measure interpolation | [`transfer.samples.Grid`](../src/transfer.zig) | [`interpolation`](../verify/AtgCheck/S16Interpolation.lean) | Selects hierarchical samples from finite candidates and verifies all coefficient rows. Lean proves existence with a uniform bound on any positive-measure subset of the polydisc. |
 | Theorem 16.7 p.82 | Transfer at a finite prime | [`transfer.localFieldCorrection`](../src/transfer.zig) | [`trace_multiple`](../verify/AtgCheck/Transfer.lean) | Computes corrections in a specified field and checks the integral trace condition. |
 | Corollary 16.8 p.85 | Finite-place flattening | [`rank_proof.inspect`](../src/rank_proof.zig) | [`trace_multiple`](../verify/AtgCheck/Transfer.lean) | Combines finite-place and rank checks on supplied data. |
 | Corollary 16.9 p.85 | Transfer on a line | [`transfer.selectedPower`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Evaluates the selected embedding at finite powers. |

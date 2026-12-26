@@ -81,7 +81,7 @@ for label, kind, page, topic, zig, ref, scope in entries:
         file = f"verify/AtgCheck/{module}.lean"
         code = (root / file).read_text()
         if not re.search(
-            r"\b(?:theorem|lemma|def|abbrev) (?:[\w.]+\.)?" + re.escape(name.split(".")[-1]) + r"\b",
+            r"\b(?:theorem|lemma|def|abbrev|structure|inductive) (?:[\w.]+\.)?" + re.escape(name.split(".")[-1]) + r"\b",
             code
         ):
             raise SystemExit(f"Missing {name} in {file}")

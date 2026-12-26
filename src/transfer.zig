@@ -5,6 +5,7 @@ const math = std.math;
 const alg = @import("algebra.zig");
 const nf = @import("number_field.zig");
 pub const local = @import("local_cover.zig");
+pub const samples = @import("interpolation_grid.zig");
 const Family = @import("polynomial.zig").Family;
 const Tensor = @import("tensor.zig").Tensor;
 const Allocator = std.mem.Allocator;
