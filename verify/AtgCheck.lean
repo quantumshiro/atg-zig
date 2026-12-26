@@ -1,3 +1,5 @@
+import AtgCheck.Width
+import AtgCheck.PerCopy
 import AtgCheck.OrderToPaper
 import AtgCheck.Gram
 import AtgCheck.Certified

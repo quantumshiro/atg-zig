@@ -9,6 +9,7 @@ Start at [src/root.zig](../src/root.zig) for public modules. Source files includ
 | Paper reference | Zig entry points | What the implementation checks |
 |---|---|---|
 | (1.1) p.3 | [shared](../src/shared.zig) `Target.prices`, [bounds](../src/bounds.zig) `audit`, `Budget.geometric` | Computes shared-index weights, diameter, width and error-based lower bounds. No search for a spectral supremum over arbitrary tensors. |
+| Corollary 1.2 | [bounds](width.md) `PerCopy.compute`, `PerCopy.tolerance` | Finite normalized losses. Lean proves the limit and a sufficient tolerance under (1.1). |
 | Theorem 2.1 | [rank_proof](../src/rank_proof.zig) `Blocks.init`, `inspect`, [Tensor](../src/tensor.zig) `cutRank` | Flattenings, identity blocks, errors, minors and valuations. See the [Lean proof](../verify/AtgCheck/Blocks.lean) for general complex matrices. |
 | Proposition 3.1 | [restriction](../src/restriction.zig) `Maps`, [spectral](../src/spectral.zig) `Profile.validate` | Checks supplied restrictions and necessary conditions on finite price tables. Extension to a spectral point remains undecided. |
 | (3.1) p.8 | [geometry](../src/geometry.zig) `Plane.transport` | Computes transport cost from distances and local dimensions. |
@@ -16,7 +17,7 @@ Start at [src/root.zig](../src/root.zig) for public modules. Source files includ
 | Lemma 3.2–Theorem 3.4 | [metric](../src/metric.zig) `comparison`, `checkSegment`, `cubeError` | Compares finite distance tables. Completion and existence of a geodesic space belong to the proof. |
 | (4.1) p.9 | [copy](../src/copy.zig) `Reader`, `extend`, `bounds.copyUpper` | Checks readability and computes the copied tensor and cost. See `readable_bound` in Lean. |
 | (4.2) p.9 | `bounds.blocksLower`, `entropy`, [combinatorics](../src/combinatorics.zig) `multinomial` | Takes a distribution and block estimates as input. |
-| (4.3) p.10 | `geometry.delta`, [gaussian](../src/gaussian.zig) `meanWidth`, `planar` | Uses half the hull perimeter and angular integration in the plane, sampling in general dimensions. Lean’s `shared_price` uses OpenAI’s planar theorem. |
+| (4.3) p.10 | `geometry.delta`, [gaussian](../src/gaussian.zig) `meanWidth`, `planar` | Uses [angular integration](width.md) in two and three dimensions, with deterministic bounds or sampling in higher dimensions. Lean proves the flat diagonal law and `selected_product`. |
 
 ## Sections 5–8. Two kinds of error
 
@@ -140,7 +141,7 @@ For memory dimension D and r steps, `audit` enumerates D^(r+1) paths. It returns
 
 | Paper reference | Zig entry points | What the implementation checks |
 |---|---|---|
-| (A.1) p.92 | [code](../src/code.zig) `Code.value(.cut)`, `gaussian.sample` | Planar cut integration and sampling in higher dimensions. |
+| (A.1) p.92 | [code](../src/code.zig) `Code.value(.cut)`, `spatialValue`, `gaussian.sample` | Angular cut integration in two and three dimensions and sampling in higher dimensions. |
 | (A.2) p.93 | `Code.value`, `extrudedValue` | Evaluates finite placements. No general proof of the limit superior. |
 | (A.3) p.93 | `bounds.copyUpper`, `Code.extrudedValue` | Copy cost and extrusion along a segment. |
 | (A.4) p.94 | `Code.digits`, `Code.value(.greedy)` | Digit decomposition in projection order. |

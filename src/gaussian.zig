@@ -1,6 +1,7 @@
 //! Gaussian width, boundary flux and the cut integral (§§2,4,7 and Appendix A).
 //! Planar integrals use the exact elementary integral on each angular sector.
-//! In general dimension, estimators report a standard error.
+//! In 3D, integrate normal derivative jumps over great circles.
+//! In arbitrary dimension, sampling reports a standard error.
 const std = @import("std");
 const geom = @import("geometry.zig");
 const Point = geom.Point;
@@ -41,6 +42,7 @@ pub const Sector = struct {
     direction: Point,
     /// Integral of g on this arc for σ of §7 = direction * mass.
     mass: f64,
+    angle: f64 = 0,
 
     pub fn integral(s: Sector) Point {
         return Plane.scale(s.direction, s.mass);
@@ -65,7 +67,7 @@ pub fn chambers(a: Allocator, normals: []const Point) ![]Sector {
         if (u == v) continue;
         const mid = (u + v) / 2;
         // √(2π) E||g||/(2π) = 1/2 in the plane.
-        try sectors.append(a, .{ .direction = .{ @cos(mid), @sin(mid) }, .mass = @sin((v - u) / 2) });
+        try sectors.append(a, .{ .direction = .{ @cos(mid), @sin(mid) }, .mass = @sin((v - u) / 2), .angle = v - u });
     }
     return sectors.toOwnedSlice(a);
 }
@@ -109,6 +111,7 @@ const WidthCuts = struct {
 };
 
 pub const Rule = enum { cut, greedy };
+pub const grid = @import("gaussian_grid.zig");
 
 /// Threshold integral for one direction, with centered coordinates for stability.
 fn directional(comptime d: usize, a: Allocator, points: []const [d]f64, g: [d]f64, order: []usize, u: []f64, ctx: anytype, comptime rule: Rule) !f64 {
@@ -118,6 +121,10 @@ fn directional(comptime d: usize, a: Allocator, points: []const [d]f64, g: [d]f6
         order[i] = i;
     }
     std.mem.sort(usize, order, u, greater);
+    return linearValue(a, order, u, ctx, rule);
+}
+
+fn linearValue(a: Allocator, order: []const usize, u: []const f64, ctx: anytype, comptime rule: Rule) !f64 {
     var s: f64 = 0;
     switch (rule) {
         .cut => {
@@ -257,4 +264,136 @@ test "boundary flux for a signed wire" {
     const normals = &[_]Point{.{ 1, 0 }};
     try std.testing.expectApproxEqAbs(@as(f64, 2), try flux(a, b, xs, normals, &.{ &.{1}, &.{0}, &.{0}, &.{1} }), 1e-14);
     try std.testing.expectError(error.NotDetermining, flux(a, b, xs, normals, &.{ &.{}, &.{0}, &.{0}, &.{1} }));
+}
+
+const E3 = geom.Euclidean(3);
+const V3 = E3.V;
+
+fn cross(u: V3, v: V3) V3 {
+    return .{
+        u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0],
+    };
+}
+fn unit(v: V3) !V3 {
+    const r = try finite(E3.norm(v));
+    if (r == 0) return error.Degenerate;
+    return .{ v[0] / r, v[1] / r, v[2] / r };
+}
+
+const SideOrder = struct {
+    along: []const f64,
+    normal: []const f64,
+    positive: bool,
+    fn before(c: SideOrder, i: usize, j: usize) bool {
+        if (c.along[i] != c.along[j]) return c.along[i] > c.along[j];
+        if (c.normal[i] == c.normal[j]) return i < j;
+        return (c.normal[i] > c.normal[j]) == c.positive;
+    }
+};
+
+/// Three-dimensional Gaussian integral of the piecewise linear cut or
+/// greedy rule. Each projection tie plane contributes the mean jump of
+/// the normal derivative across its great circle. Parallel differences
+/// are processed simultaneously, so collinear triples do not overcount.
+/// tol is an angular tolerance in [0,1), not a length in input units.
+pub fn spatial(a: Allocator, points: []const V3, ctx: anytype, comptime rule: Rule, tol: f64) !f64 {
+    if (points.len == 0) return error.EmptySet;
+    if (!(tol >= 0 and tol < 1)) return error.InvalidTolerance;
+    try E3.validate(points);
+    var normals: std.ArrayList(V3) = .empty;
+    defer normals.deinit(a);
+    for (points, 0..) |p, i| {
+        pairs: for (points[0..i]) |q| {
+            const diff = E3.sub(p, q);
+            if (std.mem.eql(f64, &p, &q)) continue;
+            const n = try unit(diff);
+            for (normals.items) |v| if (E3.norm(cross(v, n)) <= tol) continue :pairs;
+            try normals.append(a, n);
+        }
+    }
+    const projected = try a.alloc(Point, points.len);
+    defer a.free(projected);
+    const u = try a.alloc(f64, points.len);
+    defer a.free(u);
+    const g = try a.alloc(f64, points.len);
+    defer a.free(g);
+    const order = try a.alloc(usize, points.len);
+    defer a.free(order);
+    var sum: f64 = 0;
+    var roundoff: f64 = 0;
+    for (normals.items) |normal| {
+        var axis: usize = 0;
+        for (1..3) |j| {
+            if (@abs(normal[j]) < @abs(normal[axis])) axis = j;
+        }
+        var e: V3 = @splat(0);
+        e[axis] = 1;
+        const x = try unit(cross(normal, e));
+        const y = cross(normal, x);
+        for (points, 0..) |p, i| {
+            const diff = E3.sub(p, points[0]);
+            u[i] = try finite(E3.dot(normal, diff));
+            projected[i] = .{ E3.dot(x, diff), E3.dot(y, diff) };
+            // Parallel differences give an exact tie for every arc.
+            for (points[0..i], 0..) |q, j| {
+                const d = E3.sub(p, q);
+                if (std.mem.eql(f64, &p, &q) or E3.norm(cross(try unit(d), normal)) <= tol) {
+                    projected[i] = projected[j];
+                    break;
+                }
+            }
+        }
+        const arcs = try projectionChambers(a, projected);
+        defer a.free(arcs);
+        for (arcs) |arc| {
+            for (projected, 0..) |p, i| {
+                order[i] = i;
+                g[i] = try finite(Plane.dot(p, arc.direction));
+            }
+            const side = SideOrder{ .normal = u, .along = g, .positive = true };
+            std.mem.sort(usize, order, side, SideOrder.before);
+            const up = try linearValue(a, order, u, ctx, rule);
+            var opposite = side;
+            opposite.positive = false;
+            std.mem.sort(usize, order, opposite, SideOrder.before);
+            const down = try linearValue(a, order, u, ctx, rule);
+            const add = (up - down) * (arc.angle / tau) - roundoff;
+            const total = sum + add;
+            roundoff = (total - sum) - add;
+            sum = total;
+        }
+    }
+    return finite(sum);
+}
+
+/// Equation (4.3) by angular integration. Degenerate affine spans and
+/// repeated sites retain their original labels.
+pub fn spatialWidth(a: Allocator, points: []const V3) !f64 {
+    return spatial(a, points, WidthCuts{}, .cut, 128 * math.floatEps(f64));
+}
+
+test "spatial width of cube, tetrahedron, planar face and collinear sites" {
+    const t = std.testing;
+    const a = t.allocator;
+    var cube: [8]V3 = undefined;
+    for (&cube, 0..) |*p, i| p.* = .{ @floatFromInt(i & 1), @floatFromInt((i >> 1) & 1), @floatFromInt(i >> 2) };
+    try t.expectApproxEqAbs(3, try spatialWidth(a, &cube), 1e-12);
+    const tetra = [_]V3{ cube[0], cube[3], cube[5], cube[6] };
+    const expected = 6 * @sqrt(@as(f64, 2)) * math.acos(-@as(f64, 1) / 3) / tau;
+    try t.expectApproxEqAbs(expected, try spatialWidth(a, &tetra), 1e-12);
+    try t.expectApproxEqAbs(2, try spatialWidth(a, cube[0..4]), 1e-12);
+    try t.expectApproxEqAbs(5, try spatialWidth(a, &.{ .{ 0, 0, 0 }, .{ 0, 0, 0 }, .{ 0, 0.6, 0.8 }, .{ 0, 3, 4 } }), 1e-12);
+    try t.expectEqual(0, try spatialWidth(a, &.{.{ 7, 8, 9 }}));
+    try t.expectError(error.EmptySet, spatialWidth(a, &.{}));
+    try t.expectError(error.InvalidTolerance, spatial(a, &tetra, WidthCuts{}, .cut, 1));
+}
+
+test "three-dimensional shared-label integral equals the sum of independent widths" {
+    const a = std.testing.allocator;
+    const points = [_]V3{ .{ 1, 2, 3 }, .{ -1, 0, 2 }, .{ 2, 3, 6 }, .{ 0, 0, 0 }, .{ -2, 2, 0 } };
+    const labels = [_]@import("shared.zig").Label{ .{ .sites = &.{ 0, 1, 2 }, .dim = 5 }, .{ .sites = &.{ 2, 4 }, .dim = 2 }, .{ .sites = &.{ 1, 2, 3, 4 }, .dim = 7 } };
+    const target = Target{ .sites = 5, .labels = &labels };
+    const independent = E3.triangle(points[0], points[1], points[2]) * @log2(@as(f64, 5)) + E3.dist(points[2], points[4]) +
+        try spatialWidth(a, points[1..]) * @log2(@as(f64, 7));
+    try std.testing.expectApproxEqAbs(independent, try spatial(a, &points, SharedCuts{ .target = target }, .cut, 1e-12), 1e-10);
 }

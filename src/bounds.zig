@@ -118,6 +118,9 @@ pub const Budget = struct {
     theta: f64,
 
     pub fn init(epsilon: f64, b: u32, q: u32) !Budget {
+        return initWide(epsilon, b, q);
+    }
+    pub fn initWide(epsilon: f64, b: u64, q: u64) !Budget {
         if (q == 0 or !(epsilon >= 0 and epsilon < 1.0 / 3.0)) return error.InapplicableBound;
         const alpha = math.log1p(3 * epsilon) / math.ln2;
         const den = scalar(q) + scalar(b);
@@ -146,6 +149,75 @@ pub const Budget = struct {
         return @max(0, try finite(p.weight - loss / b.theta));
     }
 };
+
+/// Corollary 1.2. All prices and losses are normalized by the number of
+/// copies. The logarithm of the number of summands can be supplied directly.
+pub const PerCopy = struct {
+    target: f64,
+    price: f64,
+    largest_wire: f64,
+    trace_loss: f64,
+    selector_loss: f64,
+    geometric_price: f64,
+    geometric_wire: f64,
+    rates: Budget,
+
+    pub fn compute(p: Prices, n: u64, epsilon: f64, b: u64, q: u64, log_terms: f64) !PerCopy {
+        if (n == 0) return error.InvalidParameter;
+        try nonneg(log_terms);
+        try validatePrices(p);
+        const rates = try Budget.initWide(epsilon, b, q);
+        const copies = scalar(n);
+        const charge = try finite((rates.alpha + rates.beta) * p.diameter * p.log_entries);
+        const overhead = try finite(p.width * (@log2(@as(f64, 3)) / copies));
+        const loss = try finite((charge + overhead) / rates.theta);
+        const selectors = try finite(p.width * (log_terms / copies));
+        const price = @max(0, p.weight - loss);
+        // In the sharper form χ grows linearly with n. Only the entropy
+        // penalty is independent of n before normalization.
+        const geo = try rates.lower(p.weight, p.width / copies, p.chiUpper(), p.chiUpper());
+        return .{ .target = p.weight, .price = price, .largest_wire = @max(0, price - selectors), .trace_loss = loss, .selector_loss = selectors, .geometric_price = geo, .geometric_wire = @max(0, geo - selectors), .rates = rates };
+    }
+
+    fn validatePrices(p: Prices) !void {
+        for ([_]f64{ p.weight, p.diameter, p.log_entries, p.width, p.star.cost }) |v| try nonneg(v);
+    }
+
+    /// Each of ε, b/q, log₂(terms)/n and 1/n must be at most this δ
+    /// to ensure a per-copy loss ≤ gap, assuming the stability inequality.
+    /// The stated coefficient is proved in PerCopy.modulus over the reals.
+    pub fn tolerance(p: Prices, gap: f64) !f64 {
+        try validatePrices(p);
+        try nonneg(gap);
+        if (gap == 0) return error.InvalidParameter;
+        const slope = try finite(14 * p.diameter * p.log_entries + 5 * p.width);
+        if (slope == 0) return 1.0 / 16.0;
+        const delta = @min(1.0 / 16.0, gap / slope);
+        if (delta == 0) return error.Underflow;
+        return delta;
+    }
+};
+
+test "Corollary 1.2 without materializing a tensor power or selector" {
+    const t = std.testing;
+    const target = Target{ .sites = 3, .labels = &.{.{ .sites = &.{ 0, 1, 2 }, .dim = 2 }} };
+    const p = try target.prices(t.allocator, &.{ .{ 0, 0 }, .{ 1, 0 }, .{ 0.5, @sqrt(@as(f64, 3)) / 2 } });
+    const n: u64 = 1_000_000_000_000;
+    const result = try PerCopy.compute(p, n, 1.0e-8, 1, 100_000_000, 100000);
+    try t.expectApproxEqAbs(1.5, result.target, 1e-14);
+    try t.expect(result.largest_wire > 1.49999 and result.largest_wire < 1.5);
+    try t.expect(result.geometric_wire >= result.largest_wire);
+    const delta = try PerCopy.tolerance(p, 0.001);
+    const edge = try PerCopy.compute(p, n, delta, 0, 1, delta * scalar(n));
+    try t.expect(edge.largest_wire >= 1.499);
+    const exact = try PerCopy.compute(p, n, 0, 0, math.maxInt(u64), 0);
+    try t.expectEqual(p.weight, exact.geometric_wire);
+    const single = try PerCopy.compute(p, 1, 0.001, 1, 200, 3);
+    try t.expectApproxEqAbs(try single.rates.traceBound(p), single.price, 1e-14);
+    try t.expectError(error.InvalidParameter, PerCopy.compute(p, 0, 0, 0, 1, 0));
+    try t.expectError(error.InapplicableBound, PerCopy.compute(p, 1, 0.1, math.maxInt(u64), 1, 0));
+    try t.expectError(error.InvalidParameter, PerCopy.tolerance(p, 0));
+}
 
 pub const Precision = struct {
     radix: u32 = 2,

@@ -174,6 +174,10 @@ pub const Code = struct {
         if (xs.len != c.groups.len) return error.InvalidShape;
         return gaussian.planar(a, xs, c, rule);
     }
+    pub fn spatialValue(c: Code, a: Allocator, xs: []const [3]f64, comptime rule: gaussian.Rule) !f64 {
+        if (xs.len != c.groups.len) return error.InvalidShape;
+        return gaussian.spatial(a, xs, c, rule, 128 * std.math.floatEps(f64));
+    }
     pub fn extrudedValue(c: Code, a: Allocator, xs: []const geo.Point, segments: []const geo.Point) !f64 {
         try geo.Plane.validate(segments);
         var width: f64 = 0;
@@ -273,6 +277,10 @@ test "A.1, A.5, and independent flattenings of an affine (x,y,x,x+y) code" {
     const xs = &[_]geo.Point{ .{ 0, 0 }, .{ 2, 0 }, .{ 1, 3 }, .{ 0, 1 } };
     const cut = try c.value(a, xs, .cut);
     const greedy = try c.value(a, xs, .greedy);
+    const ys = [_][3]f64{ .{ 0, 1, 2 }, .{ 3, 1, 0 }, .{ -1, 1, 3 }, .{ 1, 6, 1 } };
+    const spatial = try c.spatialValue(a, &ys, .cut);
+    try std.testing.expectApproxEqAbs(spatial, try c.spatialValue(a, &ys, .greedy), 1e-11);
+    try std.testing.expectApproxEqAbs(spatial, try gaussian.spatial(a, &ys, gaussian.DenseCuts(F){ .tensor = y }, .cut, 1e-12), 1e-11);
     const dense = try gaussian.planar(a, xs, gaussian.DenseCuts(F){ .tensor = y }, .cut);
     try std.testing.expectApproxEqAbs(cut, greedy, 1e-12);
     try std.testing.expectApproxEqAbs(cut, dense, 1e-12);

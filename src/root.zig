@@ -71,4 +71,5 @@ pub const PrimeField = algebra.PrimeField;
 test {
     std.testing.refAllDecls(@This());
     _ = @import("wide_witness.zig");
+    _ = @import("gaussian_grid.zig");
 }

@@ -56,6 +56,7 @@ The runner checks the Lean version and, when Git metadata is available, the Math
 | [Hilbert](AtgCheck/Hilbert.lean) and [Universal](AtgCheck/Universal.lean) | Extension from finite dimensions by projection and compactness, plus homogeneity and convexity. |
 | [Flats](AtgCheck/Flats.lean) | Uses OpenAI’s existence theorem in every dimension, chooses a price and proves its distance formula. |
 | [Frames and invariance](../docs/hilbert.md) and [Gram](AtgCheck/Gram.lean) | Reflection estimates, compatible choices across dimensions and exact rational certificates for equal prices. |
+| [Width](AtgCheck/Width.lean) and [PerCopy](AtgCheck/PerCopy.lean) | The flat diagonal law, products of shared indices, zonotope widths and Corollary 1.2 under the finite inequality. |
 | [Published](AtgCheck/Published.lean) | Assembles upstream results on planar shared indices and copying. Robustness retains upstream assumptions. |
 | [Transfer](AtgCheck/Transfer.lean) | Derives integrality and trace divisibility from congruences at all finite places in §16. |
 | [Replay](AtgCheck/Replay.lean) | Sums errors and proves divisibility across finite stages in §§9–15. Expands arbitrary-length matrix products with projections into paths in §17. |
