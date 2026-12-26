@@ -67,7 +67,11 @@ def compile_one(name):
     stamp = dest.with_suffix(".hash")
     inputs = "".join(keys[i] for i in sorted(deps[name])).encode()
     digest = sha256(src.read_bytes() + context + inputs).hexdigest()
-    if not (dest.exists() and stamp.exists() and stamp.read_text() == digest):
+    # An interactive Lean invocation may overwrite an object without updating
+    # our dependency stamp. Rebuild it before checking downstream cases.
+    if not (dest.exists() and stamp.exists()
+            and dest.stat().st_mtime_ns <= stamp.stat().st_mtime_ns
+            and stamp.read_text() == digest):
         print("Checking", name, flush=True)
         stamp.unlink(missing_ok=True)
         if subprocess.run([*flags, "-R", root, "-o", dest, src], env=env).returncode:

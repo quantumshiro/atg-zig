@@ -108,6 +108,14 @@ pub const Parameters = struct {
     d: usize,
     r: usize,
     high: usize,
+    /// Use the stronger simultaneous bounds from Repack.choice.
+    tight: bool = false,
+    pub fn exceptionFactor(p: Parameters) u8 {
+        return if (p.tight) 2 else 4;
+    }
+    pub fn centeredFactor(p: Parameters) u8 {
+        return if (p.tight) 4 else 8;
+    }
 };
 pub const Report = struct { exceptional_count: usize, centered_times_h2: U, tested: usize, shear_count: usize = 0, shear_peak: usize = 0 };
 pub const Plan = struct {
@@ -201,8 +209,8 @@ pub fn choose(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters) !
         }
     }
     var tr = try Transform.init(p.high, low, 1, 0, 0);
-    const max_bad = 4 * @as(U, g.bases) * p.d * p.d * p.r * p.r;
-    const max_centered = try mul(try mul(8 * @as(U, h), h), squares);
+    const max_bad = p.exceptionFactor() * @as(U, g.bases) * p.d * p.d * p.r * p.r;
+    const max_centered = try mul(try mul(p.centeredFactor() * @as(U, h), h), squares);
     const slices = try a.alloc(U, p.r);
     defer a.free(slices);
     var advice = try bias.Advice.init(a, if (low == 1) 1 else @max(low, p.high), p.r);
@@ -317,4 +325,121 @@ test "a short shear list works for every nonzero high difference and low charact
         try t.expect(chosen.report.shear_count < 256);
         try t.expectEqual(1, chosen.report.tested);
     }
+}
+
+pub const Audit = struct {
+    positions: usize,
+    groups: usize,
+    sum: U,
+    squares: U,
+    high: usize,
+    low: usize,
+};
+
+/// Verify a returned plan by scanning in original lane order. Each size
+/// reduction must be justified either by the load at this base or by
+/// an incident arc that is tight in the final vector of group sizes.
+/// The search ordinal refers to the generated advice list.
+pub fn audit(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters, plan: Plan) !Audit {
+    const d = try g.degree();
+    if (p.r < 2 or !math.isPowerOfTwo(p.r) or p.high < p.r or !math.isPowerOfTwo(p.high) or g.lanes < p.high or p.d == 0 or @as(u128, p.d) * p.d > p.r or p.reference == 0) return error.InvalidParameter;
+    if (plan.group_sizes.len != g.bases or plan.exceptional.len != g.bases) return error.InvalidShape;
+    var loads = try g.loads(a, base_load);
+    defer loads.deinit();
+    const tr = plan.transform;
+    const low = g.lanes / p.high;
+    if (!std.meta.eql(tr, try Transform.init(p.high, low, tr.multiplier, tr.offset, tr.shear))) return error.InvalidTransform;
+    var list = try bias.Advice.init(a, if (low == 1) 1 else @max(p.high, low), p.r);
+    defer list.deinit();
+    const ordinal = plan.report.tested -| 1;
+    if (plan.report.tested == 0 or plan.report.shear_count != list.count() or plan.report.shear_peak != list.peak or
+        ordinal / list.count() / p.high + 1 != tr.multiplier or ordinal / list.count() % p.high != tr.offset or
+        try list.get(ordinal % list.count()) != tr.shear) return error.InvalidOrdinal;
+    const justified = try a.alloc(bool, g.bases);
+    defer a.free(justified);
+    @memset(justified, false);
+    for (plan.group_sizes) |t| if (!math.isPowerOfTwo(t) or t > p.r) return error.InvalidGroup;
+    for (g.arcs) |e| {
+        for ([_]usize{ e.from, e.to }, [_]usize{ e.to, e.from }) |v, u| {
+            const limit_ = @as(U, 4) * d * plan.group_sizes[u];
+            if (plan.group_sizes[v] > limit_) return error.InvalidGroup;
+            if (plan.group_sizes[v] == limit_) justified[v] = true;
+        }
+    }
+    const stripes = try a.alloc(U, p.r);
+    defer a.free(stripes);
+    const grouped = try a.alloc(U, g.lanes);
+    defer a.free(grouped);
+    var sum: U = 0;
+    var squares: U = 0;
+    var deviations: U = 0;
+    var exceptions: usize = 0;
+    for (plan.group_sizes, 0..) |t, v| {
+        const cur = grouped[0 .. g.lanes / t];
+        @memset(cur, 0);
+        @memset(stripes, 0);
+        var total: U = 0;
+        for (loads.at(v), 0..) |w, l| {
+            const j = try tr.new(l);
+            if (try tr.old(j) != l) return error.InvalidTransform;
+            const h = j / low;
+            stripes[h % p.r] += w;
+            cur[h / t * low + j % low] += w;
+            total += w;
+            squares += @as(U, w) * w;
+        }
+        sum += total;
+        if (total * g.bases > @as(U, p.d) * p.reference) return error.MeanTooHigh;
+        const before = total * g.bases * t;
+        const cap = @as(U, p.r) * p.reference;
+        if (before > cap or (t < p.r and !justified[v] and 2 * before <= cap)) return error.InvalidGroup;
+        var bad = false;
+        for (stripes) |s| {
+            if (g.bases * s * p.r > g.bases * total + p.reference) bad = true;
+        }
+        if (bad != plan.exceptional[v]) return error.InvalidException;
+        exceptions += @intFromBool(bad);
+        for (cur) |z| {
+            const u = z * g.lanes;
+            const y = total * t;
+            const diff = @max(u, y) - @min(u, y);
+            deviations = try add(deviations, try mul(diff, diff));
+        }
+    }
+    const pos = loads.data.len;
+    const groups = plan.groups();
+    const scaled = @as(U, groups) * p.r;
+    if (scaled < pos or scaled > 6 * @as(U, pos)) return error.InvalidGroup;
+    if (sum > p.reference) return error.LoadTooHigh;
+    const dx = @as(U, p.d) * p.reference;
+    if (try mul(pos, squares) > try mul(dx, dx)) return error.RmsTooHigh;
+    if (exceptions != plan.report.exceptional_count or @as(U, exceptions) * p.high > @as(U, p.exceptionFactor()) * g.bases * p.d * p.d * p.r * p.r) return error.InvalidException;
+    const limit_ = try mul(@as(U, p.centeredFactor()) * g.lanes * g.lanes, squares);
+    if (deviations != plan.report.centered_times_h2 or deviations > limit_) return error.InvalidDeviation;
+    return .{ .positions = pos, .groups = groups, .sum = sum, .squares = squares, .high = p.high, .low = low };
+}
+
+test "recompute both simultaneous statistics and reject edited plans" {
+    const t = std.testing;
+    const a = t.allocator;
+    const graph = energy.Layout{ .bases = 2, .lanes = 16, .arcs = &.{ .{ .from = 0, .to = 1, .shift = 3, .widths = &.{ 12, 8, 6, 3, 0, 1, 2, 3, 0, 0, 1, 2, 3, 0, 2, 1 } }, .{ .from = 1, .to = 0, .shift = 7, .widths = &.{ 1, 2, 0, 0, 1, 0, 1, 0, 5, 5, 0, 0, 4, 4, 1, 0 } } } };
+    for ([_]usize{ 4, 8, 16 }) |hi| for ([_]bool{ false, true }) |strict| {
+        const p = Parameters{ .reference = 200, .r = 4, .d = 2, .high = hi, .tight = strict };
+        var plan = try choose(a, graph, 1, p);
+        defer plan.deinit();
+        const r = try audit(a, graph, 1, p, plan);
+        try t.expectEqual(32, r.positions);
+        try t.expectEqual(8, r.groups);
+        plan.exceptional[0] = !plan.exceptional[0];
+        try t.expectError(error.InvalidException, audit(a, graph, 1, p, plan));
+        plan.exceptional[0] = !plan.exceptional[0];
+        plan.report.centered_times_h2 += 1;
+        try t.expectError(error.InvalidDeviation, audit(a, graph, 1, p, plan));
+        plan.report.centered_times_h2 -= 1;
+        plan.group_sizes[0] = 2;
+        try t.expectError(error.InvalidGroup, audit(a, graph, 1, p, plan));
+        plan.group_sizes[0] = 4;
+        plan.report.tested += 1;
+        try t.expectError(error.InvalidOrdinal, audit(a, graph, 1, p, plan));
+    };
 }

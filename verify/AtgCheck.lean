@@ -13,6 +13,7 @@ import AtgCheck.PackedBias
 import AtgCheck.AppCone
 import AtgCheck.S16ArchSpecialize
 import AtgCheck.RouteExecution
+import AtgCheck.CosetMean
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

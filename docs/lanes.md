@@ -4,6 +4,37 @@
 
 The search checks (10.5) and both acceptance bounds on the actual loads, with the fractions cleared. The report gives the number of inspected triples, the number of shear choices, the maximum absolute unnormalized character sum and the number of exceptional bases. The value `centered_times_h2` is the centered sum of squares multiplied by the **square of the original number of lanes per base**.
 
+## Replay both tests
+
+Set `.tight = true` to require the stronger simultaneous bounds below. The default keeps the paper's factors 4 and 8. `lanes.audit` reconstructs the field and list, checks the ordinal of the chosen triple and walks the **original** lanes using the inverse map. It checks each size reduction, both quadratic tests and the exceptional flags. It verifies the selected triple without retesting any earlier triples.
+
+```zig
+test "one transform for both ends of each arc" {
+    const a = std.testing.allocator;
+    const g = atg.energy.Layout{ .bases = 2, .lanes = 4, .arcs = &.{
+        .{ .from = 0, .to = 1, .shift = 1, .widths = &.{ 2, 0, 1, 1 } },
+        .{ .from = 1, .to = 0, .shift = 3, .widths = &.{ 1, 1, 1, 1 } },
+    } };
+    const p = atg.lanes.Parameters{
+        .reference = 32, .r = 4, .d = 2, .high = 4, .tight = true,
+    };
+    var choice = try atg.lanes.choose(a, g, 1, p);
+    defer choice.deinit();
+    const checked = try atg.lanes.audit(a, g, 1, p, choice);
+    try std.testing.expectEqual(24, checked.sum);
+    try std.testing.expectEqual(2, checked.groups);
+}
+```
+
+Write $H_0$ for the high order, $V$ for the set of bases and $E$ for the sum of squared loads divided by the number of low coordinates. For each triple let $P$ be the sum of the squared deviations of slice sums after averaging over low coordinates. Let $Q$ be the sum of the squared group deviations averaged over low coordinates. [AverageMix](../verify/AtgCheck/AverageMix.lean) proves $\mathbb E P\le E$ and $\mathbb E Q\le2E$. At least one triple satisfies $2P+Q\le4E$. Each exceptional base contributes at least $(H_0 x/R)^2$ to $P$. With (10.5), [Exceptional.choice](../verify/AtgCheck/Exceptional.lean) therefore gives both
+
+$$
+H_0\,\#\{\text{exceptional bases}\}\le 2 |V| D^2 R^2,\qquad
+\sum_{v,G}(S_G-t_v\mu_v)^2 \le 4\sum_{v,i}\ell_{vi}^2.
+$$
+
+The proof allows any finite list satisfying the character bound and every grouping with the prescribed sizes. [HighGrid](../verify/AtgCheck/HighGrid.lean) constructs the groups from divisions by $R$ and $t_v$. [CosetMean](../verify/AtgCheck/CosetMean.lean) bounds the average group load at a nonexceptional new base by $2Rx$.
+
 ## Build the list independently
 
 ```zig
