@@ -32,6 +32,8 @@ pub fn main(init: std.process.Init) !void {
     try tileCertificate(a, w);
     try substitutionCertificate(a, w);
     try portCertificate(a, w);
+    try sortedCertificate(a, w);
+    try compactCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -1160,4 +1162,83 @@ fn wideRails(a: Allocator, w: *Writer) !void {
     var stage = try layers[1].hardware.evaluateWide(a, layers[1].descriptors, cap);
     defer stage.deinit();
     try atg.lean_export.recovery(a, w, 1, z, fast, stage, r.recovery);
+}
+
+fn sortedCertificate(a: Allocator, w: *Writer) !void {
+    const Row = struct {
+        key: usize,
+        source: usize,
+        fn less(x: @This(), y: @This()) bool {
+            return x.key < y.key;
+        }
+    };
+    var rows: [19]Row = undefined;
+    for (&rows, 0..) |*r, i| r.* = .{ .key = (2 * i + 1) % 5, .source = i };
+    const stats = try atg.columnsort.sort(Row, a, &rows, 16, Row.less);
+    var inv: [19]usize = undefined;
+    try w.writeAll("\nnamespace LiftSorter\nopen AtgCheck.Column\ndef sortedIdx : Fin 19 → Fin 19 := ![");
+    for (rows, 0..) |r, i| {
+        inv[r.source] = i;
+        try w.print("{s}{d}", .{ if (i == 0) "" else ",", r.source });
+    }
+    try w.writeAll("]\ndef undo : Fin 19 → Fin 19 := ![");
+    for (inv, 0..) |r, i| try w.print("{s}{d}", .{ if (i == 0) "" else ",", r });
+    try w.writeAll(
+        \\]
+        \\def key (i : Fin 19) := (2*i.val+1)%5
+        \\theorem inverse : ∀ i, undo (sortedIdx i) = i := by decide +kernel
+        \\def perm : Equiv.Perm (Fin 19) := ⟨sortedIdx,undo,inverse,by decide +kernel⟩
+        \\theorem stable_order : perm = Tuple.sort key := by
+        \\  apply Tuple.eq_sort_iff.mpr
+        \\  constructor
+        \\  · change ∀ i j : Fin 19, i ≤ j → key (sortedIdx i) ≤ key (sortedIdx j)
+        \\    decide +kernel
+        \\  · change ∀ i j : Fin 19, i < j → key (sortedIdx i) = key (sortedIdx j) → sortedIdx i < sortedIdx j
+        \\    decide +kernel
+        \\
+    );
+    try w.print("def cost : Work := ⟨{d},{d},{d},{d}⟩\n", .{ stats.calls, stats.call_layers, stats.permuted, stats.depth });
+    try w.print("theorem positions : cost.calls * 16 + cost.permuted = {d} := by decide +kernel\n", .{stats.positions});
+    try w.writeAll(
+        \\theorem planned : Plan 4 5 cost :=
+        \\  Plan.lift (a:=1) (h:=4) Plan.base (by decide) (by decide) (.inl rfl)
+        \\#print axioms AtgCheck.Column.lifting
+        \\end LiftSorter
+        \\
+    );
+}
+
+fn compactCertificate(a: Allocator, w: *Writer) !void {
+    var p = try atg.compaction.search(a, 10, 8, .{ .front = 2, .main_degree = 2, .reserve_degree = 2, .threshold = 2 }, .{});
+    defer p.deinit();
+    try p.verify(a);
+    const g = p.owned.graph;
+    const mask = [_]bool{ true, true, true, true, false, false, false, false, false, false };
+    var out = try g.solve(a, &mask);
+    defer out.deinit();
+    try out.verify(a, g, &mask);
+    try w.writeAll("\nnamespace CompactCheck\nopen AtgCheck.Compact\n");
+    for ([_][]const u8{ "mainBank", "rearBank" }, [_][]const usize{ g.main, g.reserve }, [_]usize{ g.front, g.outputs - g.front }) |name, table, width| {
+        try w.print("def {s} : Table 10 {d} 2 := ![", .{ name, width });
+        for (0..10) |i| try w.print("{s}![{d},{d}]", .{ if (i == 0) "" else ",", table[2 * i], table[2 * i + 1] });
+        try w.writeAll("]\n");
+    }
+    try w.writeAll("def packedIdx : Fin 4 → Fin 8 := ![");
+    for (out.output[0..4], 0..) |v, i| try w.print("{s}{d}", .{ if (i == 0) "" else ",", v.? });
+    try w.writeAll(
+        \\]
+        \\theorem unique_output : ∀ i j, packedIdx i = packedIdx j → i = j := by decide +kernel
+        \\theorem edges : ∀ i, Linked mainBank rearBank (Fin.castLE (by decide : 4 ≤ 10) i) (packedIdx i) := by
+        \\  unfold Linked
+        \\  decide +kernel
+        \\
+    );
+    try w.print("theorem operations : ({d} : ℕ) ≤ 4 * (2 + 2*2) ∧ ({d} : ℕ) ≤ 6 := by decide +kernel\n", .{ out.work.edgeVisits(), out.work.queued });
+    try w.writeAll(
+        \\#print axioms AtgCheck.Compact.real_ratio
+        \\#print axioms AtgCheck.Compact.work
+        \\#print axioms AtgCheck.Compact.two_banks
+        \\end CompactCheck
+        \\
+    );
 }

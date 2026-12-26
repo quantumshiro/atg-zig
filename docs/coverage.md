@@ -49,7 +49,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (10.7) p.46 | `lanes.Plan.fields`, `pipeline.Advice.order` | Computes groups, exceptions, cuts and block order. Global asymptotic bounds remain unproved. |
 | (10.8) p.47 | `energy.Loads.tail`, `lanes.Plan.fields` | Aggregates heavy loads. No asymptotic length estimate across all rounds. |
 | (11.1) p.51 | [ram](../src/ram.zig) `Machine.execute`, `verify`, [routing](../src/routing.zig) `memoryTrace` | Checks bounded instructions and memory traces. No general RAM compiler at the paper’s size bound. |
-| (11.2) p.51 | `routing.compact`, `sort`, [stage](../src/stage.zig) `Block.compile` | Packing, sorting and tag-checking circuits. Runtime bounds for large words remain unproved. |
+| (11.2) p.51 | [compaction and sorting](sorting.md), [stage](../src/stage.zig) `Block.compile` | Uniform compaction and sorting bounds. The circuit for the tag checks has separate accounting. |
 | (11.3) p.53 | [descent](../src/descent.zig) `schedule`, `distribute` | Allocates task loads and computes stage sizes. No asymptotic runtime estimate. |
 | (12.1) p.55 | [potential](../src/potential.zig) `Parameters.divergence`, `marks`, `discrepancy` | Computes divergence and marks from finite distances and constraints. Assumes a positive limit inferior. |
 | (13.1) p.57 | `stage.Stage.evaluate`, `pipeline.run` | Permutes tagged blocks, sums weighted terms and applies two corrections after cutting. |

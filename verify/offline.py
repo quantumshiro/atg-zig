@@ -227,6 +227,16 @@ for case in cases:
             lines.append(body[:body.index(congestion)].count("\n") + 1)
             mutant = mutant.replace(port_map, port_map.replace("![0,1,", "![1,1,"))
             port_line = body[:body.index(inverse_port)].count("\n") + 1
+            order = "def sortedIdx : Fin 19 → Fin 19 := ![2,7,"
+            inverse_order = "theorem inverse : ∀ i, undo (sortedIdx i)"
+            packing = "def packedIdx : Fin 4 → Fin 8 := ![0,1,5,6]"
+            unique = "theorem unique_output : ∀ i j, packedIdx i"
+            if any(body.count(t) != 1 for t in (order, inverse_order, packing, unique)):
+                sys.exit("Missing lifted sorter or sparse compaction certificate.")
+            mutant = mutant.replace(order, order.replace("![2,7,", "![7,7,"))
+            mutant = mutant.replace(packing, packing.replace("![0,1,", "![0,0,"))
+            order_line = body[:body.index(inverse_order)].count("\n") + 1
+            compact_line = body[:body.index(unique)].count("\n") + 1
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -234,10 +244,10 @@ for case in cases:
             if not rejection.returncode or not all(t in rejection.stdout for t in expected):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the false rank for the expected reason")
-            for line in [bad_high_line, recovery_line]:
+            for line in [bad_high_line, recovery_line, order_line, compact_line]:
                 if not re.search(rf"Mutant\.lean:{line}:\d+: error: .*decide", rejection.stdout):
                     print(rejection.stdout, end="")
-                    sys.exit(f"Lean did not reject the false binary exponent on line {line}")
+                    sys.exit(f"Lean did not reject the altered certificate on line {line}")
             for line in lines:
                 match = rf"Mutant\.lean:{line}:\d+: error: unsolved goals"
                 if not re.search(match, rejection.stdout):
@@ -253,4 +263,4 @@ for case in cases:
                 sys.exit("Lean did not reject the wrong tile symbol")
             if not re.search(rf"Mutant\.lean:{port_line}:\d+: error: .*decide", rejection.stdout):
                 sys.exit("Lean did not reject the misdirected port bit")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity, port bit and trillion-bit rail exponent.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity, port bit, trillion-bit rail exponent, sorter permutation and repeated output.")

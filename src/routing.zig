@@ -180,7 +180,13 @@ pub fn memoryTrace(a: Allocator, initial: []const u128, capacity: usize, trace: 
     }
     const records = try a.dupe(Access, trace);
     defer a.free(records);
-    try sort(Access, a, records, Access.earlier);
+    if (records.len < 16) {
+        try sort(Access, a, records, Access.earlier);
+    } else {
+        const h = math.log2_int_ceil(usize, records.len);
+        const b = @max(4, (h + 2) / 3);
+        _ = try @import("columnsort.zig").sort(Access, a, records, @as(usize, 1) << @intCast(b), Access.earlier);
+    }
     for (records, 0..) |v, i| {
         const start = if (v.address < initial.len) initial[v.address] else 0;
         const prev = if (i == 0 or records[i - 1].address != v.address) start else records[i - 1].after;
@@ -287,4 +293,21 @@ test "compaction needs an augmenting path" {
     defer a.free(slots);
     try std.testing.expectEqualSlices(?usize, &.{ 1, 0, null }, slots);
     try std.testing.expectError(error.NoMatching, compact(a, &.{ &.{0}, &.{0} }, &.{ true, true }, 4));
+}
+
+test "long memory history uses lifted stable sorting and detects a stale read" {
+    const a = std.testing.allocator;
+    var values: [17]u128 = @splat(0);
+    var trace: [311]Access = undefined;
+    for (&trace, 0..) |*v, i| {
+        const j = (i * 67) % values.len;
+        const write = (i % 5 == 0);
+        const next = if (write) i + 1 else values[j];
+        v.* = .{ .address = j, .time = i, .before = values[j], .after = next, .write = write };
+        values[j] = next;
+    }
+    try std.testing.expect(try memoryTrace(a, &.{}, 17, &trace));
+    trace[289].before += 1;
+    trace[289].after += 1;
+    try std.testing.expect(!try memoryTrace(a, &.{}, 17, &trace));
 }

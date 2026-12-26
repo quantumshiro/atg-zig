@@ -16,6 +16,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Build signed wire substitutions | [Wire templates and products](templates.md) |
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
 | Substitute weighted templates in a signed program | [Precision and path counts](substitution.md) |
+| Pack sparse inputs or lift a fixed sorter | [Graph advice and sorting](sorting.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Route fields through a port graph | [Port routing and symbolic sizes](ports.md) |
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |

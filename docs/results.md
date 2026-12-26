@@ -103,8 +103,8 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Lemma 10.1 p.39 | Precision compression | [`restore.compile`](../src/restore.zig) | [`compressed`](../verify/AtgCheck/GeometricCycle.lean) | Constructs an explicit word mesh from a squared cube gap and restores finite port layouts. Lean proves OpenAI’s recursive compression bound. The fixed-degree squared-distance construction is separate. |
-| Lemma 10.2 p.50 | Sparse compaction | [`routing.compact`](../src/routing.zig) | [`planner_bigO`](../verify/AtgCheck/Compression.lean) | Executes finite compaction. The Lean complexity result concerns contraction planning. |
-| Lemma 10.3 p.50 | Lifting a sorter | [`routing.sort`](../src/routing.zig) | [`terminal_exact`](../verify/AtgCheck/Compression.lean) | Executes finite sorting and checks permutations. No general sorting complexity proof. |
+| Lemma 10.2 p.50 | Sparse compaction | [`compaction.Graph.solve`](../src/compaction.zig) | [`compaction`](../verify/AtgCheck/SparseMatching.lean) | Builds and certifies fixed graphs offline. Lean proves bounded degrees and simultaneous matching for all allowed active sets. The greedy scan and reserve queue have linear cost for a fixed input ratio. |
+| Lemma 10.3 p.50 | Lifting a sorter | [`columnsort.Plan.run`](../src/columnsort.zig) | [`lifting`](../verify/AtgCheck/ColumnStable.lean) | Lifts any short device by four fixed passes. Lean proves stability with sentinel padding, the polynomial position bound and bounded depth for fixed powers. |
 
 ## Section 11
 
