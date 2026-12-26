@@ -135,7 +135,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Definition 16.1 p.76 | Polynomial certificate | [`polynomial.CutCertificate`](../src/polynomial.zig) | [`Certificate`](../verify/AtgCheck/S16Certificate.lean) | Lean specifies the general polynomial certificate. Zig verifies polynomial cut rank on a finite grid. S16Minors.universal proves that this suffices for all complex assignments. |
-| Lemma 16.2 p.77 | Modular obstruction | [`radix.Recovery.init`](../src/radix.zig) | [`modular`](../verify/AtgCheck/S16Obstruction.lean) | Reconstructs Gaussian Laurent coefficients with exact tail bounds. Lean proves finite shortening and instantiates the price laws and lower bounds for planes and cuts. |
+| Lemma 16.2 p.77 | Modular obstruction | [`radix.Recovery.init`](../src/radix.zig) | [`forbidden`](../verify/AtgCheck/S16Framework.lean) | Reconstructs Gaussian Laurent coefficients and bounds the exact tail. Lean proves the finite obstruction for cuts and Euclidean systems under explicit precision and size conditions. |
 | Lemma 16.3 p.78 | Covering | [`transfer.local.Problem`](../src/transfer.zig) | [`covering`](../verify/AtgCheck/S16Covering.lean) | Lean proves the exact weighted covering threshold at all places of any number field. Zig searches the trace-dual coefficient box with rational root enclosures and explicit resource limits. |
 | Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Computes finite transfer thresholds and verifies a corrected trace. |
 | Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Computes the finite rank estimate. Additional arithmetic hypotheses are supplied. |
@@ -148,7 +148,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`certificate`](../verify/AtgCheck/CircuitPolynomial.lean) | Evaluates all entries four ways and checks repairs, reset detours and rank budgets. Lean proves the polynomial and geometric estimates under explicit size and layout hypotheses. |
+| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`two_phase`](../verify/AtgCheck/RouteCertificate.lean) | Evaluates all entries four ways and checks costs and ranks. Lean constructs a polynomial certificate for a routed family satisfying the specified geometry, rank and discrepancy bounds. |
 
 ## Appendix A
 

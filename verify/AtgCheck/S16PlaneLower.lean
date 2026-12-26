@@ -14,13 +14,15 @@ def fraction (E : ℝ) (b q : ℕ) := 6 * Real.sqrt E + (b:ℝ) / q
 
 theorem fraction_pos (E : ℝ) (b q : ℕ) : 0 ≤ fraction E b q := by unfold fraction; positivity
 
-namespace PlaneLaw
+namespace Euclidean
 open Target
+variable {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
+  [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
 
-theorem lower (B : Bundle Plane) {s : Finset Plane} (on : B.On s)
+theorem lower (B : Bundle F) {s : Finset F} (on : B.On s)
     (hw : W s ≤ 3) (hq : 0 < q)
     (hs : fraction E b q ≤ 1/2) (hsmall : 3*fraction E b q*(t*bits B.Index) ≤ 1) :
-    Lower (Laurent.Bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) := by
+    Lower (bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) := by
   intro z l g u eq hz hg hl cost
   let Y := (copies B t).Y ℂ
   let Z := reindex B t z
@@ -49,7 +51,7 @@ theorem lower (B : Bundle Plane) {s : Finset Plane} (on : B.On s)
     exact upper cost hn
   have nn := bits_nonneg B.Index
   have p := fraction_pos E b q
-  have pay : r*Metric.diam (s:Set Plane)*bits (copies B t).Index ≤ 1 := by
+  have pay : r*Metric.diam (s:Set F)*bits (copies B t).Index ≤ 1 := by
     rw [PerCopy.size]
     refine le_trans ?_ hsmall
     rw [mul_comm 3]
@@ -68,5 +70,28 @@ theorem lower (B : Bundle Plane) {s : Finset Plane} (on : B.On s)
   have high := mul_lt_mul_of_pos_left lt (by linarith : 0 < 1-r)
   linarith
 
+end Euclidean
+
+namespace PlaneLaw
+open Target
+
+theorem lower (B : Bundle Plane) {s : Finset Plane} (on : B.On s)
+    (hw : W s ≤ 3) (hq : 0 < q)
+    (hs : fraction E b q ≤ 1/2) (hsmall : 3*fraction E b q*(t*bits B.Index) ≤ 1) :
+    Lower (Laurent.Bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) :=
+  Euclidean.lower B on hw hq hs hsmall
+
 end PlaneLaw
+
+namespace LineLaw
+open Target
+
+theorem lower (B : Bundle ℝ) {s : Finset ℝ} (on : B.On s)
+    (hw : W s ≤ 3) (hq : 0 < q)
+    (hs : fraction E b q ≤ 1/2) (hsmall : 3*fraction E b q*(t*bits B.Index) ≤ 1) :
+    Lower (Euclidean.bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) :=
+  Euclidean.lower B on hw hq hs hsmall
+
+end LineLaw
+
 end AtgCheck.Transfer
