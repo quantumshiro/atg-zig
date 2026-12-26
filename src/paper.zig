@@ -87,7 +87,7 @@ pub const results = [_]Result{
     statement("B.3", "Lemma", 99, "Spans and common inputs", "exterior.substitute", "AppSubmodular.submodular", "Computes signed minors and spanning substitutions. Lean proves invariance, the grouped coefficient, the direct sum and triangular formulas and submodularity under the spanning hypothesis."),
     statement("B.4", "Lemma", 100, "Common segments", "exterior.Bases.scoredLine", "AppScoredMinkowski.compact_common", "Computes the scored line integral. Lean proves additivity for a common compact summand and identifies the compact cost with the expected optimum for spanning families."),
     statement("B.5", "Lemma", 100, "Scalar formula", "exterior.rankOnePair", "AppScoredMinkowski.compact_scalar", "Computes the rank-one formula in natural logarithms. Lean proves the scalar formula for compact bodies, the finite convex-hull correspondence and uniqueness of the logistic law."),
-    statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", "AppScoredPrice.lift_basis", "Estimates higher-dimensional integrals. Lean lifts the scalar formula to the maximizing bases of a spanning column family under a conic price."),
+    statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", "AppScoredPrice.lift_basis", "Estimates higher-dimensional integrals. Lean lifts the scalar identity to maximizing bases, proves the greedy criterion and bounds the truncation and sampling errors for ideal independent draws."),
 };
 
 pub const equations = [_]Display{
