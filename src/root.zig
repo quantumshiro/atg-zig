@@ -6,6 +6,7 @@ pub const Tensor = @import("tensor.zig").Tensor;
 pub const layout = @import("layout.zig");
 pub const geometry = @import("geometry.zig");
 pub const metric = @import("metric.zig");
+pub const hilbert = @import("hilbert.zig");
 pub const Point = geometry.Point;
 pub const shared = @import("shared.zig");
 pub const Target = shared.Target;

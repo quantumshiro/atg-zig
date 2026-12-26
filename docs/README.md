@@ -5,6 +5,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Goal | Guide |
 |---|---|
 | Call the library from another project | [Setup and first calculation](getting-started.md#use-atg-zig-in-another-project) |
+| Compare labeled point configurations | [Isometric placements and tensor prices](hilbert.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
 | Find the code for a paper equation | [Paper-to-code reference](coverage.md) |

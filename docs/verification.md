@@ -4,7 +4,7 @@
 
 ## What the proofs establish
 
-**Euclidean flats.** In [Flats.lean](../verify/AtgCheck/Flats.lean), `hilbert_modular` uses OpenAI’s existence theorem in every dimension to obtain a price on any real inner product space. It reproduces distances and satisfies homogeneity, convexity and the finite-subsystem modularity condition `IsModRates`. The definition `selectPrice` uses classical choice and supplies no executable Zig evaluator.
+**Euclidean flats.** In [Flats.lean](../verify/AtgCheck/Flats.lean), `hilbert_modular` uses OpenAI’s existence theorem in every dimension to obtain a price on any real inner product space. It reproduces distances and satisfies homogeneity, convexity and the finite-subsystem modularity condition `IsModRates`. [Isometry invariance](hilbert.md) holds for a common choice across all dimensions, including different ambient spaces. The definition `selectPrice` uses classical choice and supplies no executable Zig evaluator.
 
 **Rank bounds.** [two_error_bound](../verify/AtgCheck/Blocks.lean) proves the matrix version of Theorem 2.1 for finite complex matrices under assumptions about identity blocks, divisibility and norms. In Zig, `rank_proof.inspect` finds blocks and a nonzero minor in rational input. It also uses the determinant’s 2-adic valuation to compute an integer lower bound.
 
@@ -17,7 +17,7 @@
 | Wiring substitutions (§§10–14) | Search over a finite sample of distance tables. | Derive substitutions from uniform cube exclusion and prove shrinkage and description-length bounds. |
 | Self-reference (§15) | A fixed program copies its instructions and selects terms. | Use common hardware for all terms and reproduce self-application with task allocation and communication. |
 | Large inputs | [Sparse sums](../src/wide.zig) handle large exponent gaps. Circuit contractions use signed 128-bit integers. | Extend to multiprecision arithmetic and reduce the cost of enumerating outputs. |
-| Lean definitions | The [existence theorem](../verify/AtgCheck/Flats.lean) uses OpenAI’s definitions. | Prove equivalence with Definition 5.1 and invariance under all isometries in Corollary 5.9. |
+| Lean definitions | The [existence theorem](../verify/AtgCheck/Flats.lean) uses OpenAI’s definitions. | Prove equivalence with Definition 5.1. |
 | Zig correctness | General mathematical results and selected outputs are checked. | Derive placement assumptions from input data and verify program semantics, including rounding and memory operations. |
 
 ## Why Theorem 9.1 gives no unconditional speedup

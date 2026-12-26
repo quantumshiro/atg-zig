@@ -42,5 +42,5 @@ pub fn build(b: *std.Build) void {
     verify.dependOn(&run_tests.step);
     const negative = b.addSystemCommand(&.{ "python3", "verify/offline.py", "--negative" });
     negative.addFileArg(cases);
-    b.step("verify-negative", "Require Lean to reject false rank, circuit and rail claims").dependOn(&negative.step);
+    b.step("verify-negative", "Require Lean to reject altered arithmetic and geometry certificates").dependOn(&negative.step);
 }

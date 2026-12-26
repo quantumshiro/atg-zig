@@ -19,6 +19,7 @@ pub fn main(init: std.process.Init) !void {
     );
     try shared(a, w);
     try widths(a, w);
+    try congruence(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -510,4 +511,54 @@ fn checkedController(a: Allocator, w: *Writer) !void {
     var r = try atg.controller.run(a, &terms, &options, b, 16);
     defer r.deinit();
     try atg.lean_export.report(a, w, &terms, &options, b, r);
+}
+
+fn rationalMatrix(w: *Writer, name: []const u8, m: atg.Matrix(Q)) !void {
+    try w.print("def {s} : Matrix (Fin {d}) (Fin {d}) ℚ := !![", .{ name, m.rows, m.cols });
+    for (0..m.rows) |i| {
+        if (i != 0) try w.writeByte(';');
+        for (m.row(i), 0..) |x, j| {
+            if (j != 0) try w.writeByte(',');
+            try rat(w, x);
+        }
+    }
+    try w.writeAll("]\n");
+}
+
+/// A triangle in three coordinates, with a repeated label, has affine
+/// dimension two. Check all entries, then invoke isometry invariance for
+/// arbitrary rational tensors, with both placements built from Zig data.
+fn congruence(a: Allocator, w: *Writer) !void {
+    var p = try atg.Matrix(Q).init(a, 4, 3);
+    defer p.deinit();
+    for (0..4) |i| p.set(i, i % 3, Q.one);
+    var d = try atg.hilbert.distances(a, p);
+    defer d.deinit();
+    var frame = try atg.hilbert.realize(a, d);
+    defer frame.deinit();
+    try w.writeAll("\nnamespace Congruence\nopen Gram\n");
+    try rationalMatrix(w, "original", p);
+    try rationalMatrix(w, "reduced", frame.coeff);
+    try rationalMatrix(w, "distances", d);
+    try w.print("def weights : Fin {d} → ℚ := ![", .{frame.dimension()});
+    for (frame.weight, 0..) |x, i| {
+        if (i != 0) try w.writeByte(',');
+        try rat(w, x);
+    }
+    try w.writeAll(
+        \\]
+        \\theorem d_original (i j) : squared original (fun _ => 1) i j = distances i j := by
+        \\  fin_cases i <;> fin_cases j <;> norm_num [squared, Fin.sum_univ_succ, original, distances]
+        \\theorem d_reduced (i j) : squared reduced weights i j = distances i j := by
+        \\  fin_cases i <;> fin_cases j <;> norm_num [squared, Fin.sum_univ_succ, reduced, weights, distances]
+        \\theorem check : (selectPrice _).pull (place original (fun _ => 1)) =
+        \\    (selectPrice _).pull (place reduced weights) := by
+        \\  apply same_price
+        \\  · intro; norm_num
+        \\  · intro i; fin_cases i <;> norm_num [weights]
+        \\  · exact fun i j => (d_original i j).trans (d_reduced i j).symm
+        \\#print axioms AtgCheck.isometry_invariant
+        \\end Congruence
+        \\
+    );
 }

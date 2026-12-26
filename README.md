@@ -16,6 +16,7 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 
 ## What works
 
+- **[Compare placements](docs/hilbert.md).** Reconstruct Euclidean coordinates from squared distances and check whether two labeled configurations are isometric.
 - **Plan a contraction.** Choose the order in which to sum out internal indices and bound the number of additions and multiplications.
 - **[Compress a circuit](docs/compression.md).** Search for shorter wiring that preserves every output. When errors are allowed, generate a certificate for the difference.
 - **[Verify results](verify/README.md).** Recompute outputs from gate tables in Lean and check error bounds and correction costs.

@@ -112,7 +112,7 @@ for case in cases:
         with tempfile.TemporaryDirectory(dir=".cache") as work:
             bad = Path(work) / "Mutant.lean"
             # Keep line numbers stable. Require a mathematical failure at
-            # both altered assertions in addition to the rank diagnostic.
+            # each altered assertion in addition to the rank diagnostic.
             circuit = "example : (output * slices input [observe 0 second, observe 0 first]) 0 0 = (-16:ℤ)"
             rail = "example : (1:ℚ) = ((-8796084633601:ℚ)"
             if body.count(circuit) != 1 or body.count(rail) != 2:
@@ -125,7 +125,17 @@ for case in cases:
             if high not in body:
                 sys.exit("Missing wide error certificate")
             bad_high_line = body[:body.index(high)].count("\n") + 2
-            mutant = mutant.replace(high,high.replace("1000:ℤ","999:ℤ"),1)
+            mutant = mutant.replace(high, high.replace("1000:ℤ", "999:ℤ"), 1)
+            # Both independently generated embeddings must be checked against
+            # the exported distance table, even if they agree with one another.
+            table = "def distances : Matrix (Fin 4) (Fin 4) ℚ := !![((0:ℚ)/1),((2:ℚ)/1)"
+            if body.count(table) != 1:
+                sys.exit("Missing squared distances for the congruence test.")
+            mutant = mutant.replace(table, table.replace("2:ℚ", "3:ℚ"))
+            for proof in ("theorem d_original ", "theorem d_reduced "):
+                if body.count(proof) != 1:
+                    sys.exit("Missing congruence proof.")
+                lines.append(body[:body.index(proof)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -133,9 +143,9 @@ for case in cases:
             if not rejection.returncode or not all(t in rejection.stdout for t in expected):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the false rank for the expected reason")
-            for line in [*lines,bad_high_line]:
+            for line in [*lines, bad_high_line]:
                 match = rf"Mutant\.lean:{line}:\d+: error: unsolved goals"
                 if not re.search(match, rejection.stdout):
                     print(rejection.stdout, end="")
                     sys.exit(f"Lean did not reject the false equation on line {line}")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum and altered high error.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error and squared distance.")
