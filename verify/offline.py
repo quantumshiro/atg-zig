@@ -247,6 +247,15 @@ for case in cases:
             mutant = mutant.replace(amount, amount.replace("1478]", "1500]"))
             split_line = body[:body.index(check_floor)].count("\n") + 1
             lines.append(body[:body.index(inside)].count("\n") + 1)
+            sys.path.insert(0, str(ROOT.parent / "tools"))
+            import appendix_mutations
+            import transfer_mutations
+            diagnostics = {}
+            for suite in (appendix_mutations, transfer_mutations):
+                mutant, tests = suite.alter(body, mutant)
+                if diagnostics.keys() & tests.keys() or mutant.count("\n") != body.count("\n"):
+                    sys.exit(f"Overlapping diagnostics or changed line numbering in {suite.__name__}")
+                diagnostics.update(tests)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -254,6 +263,11 @@ for case in cases:
             if not rejection.returncode or not all(t in rejection.stdout for t in expected):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the false rank for the expected reason")
+            for line, reason in diagnostics.items():
+                if not re.search(rf"Mutant\.lean:{line}:\d+: error: {reason}", rejection.stdout):
+                    print(rejection.stdout, end="")
+                    sys.exit(f"Missing expected certificate failure on line {line}")
+            print(f"Checked {len(diagnostics)} additional mutation diagnostics.")
             for line in [bad_high_line, recovery_line, order_line, compact_line, split_line]:
                 if not re.search(rf"Mutant\.lean:{line}:\d+: error: .*decide", rejection.stdout):
                     print(rejection.stdout, end="")

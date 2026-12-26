@@ -60,6 +60,10 @@ pub fn substitute(comptime n: usize, a: Allocator, phi: Family(i128, n), params:
 pub const Truncation = struct {
     value: Tensor(D),
     tail: Tensor(D),
+    /// Exact Frobenius tail bound is tail_l1_max * 2^(-bits).
+    tail_l1_max: u256,
+    bits: u31,
+    /// A floating upper bound rounded outwards, including subnormals.
     tail_upper: f64,
     pub fn deinit(self: *Truncation) void {
         self.value.deinit();
@@ -73,47 +77,106 @@ pub fn truncate(a: Allocator, w: Laurent, b: u31) !Truncation {
     var tail = try Tensor(D).init(a, w.dims);
     errdefer tail.deinit();
     const cutoff = -@as(i32, b);
-    var max: f64 = 0;
+    var max: u256 = 0;
     for (w.terms.items) |t| {
         const e = t.exp[0];
         const out = if (e < cutoff) tail else z;
-        if (e < cutoff) max = @max(max, try t.value.norm());
+        if (e < cutoff) {
+            var sum: u256 = 0;
+            for (t.value.data) |v| sum += @abs(v);
+            max = @max(max, sum);
+        }
         for (t.value.data, out.data) |v, *dst| dst.* = try dst.add(try D.init(v, e));
     }
     // One integer coefficient tensor per exponent. Sum the geometric series.
-    const bound = math.ldexp(max, @max(cutoff, -2048));
-    return .{ .value = z, .tail = tail, .tail_upper = bound };
+    const upper: f64 = @floatFromInt(@as(u128, @truncate(max >> 128)));
+    const lower: f64 = @floatFromInt(@as(u128, @truncate(max)));
+    const coefficient = math.nextAfter(f64, upper * 0x1p128 + lower, math.inf(f64));
+    const bound = if (max == 0) 0 else math.nextAfter(f64, math.ldexp(coefficient, @max(cutoff, -2048)), math.inf(f64));
+    return .{ .value = z, .tail = tail, .tail_l1_max = max, .bits = b, .tail_upper = bound };
 }
 
-/// Recover Z₀ as a combination of full Laurent evaluations at nonzero
-/// rationals. The number of points equals the actual support size.
-pub fn recover(a: Allocator, w: Laurent, b: u31, points: []const Q) !Tensor(Q) {
+/// One set of nonzero samples and scalar weights for the entire tensor.
+/// The functional is checked on each support monomial, so mutation or
+/// reuse on a different Laurent family cannot silently change its meaning.
+pub const Recovery = struct {
     const F = Family(Q, 1);
-    const m = points.len;
-    if (m != w.terms.items.len) return error.InvalidShape;
-    const exps = try a.alloc(F.Exponent, m);
-    defer a.free(exps);
-    const xs = try a.alloc(F.Point, m);
-    defer a.free(xs);
-    const functional = try a.alloc(Q, m);
-    defer a.free(functional);
-    for (points, w.terms.items, xs, exps, functional) |x, t, *pt, *e, *v| {
-        if (x.num == 0) return error.InvalidPoint;
-        pt.* = .{x};
-        e.* = t.exp;
-        v.* = if (t.exp[0] < -@as(i32, b)) Q.zero else try F.monomial(t.exp, .{Q.int(2)});
+    allocator: Allocator,
+    points: []Q,
+    weights: []Q,
+
+    pub fn deinit(self: *Recovery) void {
+        self.allocator.free(self.points);
+        self.allocator.free(self.weights);
+        self.* = undefined;
     }
-    const weights = try F.weights(a, xs, exps, functional);
-    defer a.free(weights);
-    var z = try Tensor(Q).init(a, w.dims);
-    errdefer z.deinit();
-    for (weights, xs) |weight, x| {
+
+    fn functional(exp: F.Exponent, b: u31) !Q {
+        if (exp[0] < -@as(i32, b)) return Q.zero;
+        return F.monomial(exp, .{Q.int(2)});
+    }
+
+    /// Positive integer nodes 1,...,m give a generalized Vandermonde
+    /// system with distinct exponents. m is the actual support size.
+    pub fn init(a: Allocator, w: Laurent, b: u31) !Recovery {
+        const points = try a.alloc(Q, w.terms.items.len);
+        defer a.free(points);
+        for (points, 1..) |*x, j| x.* = Q.int(@intCast(j));
+        return at(a, w, b, points);
+    }
+
+    pub fn at(a: Allocator, w: Laurent, b: u31, points: []const Q) !Recovery {
+        const m = points.len;
+        if (m != w.terms.items.len) return error.InvalidShape;
+        const exps = try a.alloc(F.Exponent, m);
+        defer a.free(exps);
+        const xs = try a.alloc(F.Point, m);
+        defer a.free(xs);
+        const values = try a.alloc(Q, m);
+        defer a.free(values);
+        for (points, w.terms.items, xs, exps, values) |x, t, *pt, *e, *v| {
+            if (x.num == 0) return error.InvalidPoint;
+            pt.* = .{x};
+            e.* = t.exp;
+            v.* = try functional(t.exp, b);
+        }
+        const weights = if (m == 0) try a.alloc(Q, 0) else try F.weights(a, xs, exps, values);
+        errdefer a.free(weights);
+        return .{ .allocator = a, .points = try a.dupe(Q, points), .weights = weights };
+    }
+
+    pub fn verify(self: Recovery, w: Laurent, b: u31) !void {
+        if (self.points.len != self.weights.len or self.points.len != w.terms.items.len) return error.InvalidShape;
         for (w.terms.items) |t| {
-            const scalar = try weight.mul(try F.monomial(t.exp, x));
-            for (t.value.data, z.data) |v, *dst| dst.* = try dst.add(try Q.int(v).mul(scalar));
+            var sum = Q.zero;
+            for (self.points, self.weights) |x, c| {
+                if (x.num == 0) return error.InvalidPoint;
+                sum = try sum.add(try c.mul(try F.monomial(t.exp, .{x})));
+            }
+            if (!sum.eql(try functional(t.exp, b))) return error.InvalidRecovery;
         }
     }
-    return z;
+
+    pub fn apply(self: Recovery, a: Allocator, w: Laurent, b: u31) !Tensor(Q) {
+        try self.verify(w, b);
+        var z = try Tensor(Q).init(a, w.dims);
+        errdefer z.deinit();
+        for (self.weights, self.points) |weight, x| {
+            for (w.terms.items) |t| {
+                const scalar = try weight.mul(try F.monomial(t.exp, .{x}));
+                for (t.value.data, z.data) |v, *dst| dst.* = try dst.add(try Q.int(v).mul(scalar));
+            }
+        }
+        return z;
+    }
+};
+
+/// Recover Z₀ as a combination of Laurent evaluations at caller-supplied
+/// nonzero rational points. To choose nodes automatically, use Recovery.init.
+pub fn recover(a: Allocator, w: Laurent, b: u31, points: []const Q) !Tensor(Q) {
+    var plan = try Recovery.at(a, w, b, points);
+    defer plan.deinit();
+    return plan.apply(a, w, b);
 }
 
 test "complex conjugate pair, small tail and recovery by nonzero rational evaluations" {
@@ -152,4 +215,32 @@ test "ties to even are retained after digit substitution" {
     var result = try truncate(a, w, 4);
     defer result.deinit();
     try std.testing.expectEqual(D.pow2(-1), result.value.data[0]);
+}
+
+test "support-sensitive Laurent recovery, tampered weights and tiny nonzero tails" {
+    const a = std.testing.allocator;
+    var p = try Laurent.init(a, &.{1});
+    defer p.deinit();
+    var empty = try Recovery.init(a, p, 5);
+    defer empty.deinit();
+    try empty.verify(p, 5);
+    try p.addValues(.{-7}, &.{-3});
+    try p.addValues(.{-2}, &.{5});
+    try p.addValues(.{1}, &.{3});
+    var rec = try Recovery.init(a, p, 5);
+    defer rec.deinit();
+    var z = try rec.apply(a, p, 5);
+    defer z.deinit();
+    try std.testing.expectEqual(try Q.init(29, 4), z.data[0]);
+    try std.testing.expectError(error.InvalidRecovery, rec.verify(p, 8));
+    rec.weights[0] = try rec.weights[0].add(Q.one);
+    try std.testing.expectError(error.InvalidRecovery, rec.verify(p, 5));
+    var tiny = try Laurent.init(a, &.{1});
+    defer tiny.deinit();
+    try tiny.addValues(.{-1000001}, &.{-7});
+    var result = try truncate(a, tiny, 1000000);
+    defer result.deinit();
+    try std.testing.expect(result.tail_upper > 0);
+    try std.testing.expectEqual(7, result.tail_l1_max);
+    try std.testing.expectEqual(try D.init(-7, -1000001), result.tail.data[0]);
 }
