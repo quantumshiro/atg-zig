@@ -165,6 +165,12 @@ for case in cases:
                 sys.exit("Missing spare edges in the path example.")
             mutant = mutant.replace(spare, spare.replace("(1,2)", "(0,1)"))
             routing_line = body[:body.index("  decide +kernel", body.index(spare))].count("\n") + 1
+            lift = "def rows : Matrix (Fin 17) (Fin 8) ℚ := !![1,1,1,1"
+            annihilates = "theorem annihilates (i : Fin 17)"
+            if body.count(lift) != 1 or body.count(annihilates) != 1:
+                sys.exit("Missing repeated integral dictionary.")
+            mutant = mutant.replace(lift, lift.replace("[1,1", "[0,1"))
+            lines.append(body[:body.index(annihilates)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -180,4 +186,4 @@ for case in cases:
             if not re.search(rf"Mutant\.lean:{routing_line}:\d+: error: .*decide", rejection.stdout):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the reused wire in the path certificate")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction and wire multiplicity.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity and integral dictionary.")

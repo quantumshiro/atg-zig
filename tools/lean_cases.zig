@@ -25,6 +25,7 @@ pub fn main(init: std.process.Init) !void {
     try routeCertificate(a, w);
     try comparison(a, w);
     try repetition(a, w);
+    try liftCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -774,4 +775,47 @@ fn routeCertificate(a: Allocator, w: *Writer) !void {
     var p = try r.find(a, pair, 2, .{});
     defer p.deinit();
     try r.emitLean(a, w, pair, p, 2);
+}
+
+fn liftCertificate(a: Allocator, w: *Writer) !void {
+    const req = atg.lift.Request{ .copies = 3, .format_bits = 1, .entry_bits = 0, .test_bits = 1, .exceptions = 1, .errors = .{ .divisible = .{ .denominator = 8 } } };
+    const plan = try req.plan(8);
+    const u = try Q.init(1 - 255 * 256, 256);
+    const z = try plan.split(1, u);
+    const values = [_]Q{ u, u };
+    var v = try atg.Tensor(i64).fromSlice(a, &.{ 1, 1 }, &.{1});
+    defer v.deinit();
+    var f = try atg.Matrix(Q).fromSlice(a, 2, 1, &values);
+    defer f.deinit();
+    var g = try atg.Matrix(Q).identity(a, 1);
+    defer g.deinit();
+    var maps = try atg.Maps(Q).init(a, &.{&.{ f, g }});
+    defer maps.deinit();
+    var powers0 = try atg.lift.colors.Powers.init(a, v, maps, 3, .{});
+    defer powers0.deinit();
+    var rows = try atg.lift.bank.build(a, plan, powers0, &.{ 1, 1 }, &values, .{});
+    defer rows.deinit();
+    try w.writeAll("\nnamespace LiftCheck\nopen AtgCheck.Lift\n");
+    try w.writeAll("def approx : ℚ := ");
+    try rat(w, u);
+    try w.writeAll("\ndef low : ℚ := ");
+    try rat(w, z.low);
+    try w.print("\ndef high : ℚ := {d}\n", .{z.high});
+    try w.writeAll("theorem decomposition : (1:ℚ) = high + (approx + low) := by norm_num [high,approx,low]\n");
+    try w.print("theorem lattice : Divides 2 {d} high ∧ Clears 2 {d} low ∧ |2^{d}*low| ≤ 1 := by\n", .{ plan.precision, req.errors.divisible.denominator, plan.precision });
+    try w.writeAll("  exact ⟨⟨1,by norm_num [high]⟩,⟨-1,by norm_num [low]⟩,by norm_num [low]⟩\n");
+    try w.print("theorem precision (m : ℕ) (h : {d} < 2*m) : {d} + ({d}*{d}+({d}+{d}*{d})) < {d}*m := by omega\n", .{ req.exceptions, req.copies, req.format_bits, req.copies, req.test_bits, req.entry_bits, req.copies, plan.minimum });
+    try matrix(w, "rows", rows);
+    try w.writeAll("def witness : Fin 8 → ℚ := ![1,-1,-1,1,-1,1,1,-1]\n");
+    try w.print("theorem annihilates (i : Fin {d}) : ∑ j, rows i j * witness j = 0 := by\n", .{rows.rows});
+    try w.writeAll(
+        \\  fin_cases i <;> norm_num [rows,witness,Fin.sum_univ_succ]
+        \\example : ∑ j, witness j * 1 = 0 := by norm_num [witness,Fin.sum_univ_succ]
+        \\#print axioms annihilates
+        \\#print axioms AtgCheck.Lift.absolute_limit
+        \\#print axioms AtgCheck.Lift.lifting
+        \\#print axioms AtgCheck.Lift.divisible_limit
+        \\end LiftCheck
+        \\
+    );
 }

@@ -1,3 +1,4 @@
+import AtgCheck.Lifting
 import AtgCheck.WirePlan
 import AtgCheck.TemplateProduct
 import AtgCheck.Solid

@@ -11,7 +11,7 @@ open Filter Topology
 open scoped Classical Pointwise
 variable {K S : Type} [Field K]
 
-private lemma menu_card {M : Type*} [CommMonoid M] (V : Set M) (hv : V.Finite) (n : ℕ) :
+lemma menu_card {M : Type*} [CommMonoid M] (V : Set M) (hv : V.Finite) (n : ℕ) :
     Nat.card ↥(V^n) ≤ (n+1)^Nat.card V := by
   let := hv.fintype
   have encode (m : ℕ) (w : M) (h : w ∈ V^m) :
