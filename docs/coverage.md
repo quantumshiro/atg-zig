@@ -46,7 +46,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (10.4) p.43 | [Load tracing](dose.md) `dose.inspect` | Tracks actual contributors. Lean bounds the peak, mean, root mean square and excess loads using the arity and reuse count. |
 | (10.5) p.44 | [Coordinate choice](lanes.md) `lanes.choose`, `lanes.audit` | Checks total, mean and mean-square bounds. Lean proves existence of a common choice controlling both exceptions and deviations. |
 | (10.6) p.44 | [Small-bias lists](lanes.md) `lanes.bias.Advice.init` | Constructs a shared list. Lean proves the length, integer bias test, field projection and two-row correlation bound. |
-| (10.7) p.46 | `lanes.Plan.fields`, `pipeline.Advice.order` | Computes groups, exceptions, cuts and block order. Global asymptotic bounds remain unproved. |
+| (10.7) p.46 | [Repacking](repack.md) `repack.compile`, `repack.verify` | Builds trees and shared cut arguments, checks each path and replays load estimates. Lean proves the common constant under the incidence bounds. |
 | (10.8) p.47 | `energy.Loads.tail`, `lanes.Plan.fields` | Aggregates heavy loads. No asymptotic length estimate across all rounds. |
 | (11.1) p.51 | [ram](../src/ram.zig) `Machine.execute`, `verify`, [routing](../src/routing.zig) `memoryTrace` | Checks bounded instructions and memory traces. No general RAM compiler at the paper’s size bound. |
 | (11.2) p.51 | [compaction and sorting](sorting.md), [stage](../src/stage.zig) `Block.compile` | Uniform compaction and sorting bounds. The circuit for the tag checks has separate accounting. |

@@ -82,12 +82,12 @@ pub const results = [_]Result{
     statement("A.3", "Corollary", 94, "Zonotope extrusion", "code.Code.extrudedBounds", "AppAbelian.zonotope_extrusion", "Computes a sum of segment widths. Lean proves the price formula for arbitrary repeated placements with the stated support function."),
     statement("A.4", "Lemma", 94, "Successive digits", "code.Digits.verify", "AppOrdinal.index_digits", "Verifies an entire radix table. Lean proves the packed coset indexing, exact radix ratios, independence and prefix decoding in every reading order."),
     statement("A.5", "Proposition", 94, "Projection order", "gaussian.codeBounds", "AppAbelian.projection_order_formula", "Computes deterministic enclosures for the greedy integral. Lean proves equality with the spectral price, including projection ties."),
-    statement("B.1", "Theorem", 97, "Scored exterior powers", "exterior.finiteMaximum", null, "Enumerates finite maxima and estimates the integral for supplied scores."),
+    statement("B.1", "Theorem", 97, "Scored exterior powers", "exterior.finiteMaximum", "AppScoredRates.scored_exterior", "Computes finite maxima and estimates the integral. Lean proves the expectation formula and the finite logarithmic error for spanning arrangements over any field."),
     statement("B.2", "Lemma", 98, "Finite-length error", "exterior.finiteGap", "AppBlockLimit.finite_length", "Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors."),
     statement("B.3", "Lemma", 99, "Spans and common inputs", "exterior.substitute", "AppSubmodular.submodular", "Computes signed minors and spanning substitutions. Lean proves invariance, the grouped coefficient, the direct sum and triangular formulas and submodularity under the spanning hypothesis."),
     statement("B.4", "Lemma", 100, "Common segments", "exterior.Bases.scoredLine", "AppScoredSegment.common_segment", "Computes the scored line integral. Lean proves the common-segment and common-zonotope formulas for conic prices on spanning families."),
     statement("B.5", "Lemma", 100, "Scalar formula", "exterior.rankOnePair", "AppLogistic.scalar_formula", "Computes the rank-one formula in natural logarithms. Lean proves the two-column and finite convex hull formulas with existence, uniqueness and invariance of the logistic law."),
-    statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", null, "Estimates higher-dimensional integrals. General lifting remains open."),
+    statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", "AppScoredPrice.lift_basis", "Estimates higher-dimensional integrals. Lean lifts the scalar formula to the maximizing bases of a spanning column family under a conic price."),
 };
 
 pub const equations = [_]Display{
@@ -106,7 +106,7 @@ pub const equations = [_]Display{
     display("10.4", 43, "dose.inspect"),
     display("10.5", 44, "lanes.choose"),
     display("10.6", 44, "lanes.bias.Advice.init"),
-    display("10.7", 46, "lanes.Plan.fields"),
+    display("10.7", 46, "repack.compile"),
     display("10.8", 47, "energy.Loads.tail"),
     display("11.1", 51, "ram.Machine.execute"),
     display("11.2", 51, "compaction.Graph.solve"),

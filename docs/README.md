@@ -22,6 +22,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Derive a fixed-degree family from cube exclusion | [Poincaré graphs](poincare.md) |
 | Track the load of repeated wire substitutions | [Contributor lists and excess loads](dose.md) |
 | Mix lanes without enumerating every shear | [Short lists and Walsh bias](lanes.md) |
+| Regroup a layout and check shared cuts | [Binary trees and bit recovery](repack.md) |
 | Route fields through a port graph | [Port routing and symbolic sizes](ports.md) |
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |
 | Replay multiprecision stages and check the final identity | [Rail recovery](rail-replay.md) |
