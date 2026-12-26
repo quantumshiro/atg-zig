@@ -1,4 +1,5 @@
 import AtgCheck.S16PlaneLaw
+import AtgCheck.S16Line
 
 /-! A constant-loss form of the geometric two-error lower bound.
 The estimates on the small error and denominator make the loss
@@ -19,7 +20,21 @@ open Target
 variable {F : Type} [NormedAddCommGroup F] [InnerProductSpace ℝ F]
   [FiniteDimensional ℝ F] [MeasurableSpace F] [BorelSpace F] [Nontrivial F]
 
-theorem lower (B : Bundle F) {s : Finset F} (on : B.On s)
+lemma stability (flat : AdmitsRationalPrice F) (s : Finset F) (B : Bundle F)
+    (on : B.On s) (Z L G : B.Index → ℂ) (b q : ℕ) (hq : 0 < q)
+    (eq : B.Y ℂ = Z + L + G) (hz : ∀ i, Grid 2 (-(b:ℤ)) (Z i))
+    (hg : ∀ i, Grid 2 q (G i)) :
+    let α := Real.logb 2 (1+3*(fro L/fro (B.Y ℂ)))
+    let β := (b:ℝ)/(b+q:ℝ)
+    α+β < 1 → Z ≠ 0 ∧ (1-α-β)*(B.charge W - P (tensorObj B.layout Z)) ≤
+      (α+β) * Metric.diam (s : Set F) * bits B.Index + W s * Real.logb 2 3 := by
+  intro a c lt
+  have split : Split (B.Y ℂ) Z L G a c :=
+    ⟨eq,le_rfl,.inr ⟨2,b,q,by norm_num [Valid],hq.ne',hz,hg,rfl⟩,by linarith⟩
+  exact ⟨((Barrier.sharp flat).bound s B on Z L G a c split).1,
+    (Barrier.sharp flat).trace_bound s B on Z L G a c split⟩
+
+theorem lower_with (flat : AdmitsRationalPrice F) (B : Bundle F) {s : Finset F} (on : B.On s)
     (hw : W s ≤ 3) (hq : 0 < q)
     (hs : fraction E b q ≤ 1/2) (hsmall : 3*fraction E b q*(t*bits B.Index) ≤ 1) :
     Lower (bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) := by
@@ -40,7 +55,7 @@ theorem lower (B : Bundle F) {s : Finset F} (on : B.On s)
       (Nat.cast_nonneg b) (by exact_mod_cast hq : 0 < (q:ℝ))).trans
     unfold fraction
     gcongr
-  obtain ⟨nz,bill⟩ := Barrier.stability s (copies B t) (PerCopy.on B on t)
+  obtain ⟨nz,bill⟩ := stability flat s (copies B t) (PerCopy.on B on t)
     Z L G b q hq (Target.add B eq) (fun i => by simpa [Grid,Robust.DivBy,Z,reindex] using hz (index B t i))
     (fun i => by simpa [Grid,Robust.DivBy,G,reindex] using hg (index B t i)) (le.trans_lt (by linarith))
   have hn : z ≠ 0 := by
@@ -48,7 +63,10 @@ theorem lower (B : Bundle F) {s : Finset F} (on : B.On s)
     exact nz (funext fun i => congrFun h _)
   have pu : P (tensorObj (copies B t).layout Z) ≤ u := by
     rw [format B z]
-    exact upper cost hn
+    have c := High.basics.all ℂ F
+    obtain ⟨p,ep⟩ := c.attains (c.exists_spatial flat) (tensorObj (B.layout.pow t) z)
+    rw [← ep]
+    exact all.mp cost p (tensorObj_ne.mpr hn)
   have nn := bits_nonneg B.Index
   have p := fraction_pos E b q
   have pay : r*Metric.diam (s:Set F)*bits (copies B t).Index ≤ 1 := by
@@ -70,6 +88,12 @@ theorem lower (B : Bundle F) {s : Finset F} (on : B.On s)
   have high := mul_lt_mul_of_pos_left lt (by linarith : 0 < 1-r)
   linarith
 
+theorem lower (B : Bundle F) {s : Finset F} (on : B.On s)
+    (hw : W s ≤ 3) (hq : 0 < q)
+    (hs : fraction E b q ≤ 1/2) (hsmall : 3*fraction E b q*(t*bits B.Index) ≤ 1) :
+    Lower (bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) :=
+  lower_with ⟨selectPrice F,selected_distance F⟩ B on hw hq hs hsmall
+
 end Euclidean
 
 namespace PlaneLaw
@@ -90,7 +114,9 @@ theorem lower (B : Bundle ℝ) {s : Finset ℝ} (on : B.On s)
     (hw : W s ≤ 3) (hq : 0 < q)
     (hs : fraction E b q ≤ 1/2) (hsmall : 3*fraction E b q*(t*bits B.Index) ≤ 1) :
     Lower (Euclidean.bound (B.layout.pow t)) (power B t) q b E (t*B.charge W - 14) :=
-  Euclidean.lower B on hw hq hs hsmall
+  by
+    obtain ⟨p,d,_⟩ := exists_line ℚ
+    exact Euclidean.lower_with ⟨p,d⟩ B on hw hq hs hsmall
 
 end LineLaw
 

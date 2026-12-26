@@ -42,7 +42,13 @@ theorem plane (B : Bundle Plane) {R : Finset Plane} (on : B.On R) (hw : W R ≤ 
     Framework (Laurent.Bound B.layout) (B.Y ℂ) (B.charge W) := euclidean B on hw
 
 theorem line (B : Bundle ℝ) {R : Finset ℝ} (on : B.On R) (hw : W R ≤ 3) :
-    Framework (Euclidean.bound B.layout) (B.Y ℂ) (B.charge W) := euclidean B on hw
+    Framework (Euclidean.bound B.layout) (B.Y ℂ) (B.charge W) where
+  grid := Target.real B
+  result t := by
+    refine ⟨Euclidean.bound (B.layout.pow t), Euclidean.laws
+      ((B.layout.supp_pow t).trans (Bundle.On.supp on)) hw, Euclidean.powers t,?_⟩
+    intro q b E budget
+    exact LineLaw.lower B on hw (by have := budget.precision;omega) budget.relative budget.format
 
 theorem cut (B : Bundle S) (f : S → Bool) :
     Framework (CutLaw.bound B.layout f) (B.Y ℂ) (CutLaw.charge B f) where

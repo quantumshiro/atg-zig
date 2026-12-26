@@ -137,18 +137,18 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Definition 16.1 p.76 | Polynomial certificate | [`polynomial.CutCertificate`](../src/polynomial.zig) | [`Certificate`](../verify/AtgCheck/S16Certificate.lean) | Lean specifies the general polynomial certificate. Zig verifies polynomial cut rank on a finite grid. S16Minors.universal proves that this suffices for all complex assignments. |
 | Lemma 16.2 p.77 | Modular obstruction | [`radix.Recovery.init`](../src/radix.zig) | [`obstruction`](../verify/AtgCheck/S16Modular.lean) | Reconstructs Gaussian Laurent coefficients with tail bounds. Lean proves the modular obstruction along unbounded parameter sequences, with one threshold for all sufficiently large powers. |
 | Lemma 16.3 p.78 | Covering | [`transfer.local.Problem`](../src/transfer.zig) | [`covering`](../verify/AtgCheck/S16Covering.lean) | Lean proves the exact weighted covering threshold at all places of any number field. Zig searches the trace-dual coefficient box with rational root enclosures and explicit resource limits. |
-| Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Computes finite transfer thresholds and verifies a corrected trace. |
-| Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Computes the finite rank estimate. Additional arithmetic hypotheses are supplied. |
+| Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`plane`](../verify/AtgCheck/S16ArchSpecialize.lean) | Computes finite thresholds. Lean proves the archimedean obstruction for varying bundles, fields and selected places under the growth and certificate hypotheses. |
+| Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`cut`](../verify/AtgCheck/S16ArchSpecialize.lean) | Computes finite rank estimates. Lean proves the archimedean transfer theorem for cuts using the flattening bound. |
 | Lemma 16.6 p.82 | Positive-measure interpolation | [`transfer.samples.Grid`](../src/transfer.zig) | [`interpolation`](../verify/AtgCheck/S16Interpolation.lean) | Selects hierarchical samples from finite candidates and verifies all coefficient rows. Lean proves existence with a uniform bound on any positive-measure subset of the polydisc. |
 | Theorem 16.7 p.82 | Transfer at a finite prime | [`transfer.localFieldCorrection`](../src/transfer.zig) | [`trace_multiple`](../verify/AtgCheck/Transfer.lean) | Computes corrections in a specified field and checks the integral trace condition. |
 | Corollary 16.8 p.85 | Finite-place flattening | [`rank_proof.inspect`](../src/rank_proof.zig) | [`trace_multiple`](../verify/AtgCheck/Transfer.lean) | Combines finite-place and rank checks on supplied data. |
-| Corollary 16.9 p.85 | Transfer on a line | [`transfer.selectedPower`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Evaluates the selected embedding at finite powers. |
+| Corollary 16.9 p.85 | Transfer on a line | [`transfer.selectedPower`](../src/transfer.zig) | [`line`](../verify/AtgCheck/S16ArchSpecialize.lean) | Evaluates selected embeddings. Lean derives the line from two sites and proves the archimedean case for varying bundles. |
 
 ## Section 17
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`two_phase`](../verify/AtgCheck/RouteCertificate.lean) | Evaluates all entries four ways and checks costs and ranks. Lean constructs a polynomial certificate for a routed family satisfying the specified geometry, rank and discrepancy bounds. |
+| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`smooth`](../verify/AtgCheck/RouteExecution.lean) | Checks entries, costs and ranks. Lean derives both Laurent families for valid controller and follower programs. The certificate uses the geometry and size bounds of the routed family. |
 
 ## Appendix A
 
@@ -166,7 +166,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 |---|---|---|---|---|
 | Theorem B.1 p.97 | Scored exterior powers | [`exterior.finiteMaximum`](../src/exterior.zig) | — | Enumerates finite maxima and estimates the integral for supplied scores. |
 | Lemma B.2 p.98 | Finite-length error | [`exterior.finiteGap`](../src/exterior.zig) | [`finite_length`](../verify/AtgCheck/AppBlockLimit.lean) | Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors. |
-| Lemma B.3 p.99 | Spans and common inputs | [`exterior.substitute`](../src/exterior.zig) | [`add_spanned`](../verify/AtgCheck/AppSpan.lean) | Computes signed minors and spanning substitutions. Lean proves the span rule, invariance under fiber-preserving changes and the grouped determinant coefficient. |
+| Lemma B.3 p.99 | Spans and common inputs | [`exterior.substitute`](../src/exterior.zig) | [`submodular`](../verify/AtgCheck/AppSubmodular.lean) | Computes signed minors and spanning substitutions. Lean proves invariance, the grouped coefficient, the direct sum and triangular formulas and submodularity under the spanning hypothesis. |
 | Lemma B.4 p.100 | Common segments | [`exterior.Bases.scoredLine`](../src/exterior.zig) | — | Computes the one-dimensional integral with scores. |
 | Lemma B.5 p.100 | Scalar formula | [`exterior.rankOnePair`](../src/exterior.zig) | — | Computes the rank-one pair specialization in natural logarithms. |
 | Proposition B.6 p.102 | Lifting the scalar formula | [`exterior.Bases.scored`](../src/exterior.zig) | — | Estimates higher-dimensional integrals. General lifting remains open. |
