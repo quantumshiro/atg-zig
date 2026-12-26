@@ -20,6 +20,7 @@ pub fn main(init: std.process.Init) !void {
     try shared(a, w);
     try widths(a, w);
     try congruence(a, w);
+    try solid(w);
     try comparison(a, w);
     try repetition(a, w);
     try divisibility(w);
@@ -681,4 +682,29 @@ fn repetition(a: Allocator, w: *Writer) !void {
     try w.print("theorem selector : Fintype.card (Sparse.Word {d} (Fin {d}) (Fin {d}) (Fin {d})) ≤ 2^{d} := by\n", .{ p.t, p.copies, rows.rows, rows.cols, p.selector_bits });
     try w.print("  convert! Sparse.count (I := Fin {d}) (X := Fin {d}) (t := {d}) (a := {d}) (by decide) (by decide) (Fin {d}) using 2\n", .{ rows.rows, rows.cols, p.t, p.a, p.copies });
     try w.writeAll("#print axioms repeated\nend Repetition\n");
+}
+
+fn solid(w: *Writer) !void {
+    const t = try Q.init(1, 3);
+    const u = try Q.init(1, 2);
+    const b = atg.cube.Box{ .weights = &.{ Q.int(2), Q.int(8) } };
+    const square = try b.distanceSquared(&.{ t, Q.zero }, &.{ u, Q.one });
+    try w.writeAll("\nnamespace FilledBox\nopen Schanuel.CAT\nopen scoped unitInterval\ndef insideSquared : ℚ := ");
+    try rat(w, square);
+    try w.print("\nnoncomputable def lowerParam : I := ⟨{d}/{d}, by constructor <;> norm_num⟩\n", .{ t.num, t.den });
+    try w.print("noncomputable def upperParam : I := ⟨{d}/{d}, by constructor <;> norm_num⟩\n", .{ u.num, u.den });
+    try w.writeAll(
+        \\theorem interpolated {X : Type} [MetricSpace X] [Space X] (a b c d : X)
+        \\    (ab : dist a b^2 = 2) (ac : dist a c^2 = 8)
+        \\    (ad : dist a d^2 = 10) (bc : dist b c^2 = 10)
+        \\    (bd : dist b d^2 = 8) (cd : dist c d^2 = 2) :
+        \\    dist (chord a b lowerParam) (chord c d upperParam)^2 = insideSquared := by
+        \\  rw [Box.rectangle a b c d 2 8 ab ac (by norm_num; exact ad) (by norm_num; exact bc) bd cd]
+        \\  norm_num [insideSquared,lowerParam,upperParam]
+        \\#print axioms AtgCheck.Box.exclusion
+        \\#print axioms AtgCheck.Box.gap_iff
+        \\#print axioms AtgCheck.Box.cube
+        \\end FilledBox
+        \\
+    );
 }

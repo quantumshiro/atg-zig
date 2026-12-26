@@ -148,6 +148,12 @@ for case in cases:
                 sys.exit("Missing repetition test.")
             mutant = mutant.replace(powers, powers.replace("-240", "-239"))
             lines.append(body[:body.index(repeated)].count("\n") + 1)
+            box = "def insideSquared : ℚ := ((145:ℚ)/18)"
+            final = "    dist (chord a b lowerParam) (chord c d upperParam)^2 = insideSquared := by"
+            if body.count(box) != 1 or body.count(final) != 1:
+                sys.exit("Missing rectangle certificate.")
+            mutant = mutant.replace(box, box.replace("145:", "144:"))
+            lines.append(body[:body.index(final)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -160,4 +166,4 @@ for case in cases:
                 if not re.search(match, rejection.stdout):
                     print(rejection.stdout, end="")
                     sys.exit(f"Lean did not reject the false equation on line {line}")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent and repetition precision.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision and interpolated distance.")

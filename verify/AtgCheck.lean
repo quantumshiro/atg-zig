@@ -1,3 +1,5 @@
+import AtgCheck.Solid
+import AtgCheck.CubeGap
 import AtgCheck.Spectral
 import AtgCheck.EvenRadix
 import AtgCheck.Flatten
