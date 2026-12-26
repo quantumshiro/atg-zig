@@ -115,7 +115,7 @@ The [finite compression](finite-acceleration.md) path uses [certified](../src/ce
 |---|---|---|
 | (16.1) p.75 | `shared.Target.prices` | Weights of shared-index products. |
 | (16.2) p.76 | `bounds.directSum`, `sumUpper` | Upper bound on a sum given the term prices. |
-| (16.3) p.77 | [transfer](../src/transfer.zig) `Decomposition`, [radix](../src/radix.zig) `truncate` | Decomposition and residual at a specified power and precision. |
+| (16.3) p.77 | [radix](../src/radix.zig) `Products(n).shorten`, `Recovery` | Rounds products before taking the real part. Recovers Gaussian Laurent coefficients with explicit tail bounds. |
 | (16.4) p.78 | [number_field](../src/number_field.zig) `Order.size`, [ideal](../src/ideal.zig) `Place` | Computes common denominator ideals, valuations and embeddings. Assumes irreducibility and a supplied integral basis. |
 | (16.5) p.79 | `transfer.Limits.init` | Computes finite error budgets under an external polynomial growth assumption. |
 | (16.6) p.80 | `transfer.correctedPower` | Sums coefficients through a given degree. |

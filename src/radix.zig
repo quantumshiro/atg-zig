@@ -17,6 +17,10 @@ pub const Laurent = Family(i128, 1);
 /// Return the common-radix Laurent tensor for Re Φ. A coefficient
 /// c * Φ may be supplied by using c as a further variable of Φ.
 pub fn substitute(comptime n: usize, a: Allocator, phi: Family(i128, n), params: [n]G, bits: u7) !Laurent {
+    return digitSubstitution(i128, n, a, phi, params, bits);
+}
+
+fn digitSubstitution(comptime K: type, comptime n: usize, a: Allocator, phi: Family(i128, n), params: [n]G, bits: u7) !Family(K, 1) {
     var digits: [n]Digits = undefined;
     var used: usize = 0;
     defer for (digits[0..used]) |*f| f.deinit();
@@ -30,7 +34,7 @@ pub fn substitute(comptime n: usize, a: Allocator, phi: Family(i128, n), params:
             try f.addValues(.{e}, &.{.{ .coeff = .{ Q.int(v[0]), Q.int(v[1]) } }});
         }
     }
-    var out = try Laurent.init(a, phi.dims);
+    var out = try Family(K, 1).init(a, phi.dims);
     errdefer out.deinit();
     for (phi.terms.items) |term| {
         var p = try Digits.init(a, &.{});
@@ -46,12 +50,19 @@ pub fn substitute(comptime n: usize, a: Allocator, phi: Family(i128, n), params:
             p = next;
         }
         for (p.terms.items) |t| {
-            const real = t.value.data[0].coeff[0];
-            if (real.den != 1) return error.NonIntegral;
-            if (real.num == 0) continue;
-            var c = try term.value.scale(a, real.num);
-            defer c.deinit();
-            try out.addTerm(t.exp, c);
+            const v = t.value.data[0];
+            if (v.coeff[0].den != 1 or v.coeff[1].den != 1) return error.NonIntegral;
+            if (K == i128) {
+                if (v.coeff[0].num == 0) continue;
+                var c = try term.value.scale(a, v.coeff[0].num);
+                defer c.deinit();
+                try out.addTerm(t.exp, c);
+            } else {
+                var c = try Tensor(G).init(a, phi.dims);
+                defer c.deinit();
+                for (c.data, term.value.data) |*z, scalar| z.* = try v.scale(Q.int(scalar));
+                try out.addTerm(t.exp, c);
+            }
         }
     }
     return out;
@@ -89,10 +100,12 @@ pub fn truncate(a: Allocator, w: Laurent, b: u31) !Truncation {
         for (t.value.data, out.data) |v, *dst| dst.* = try dst.add(try D.init(v, e));
     }
     // One integer coefficient tensor per exponent. Sum the geometric series.
-    const upper: f64 = @floatFromInt(@as(u128, @truncate(max >> 128)));
-    const lower: f64 = @floatFromInt(@as(u128, @truncate(max)));
-    const coefficient = math.nextAfter(f64, upper * 0x1p128 + lower, math.inf(f64));
-    const bound = if (max == 0) 0 else math.nextAfter(f64, math.ldexp(coefficient, @max(cutoff, -2048)), math.inf(f64));
+    // Round the coefficient upwards before converting it to binary64.
+    // A 53-bit integer, or the carry 2^53, converts exactly.
+    const shift = if (max == 0) 0 else math.log2_int(u256, max) -| 52;
+    const up: u64 = @intCast((max >> shift) + @intFromBool((max >> shift) << shift != max));
+    const coefficient: f64 = @floatFromInt(up);
+    const bound = if (max == 0) 0 else math.nextAfter(f64, math.ldexp(coefficient, @max(cutoff + shift, -2048)), math.inf(f64));
     return .{ .value = z, .tail = tail, .tail_l1_max = max, .bits = b, .tail_upper = bound };
 }
 
@@ -243,4 +256,172 @@ test "support-sensitive Laurent recovery, tampered weights and tiny nonzero tail
     try std.testing.expect(result.tail_upper > 0);
     try std.testing.expectEqual(7, result.tail_l1_max);
     try std.testing.expectEqual(try D.init(-7, -1000001), result.tail.data[0]);
+}
+
+/// A finite instance of the product sum in Lemma 16.2. Use unused
+/// parameters to pad factors with fewer variables. All inputs are borrowed.
+pub fn Products(comptime n: usize) type {
+    const Poly = Family(i128, n);
+    const TG = Tensor(G);
+    return struct {
+        const Self = @This();
+        pub const Factor = struct { phi: Poly, assignment: [n]G };
+        pub const Term = struct { scalar: G, factors: []const Factor };
+        terms: []const Term,
+
+        pub const Shortened = struct {
+            /// Original sum before any rounding, including its imaginary part.
+            original: TG,
+            /// The common-radix polynomial for the real part of the sum.
+            laurent: Laurent,
+            truncation: Truncation,
+
+            pub fn deinit(s: *Shortened) void {
+                s.original.deinit();
+                s.laurent.deinit();
+                s.truncation.deinit();
+                s.* = undefined;
+            }
+
+            /// The exact real error from rounding and discarding small digits.
+            pub fn errorTensor(s: Shortened, a: Allocator) !Tensor(Q) {
+                var out = try Tensor(Q).init(a, s.original.dims);
+                errdefer out.deinit();
+                for (out.data, s.original.data, s.truncation.value.data) |*e, v, z| e.* = try v.coeff[0].sub(try z.toRational());
+                return out;
+            }
+
+            /// Check X and G entrywise, then return L in X=G+Z₀+L.
+            /// Z₀ is the dyadic tensor in truncation.value.
+            pub fn residual(s: Shortened, a: Allocator, x: Tensor(Q), g: Tensor(Q), q: u32) !Tensor(Q) {
+                const trunc = s.truncation;
+                if (!x.sameShape(g) or !std.mem.eql(usize, x.dims, trunc.value.dims)) return error.InvalidShape;
+                var out = try Tensor(Q).init(a, x.dims);
+                errdefer out.deinit();
+                for (out.data, x.data, g.data, trunc.value.data) |*l, v, h, z| {
+                    if (v.den != 1) return error.NonIntegral;
+                    if (!h.multiple(2, q) or !z.multiple(-@as(i64, trunc.bits))) return error.NotDivisible;
+                    l.* = try (try v.sub(h)).sub(try z.toRational());
+                }
+                return out;
+            }
+        };
+
+        const Pair = struct {
+            original: TG,
+            digits: Digits,
+
+            fn deinit(pair: *Pair) void {
+                pair.original.deinit();
+                pair.digits.deinit();
+            }
+        };
+
+        fn product(a: Allocator, term: Term, dims: []const usize, bits: u7) !Pair {
+            const units = try a.alloc(usize, dims.len);
+            defer a.free(units);
+            @memset(units, 1);
+            var atom = try Family(i128, 1).init(a, units);
+            defer atom.deinit();
+            try atom.addValues(.{1}, &.{1});
+            var digits = try digitSubstitution(G, 1, a, atom, .{term.scalar}, bits);
+            errdefer digits.deinit();
+            var value = try TG.fromSlice(a, units, &.{term.scalar});
+            errdefer value.deinit();
+            for (term.factors) |factor| {
+                if (!std.mem.eql(usize, factor.phi.dims, dims)) return error.InvalidShape;
+                var converted = try @import("polynomial.zig").fromIntegers(G, n, a, factor.phi);
+                defer converted.deinit();
+                var exact = try converted.evaluate(a, factor.assignment);
+                defer exact.deinit();
+                const next = try value.product(a, exact);
+                value.deinit();
+                value = next;
+                var f = try digitSubstitution(G, n, a, factor.phi, factor.assignment, bits);
+                defer f.deinit();
+                const combined = try digits.product(a, f);
+                digits.deinit();
+                digits = combined;
+            }
+            return .{ .original = value, .digits = digits };
+        }
+
+        /// Round every parameter and multiplier. Take the real part after
+        /// the products, so imaginary factors can contribute to it.
+        pub fn shorten(s: Self, a: Allocator, bits: u7, b: u31) !Shortened {
+            if (s.terms.len == 0) return error.EmptySum;
+            const t = s.terms[0].factors.len;
+            const dims = if (t == 0) &.{} else s.terms[0].factors[0].phi.dims;
+            const shape = try a.alloc(usize, dims.len);
+            defer a.free(shape);
+            for (dims, shape) |d, *v| v.* = try math.powi(usize, d, t);
+            var value = try TG.init(a, shape);
+            errdefer value.deinit();
+            var poly = try Laurent.init(a, shape);
+            errdefer poly.deinit();
+            var real = try Tensor(i128).init(a, shape);
+            defer real.deinit();
+            for (s.terms) |term| {
+                if (term.factors.len != t) return error.InvalidPower;
+                var pair = try product(a, term, dims, bits);
+                defer pair.deinit();
+                for (value.data, pair.original.data) |*dst, x| dst.* = try dst.add(x);
+                for (pair.digits.terms.items) |u| {
+                    for (real.data, u.value.data) |*dst, x| {
+                        if (x.coeff[0].den != 1) return error.NonIntegral;
+                        dst.* = x.coeff[0].num;
+                    }
+                    try poly.addTerm(u.exp, real);
+                }
+            }
+            return .{ .original = value, .laurent = poly, .truncation = try truncate(a, poly, b) };
+        }
+    };
+}
+
+test "product sum uses all imaginary cross terms and one multiplier per product" {
+    const a = std.testing.allocator;
+    const S = Products(1);
+    var p = try Family(i128, 1).init(a, &.{2});
+    defer p.deinit();
+    try p.addValues(.{0}, &.{ 0, 1 });
+    try p.addValues(.{1}, &.{ 1, 0 });
+    const i = G.generator;
+    const u = G.rational(try Q.init(1, 3));
+    const fi = S.Factor{ .phi = p, .assignment = .{i} };
+    const fu = S.Factor{ .phi = p, .assignment = .{u} };
+    const data = S{ .terms = &.{ .{ .scalar = G.one, .factors = &.{ fi, fi } }, .{ .scalar = i, .factors = &.{ fi, fu } } } };
+    var h = try data.shorten(a, 2, 1);
+    defer h.deinit();
+    try std.testing.expectEqualSlices(G, &.{
+        try G.int(-1).sub(u), try i.sub(G.one), try i.add(try i.mul(u)), try G.one.add(i),
+    }, h.original.data);
+    var errors = try h.errorTensor(a);
+    defer errors.deinit();
+    try std.testing.expectEqualSlices(Q, &.{ try Q.init(-1, 3), Q.zero, Q.zero, Q.zero }, errors.data);
+    try std.testing.expectEqual(try D.init(-1, -2), h.truncation.tail.data[0]);
+    var plan = try Recovery.init(a, h.laurent, 1);
+    defer plan.deinit();
+    var z = try plan.apply(a, h.laurent, 1);
+    defer z.deinit();
+    try std.testing.expectEqualSlices(Q, &.{ Q.int(-1), Q.int(-1), Q.zero, Q.one }, z.data);
+    var g = try Tensor(Q).init(a, z.dims);
+    defer g.deinit();
+    var l = try h.residual(a, z, g, 2);
+    defer l.deinit();
+    try std.testing.expectEqual(0, l.supportSize());
+    g.data[0] = Q.int(2);
+    try std.testing.expectError(error.NotDivisible, h.residual(a, z, g, 2));
+    const mixed = S{ .terms = &.{ data.terms[0], .{ .scalar = G.one, .factors = &.{fi} } } };
+    try std.testing.expectError(error.InvalidPower, mixed.shorten(a, 2, 1));
+}
+
+test "empty tensor products still round the scalar" {
+    const a = std.testing.allocator;
+    const S = Products(0);
+    const data = S{ .terms = &.{.{ .scalar = G.rational(try Q.init(3, 8)), .factors = &.{} }} };
+    var h = try data.shorten(a, 2, 1);
+    defer h.deinit();
+    try std.testing.expectEqual(D.pow2(-1), h.truncation.value.data[0]);
+    try std.testing.expectError(error.EmptySum, (S{ .terms = &.{} }).shorten(a, 2, 1));
 }
