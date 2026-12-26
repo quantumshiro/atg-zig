@@ -34,6 +34,8 @@ import AtgCheck.AppScoredMixture
 import AtgCheck.HalfTrace
 import AtgCheck.AppScoredGreedy
 import AtgCheck.StageDescentSplice
+import AtgCheck.AppScoredBodyConfidence
+import AtgCheck.StageDescentBenes
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

@@ -128,7 +128,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`wired`](../verify/AtgCheck/StageDescentSplice.lean) | Schedules finite stages. Lean proves the one-layer precision and denominator bounds, prices the catalyst contacts and derives the layout price from the wired restriction. |
+| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`descent`](../verify/AtgCheck/StageDescentChain.lean) | Schedules finite stages. Lean derives the price and precision after successive wired replacements, bounds the common denominator and proves a fixed schedule for arbitrary binary permutations. |
 
 ## Section 16
 
