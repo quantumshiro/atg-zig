@@ -171,6 +171,12 @@ for case in cases:
                 sys.exit("Missing repeated integral dictionary.")
             mutant = mutant.replace(lift, lift.replace("[1,1", "[0,1"))
             lines.append(body[:body.index(annihilates)].count("\n") + 1)
+            digits = "def digits : ℕ := 3"
+            selected = "theorem selected : ⌈precisionCost (some 2) 255 / copies⌉₊ = digits"
+            if body.count(digits) != 1 or body.count(selected) != 1:
+                sys.exit("Missing denominator selector certificate.")
+            mutant = mutant.replace(digits, digits.replace(":= 3", ":= 2"))
+            lines.append(body[:body.index(selected)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -186,4 +192,4 @@ for case in cases:
             if not re.search(rf"Mutant\.lean:{routing_line}:\d+: error: .*decide", rejection.stdout):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the reused wire in the path certificate")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity and integral dictionary.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary and denominator selector.")

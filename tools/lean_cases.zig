@@ -26,6 +26,7 @@ pub fn main(init: std.process.Init) !void {
     try comparison(a, w);
     try repetition(a, w);
     try liftCertificate(a, w);
+    try highProfile(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -816,6 +817,46 @@ fn liftCertificate(a: Allocator, w: *Writer) !void {
         \\#print axioms AtgCheck.Lift.lifting
         \\#print axioms AtgCheck.Lift.divisible_limit
         \\end LiftCheck
+        \\
+    );
+}
+
+fn highProfile(a: Allocator, w: *Writer) !void {
+    const width = try atg.high.line(a, &.{ Q.zero, Q.int(2), Q.int(5) });
+    defer a.free(width);
+    const block = try atg.high.blockSize(width, try Q.init(1, 2));
+    const request = atg.high.Request{ .scale = 350, .block = block, .cost = try Q.init(81, 2), .denominator = 255 };
+    var profile = try atg.high.plan(a, width, &.{ 0, 0, 0, 160, 0, 2, 7, 56 }, request);
+    defer profile.deinit();
+    try w.writeAll("\nnamespace HighProfileCheck\nopen AtgCheck.High TensorRate.Copy\n");
+    try w.print("def copies : ℕ := {d}\ndef digits : ℕ := {d}\n", .{ profile.copies, profile.selector });
+    try w.print("theorem split : 350 / {d} = copies ∧ ((2+5+3+5)+5*(2+3):ℚ) ≤ {d}/2 := by norm_num [copies]\n", .{ block, block });
+    try w.print("theorem selected : ⌈precisionCost (some 2) {d} / copies⌉₊ = digits := by\n", .{request.denominator.?});
+    try w.writeAll("  apply selector_exact <;> norm_num [copies, digits]\n");
+    for (profile.arms, width, 0..) |arm, v, i| {
+        if (v.num == 0) continue;
+        try w.print("theorem slots{d} : ⌈(81:ℝ)/2/copies/{d}⌉₊ = {d} := by\n", .{ i, v.num, arm.supply });
+        try w.writeAll("  rw [Nat.ceil_eq_iff (by decide)]\n  norm_num [copies]\n");
+    }
+    try w.writeAll("theorem compares : (");
+    for (profile.arms, width) |arm, v| try w.print("{d}*{d} + ", .{ v.num, arm.demand });
+    try w.writeAll("0:ℚ) = ");
+    try rat(w, profile.target_price);
+    try w.writeAll(" ∧ (81:ℚ)/2/copies + 5*(1+3+digits) = ");
+    try rat(w, profile.price_bound);
+    try w.writeAll(" := by norm_num [digits,copies]\n");
+    const labels = [_]atg.Label{.{ .sites = &.{ 0, 1 }, .dim = 3 }} ** 300;
+    const payload = try atg.high.capacities(a, .{ .sites = 2, .labels = &labels });
+    defer a.free(payload);
+    try w.print("theorem grouped : ⌊Real.logb 2 ((3^300:ℕ) : ℝ) / copies⌋₊ = {d} := by\n", .{payload[3] / profile.copies});
+    try w.writeAll(
+        \\  apply demand_exact <;> decide +kernel
+        \\#print axioms AtgCheck.High.bound
+        \\#print axioms AtgCheck.High.basics
+        \\#print axioms AtgCheck.High.absolute
+        \\#print axioms AtgCheck.High.divisible
+        \\#print axioms AtgCheck.High.example_law
+        \\end HighProfileCheck
         \\
     );
 }

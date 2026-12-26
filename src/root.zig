@@ -28,6 +28,7 @@ pub const combinatorics = @import("combinatorics.zig");
 pub const modular = @import("modular.zig");
 pub const comparison = @import("comparison.zig");
 pub const repetition = @import("repetition.zig");
+pub const high = @import("high.zig");
 pub const lift = @import("lift.zig");
 pub const template = @import("template.zig");
 pub const wire_plan = @import("wire_plan.zig");

@@ -72,7 +72,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 6.1 p.18 | High-precision lower bound | [`bounds.heightPenalty`](../src/bounds.zig) | [`robust_price`](../verify/AtgCheck/Published.lean) | Evaluates the denominator penalty. The upstream obstruction has additional assumptions. |
+| Theorem 6.1 p.18 | High-precision lower bound | [`high.plan`](../src/high.zig) | [`bound`](../verify/AtgCheck/HighBound.lean) | Builds finite binary profiles with an exact denominator selector. Lean proves the finite threshold, both asymptotic bounds and the sublinear penalty case. |
 | Lemma 6.2 p.19 | Subsequence comparison | [`lift.Schedule.budget`](../src/lift.zig) | [`lifting`](../verify/AtgCheck/Lifting.lean) | Builds integral test rows and computes precision and selector budgets. Lean proves both subsequence results and OpenAI’s non-strict Lifting interface for all normalized prices. |
 
 ## Section 7
@@ -86,7 +86,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Theorem 8.1 p.27 | Modular approximation | [`bounds.Budget.geometric`](../src/bounds.zig) | [`finite`](../verify/AtgCheck/PerCopy.lean) | Evaluates geometric and entropy losses given the theorem inputs. Lean derives a bound assuming (1.1). |
-| Lemma 8.2 p.27 | Tests by auxiliary wires | [`spectral.Profile.probe`](../src/spectral.zig) | [`attained`](../verify/AtgCheck/Existence.lean) | Constructs finite probes. Lean proves attainment in the planar model. |
+| Lemma 8.2 p.27 | Tests by auxiliary wires | [`spectral.Profile.probe`](../src/spectral.zig) | [`basics`](../verify/AtgCheck/Calculus.lean) | Constructs finite probes. Lean proves that a single auxiliary wire product works for a finite list of tensors in every positive Euclidean dimension. |
 | Theorem 8.3 p.31 | Correlation | [`bounds.correlationLower`](../src/bounds.zig) | [`noisy_price`](../verify/AtgCheck/Published.lean) | Computes correlation bounds. The upstream noisy theorem retains its own assumptions. |
 | Corollary 8.4 p.32 | One averaged functional | [`symmetry.average`](../src/symmetry.zig) | [`approximate`](../verify/AtgCheck/FrameSelection.lean) | Averages given actions. The Lean link supplies a finite frame selection argument. |
 | Corollary 8.5 p.33 | Opposite terminals | [`bounds.oppositeLower`](../src/bounds.zig) | [`selected_product`](../verify/AtgCheck/Width.lean) | Computes the endpoint bound and verifies shared-product weights. |

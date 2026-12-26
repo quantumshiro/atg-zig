@@ -12,6 +12,8 @@
 
 **Modular prices.** [ModularLaws.lean](../verify/AtgCheck/ModularLaws.lean) proves the modular semiring laws, spectral separation and field extension. [SpatialLaws.lean](../verify/AtgCheck/SpatialLaws.lean) uses these results to obtain geodesic extensions that preserve every old tensor value.
 
+**High precision.** [Theorem 6.1](high-precision.md) is proved for arbitrary finite terminal sets in Euclidean spaces. [Calculus.lean](../verify/AtgCheck/Calculus.lean) also proves OpenAI’s simultaneous probe statement in Lemma 8.2.
+
 **Subsequence lifting.** [Lemma 6.2](lifting.md) is proved for both errors. The proof uses the denominator limsup and the ordinary spectral inequalities on an unbounded subsequence. It gives the full modular comparison.
 
 **Rank bounds.** [two_error_bound](../verify/AtgCheck/Blocks.lean) proves the matrix version of Theorem 2.1 for finite complex matrices under assumptions about identity blocks, divisibility and norms. In Zig, `rank_proof.inspect` finds blocks and a nonzero minor in rational input. It also uses the determinant’s 2-adic valuation to compute an integer lower bound.
