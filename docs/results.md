@@ -135,7 +135,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Definition 16.1 p.76 | Polynomial certificate | [`polynomial.CutCertificate`](../src/polynomial.zig) | [`Certificate`](../verify/AtgCheck/S16Certificate.lean) | Lean specifies the general polynomial certificate. Zig verifies polynomial cut rank on a finite grid. S16Minors.universal proves that this suffices for all complex assignments. |
-| Lemma 16.2 p.77 | Modular obstruction | [`radix.truncate`](../src/radix.zig) | [`trace_divBy`](../verify/AtgCheck/Transfer.lean) | Checks finite Laurent truncations and rational divisibility. |
+| Lemma 16.2 p.77 | Modular obstruction | [`radix.truncate`](../src/radix.zig) | [`modular`](../verify/AtgCheck/S16Obstruction.lean) | Checks finite Laurent truncations and divisibility. Lean constructs signed expansions and proves the finite obstruction under the price and power laws and a modular lower bound. |
 | Lemma 16.3 p.78 | Covering | [`transfer.local.Problem`](../src/transfer.zig) | [`covering`](../verify/AtgCheck/S16Covering.lean) | Lean proves the exact weighted covering threshold at all places of any number field. Zig searches the trace-dual coefficient box with rational root enclosures and explicit resource limits. |
 | Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Computes finite transfer thresholds and verifies a corrected trace. |
 | Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Computes the finite rank estimate. Additional arithmetic hypotheses are supplied. |
@@ -148,14 +148,14 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectEncoded`](../src/circuit.zig) | [`slice_paths`](../verify/AtgCheck/Replay.lean) | Checks typed stages, paths and correction budgets. The full asymptotic spectral conclusion remains open. |
+| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`certificate`](../verify/AtgCheck/CircuitPolynomial.lean) | Evaluates all entries four ways and checks repairs, reset detours and rank budgets. Lean proves the polynomial and geometric estimates under explicit size and layout hypotheses. |
 
 ## Appendix A
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Theorem A.1 p.92 | Gaussian cut formula | [`code.Code.bounds`](../src/code.zig) | [`gaussian_identity`](../verify/AtgCheck/AppChambers.lean) | Computes deterministic Gaussian enclosures in any positive dimension. Lean proves the cut rank for every field and the equality of the cut and greedy integrals. |
-| Lemma A.2 p.93 | Segment extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`upper`](../verify/AtgCheck/AppFork.lean) | Bounds the segment expression and proves the upper bound in Lean. |
+| Lemma A.2 p.93 | Segment extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`segment`](../verify/AtgCheck/AppSegment.lean) | Computes interval bounds for a segment. Lean proves both inequalities for every field, including positive characteristic. |
 | Corollary A.3 p.94 | Zonotope extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`segment_sum`](../verify/AtgCheck/Width.lean) | Computes a sum of segment widths in arbitrary positive dimension. Lean proves their additivity. |
 | Lemma A.4 p.94 | Successive digits | [`code.Digits.verify`](../src/code.zig) | [`digits`](../verify/AtgCheck/AppDigits.lean) | Verifies a complete system of digits. Lean proves independence, exact radix ratios and prefix decoding in every reading order. |
 | Proposition A.5 p.94 | Projection order | [`gaussian.codeBounds`](../src/gaussian.zig) | [`out_limit`](../verify/AtgCheck/AppChambers.lean) | Computes deterministic enclosures for the greedy integral. Lean proves both pole limits and the Gaussian threshold identity, including ties. |

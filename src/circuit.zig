@@ -10,6 +10,13 @@ const Allocator = std.mem.Allocator;
 fn times(x: usize, y: usize) !usize {
     return math.mul(usize, x, y);
 }
+fn matrixShape(m: anytype) !void {
+    if (m.data.len != try times(m.rows, m.cols)) return error.InvalidShape;
+}
+
+pub const routed = @import("circuit_router.zig");
+pub const polynomial = @import("circuit_poly.zig");
+
 pub const Phase = enum { A, B };
 
 pub fn Circuit(comptime K: type) type {
@@ -22,9 +29,12 @@ pub fn Circuit(comptime K: type) type {
         steps: []const Step,
         output: M,
         pub fn validate(self: Self) !void {
+            try matrixShape(self.input);
+            try matrixShape(self.output);
             const d = try layout.size(self.factors);
             if (self.input.rows != d or self.output.cols != d or self.input.cols == 0 or self.output.rows == 0) return error.InvalidShape;
             for (self.steps) |s| {
+                try matrixShape(s.matrix);
                 if (s.matrix.rows != d or s.matrix.cols != d) return error.InvalidShape;
                 if (s.copy_factor >= self.factors.len or self.factors[s.copy_factor] < 2) return error.InvalidProjection;
             }
@@ -182,6 +192,11 @@ pub const Size = struct {
     b_b: f64,
     variables: usize,
 };
+fn groupBits(dims: []const usize) f64 {
+    var result: f64 = 0;
+    for (dims) |d| result += logSize(d);
+    return result;
+}
 fn logSize(n: usize) f64 {
     return @log2(@as(f64, @floatFromInt(n)));
 }
@@ -205,7 +220,9 @@ pub fn Presentation(comptime K: type) type {
         output: M,
         steps: []const Step,
         pub fn size(self: Self) !Size {
-            const dim = (try self.memory.shape(.B)).total;
+            try matrixShape(self.input);
+            try matrixShape(self.output);
+            const dim = (try self.memory.shape(.A)).total;
             if (self.input.rows != dim or self.output.cols != dim or self.input.cols == 0 or self.output.rows == 0) return error.InvalidShape;
             var s: Size = .{ .degree = 2, .log_l1_upper = logSize(dim), .max_relative_rank = 0, .b_a = 0, .b_b = 0, .variables = try math.add(usize, self.input.data.len, self.output.data.len) };
             var prior = Phase.A;
@@ -221,6 +238,8 @@ pub fn Presentation(comptime K: type) type {
                 s.degree = try math.add(usize, s.degree, 1);
                 s.log_l1_upper += logSize(dim);
                 if (step.correction) |f| {
+                    try matrixShape(f.u);
+                    try matrixShape(f.v);
                     const rank = f.u.cols;
                     if (rank > dim or f.u.rows != dim or f.v.cols != dim or f.v.rows != rank) return error.InvalidShape;
                     s.variables = try math.add(usize, s.variables, try math.add(usize, f.u.data.len, f.v.data.len));
@@ -485,7 +504,7 @@ pub fn inspect(comptime K: type, a: Allocator, p: Presentation(K), h: usize, max
     const info = try audit(K, a, p, h, max_paths);
     if (p.input.cols != p.output.rows or h == 0) return error.InvalidShape;
     const m = p.memory;
-    const bits = routes.Bits{ .c = logSize(m.c), .d = logSize(m.d), .e = logSize(try layout.size(m.e)), .f = logSize(try layout.size(m.f)), .aux = logSize(m.slots) + logSize(try layout.size(m.aux)) };
+    const bits = routes.Bits{ .c = logSize(m.c), .d = logSize(m.d), .e = groupBits(m.e), .f = groupBits(m.f), .aux = logSize(m.slots * try layout.size(m.aux)) };
     const n = bits.total();
     const outputs = try a.alloc(routes.Output, p.steps.len);
     defer a.free(outputs);
@@ -614,7 +633,7 @@ pub fn inspectEncoded(comptime K: type, a: Allocator, p: Presentation(K), h: usi
     var measured = g;
     measured.detour.e = enc.e_bits;
     measured.detour.f = enc.f_bits;
-    measured.detour.aux = logSize(p.memory.slots) + logSize(try layout.size(p.memory.aux));
+    measured.detour.aux = logSize(p.memory.slots * try layout.size(p.memory.aux));
     return .{ .inspection = try inspect(K, a, p, h, max_paths, measured), .encoding = enc };
 }
 test "encoded inspection binds masks to actual dimensions and phase counts" {
@@ -637,4 +656,127 @@ test "encoded inspection binds masks to actual dimensions and phase counts" {
     try t.expectEqual(1, res.encoding.f_bits);
     const wrong = Encoding{ .e = &.{.{ .u = 3, .v = 1, .h = 1 }}, .f = enc.f };
     try t.expectError(error.InvalidSplit, wrong.check(m, 1, 1));
+}
+
+pub const Schedule = struct {
+    s: f64,
+    delta: f64,
+    positions: []const f64,
+    c: f64,
+    m: f64,
+    splits: routed.Splits,
+    routing: routed.Limits = .{},
+    expansion: polynomial.Limits = .{},
+};
+pub const Complete = struct {
+    finite: Inspection,
+    expansion: polynomial.Counts,
+    routing: routed.Values,
+    detour: routes.Bits,
+    stages: usize,
+    /// Check the original read corrections uniformly in the variables.
+    uniform_rank_ok: bool,
+    /// Check the combined rank after controller and follower repairs.
+    combined_rank_ok: bool,
+    overhead: f64,
+    gap: f64,
+
+    /// Finite numeric checks only. Correctness of the proposed circuit
+    /// against X is reported separately by finite.algebra.target_matches.
+    pub fn satisfies(self: Complete) bool {
+        const f = self.finite;
+        return f.endpoint_ok and f.memory_ok and f.outputs_ok and f.rank_ok and self.uniform_rank_ok and self.combined_rank_ok and self.gap >= f.lengths.required_gap;
+    }
+};
+
+/// Cross-check every entry four ways. The geometry uses the *actual*
+/// detours and charges every slab, including resets. A proper polynomial
+/// family needs the uniform bound on U,V widths even if the given U*V
+/// has smaller rank. For exact comparisons use an exact field.
+pub fn inspectComplete(comptime K: type, a: Allocator, p: Presentation(K), h: usize, schedule: Schedule) !Complete {
+    const R = alg.Ops(K);
+    _ = try p.size();
+    if (p.steps.len != schedule.positions.len or p.input.cols != p.output.rows or h == 0) return error.InvalidShape;
+    var program = try routed.Program.build(a, p, schedule.splits, schedule.routing);
+    defer program.deinit();
+    const routing = try program.verify(a, p, schedule.splits, schedule.routing);
+    const z = try polynomial.assignment(K, a, p);
+    defer a.free(z);
+    var poly = try polynomial.evaluateCounted(K, a, p, z, schedule.expansion);
+    defer poly.tensor.deinit();
+    var decoded = try program.tensor(K, a, p, R.zero, R.zero, schedule.expansion.entries);
+    defer decoded.deinit();
+    if (!decoded.eql(poly.tensor)) return error.LimitMismatch;
+    var reference = try p.evaluate(a);
+    defer reference.deinit();
+    if (!reference.eql(poly.tensor)) return error.PolynomialMismatch;
+    const g = Geometry{ .s = schedule.s, .delta = schedule.delta, .positions = schedule.positions, .detour = program.detour, .c = schedule.c, .m = schedule.m };
+    const result = try inspect(K, a, p, h, schedule.expansion.histories, g);
+    const overhead = try program.overhead(g.s);
+    const peak = result.algebra.certificate.max_relative_rank;
+    const cap = routing.peak_rank_cap;
+    return .{
+        .finite = result,
+        .expansion = poly.counts,
+        .routing = routing,
+        .detour = program.detour,
+        .stages = program.stages.len,
+        .uniform_rank_ok = peak == 0 or @log2(peak) <= -3000 * @log2(g.s),
+        .combined_rank_ok = cap == 0 or logSize(cap) - logSize(program.dim) <= -2000 * @log2(g.s),
+        .overhead = overhead,
+        .gap = result.lengths.gap - overhead,
+    };
+}
+
+test "all endpoints, masks, polynomial variables, routed limits and slab costs" {
+    const a = std.testing.allocator;
+    const t = std.testing;
+    const small = Split{ .u = 1, .v = 2, .h = 1 };
+    const m = Memory{ .e = &.{2}, .f = &.{2}, .mu = &.{1}, .nu = &.{1}, .aux = &.{ 2, 2 } };
+    var id = try Matrix(i64).identity(a, 16);
+    defer id.deinit();
+    var blocks: [64]i64 = @splat(0);
+    for (0..4) |i| for (0..4) |j| {
+        blocks[i * 16 + j * 5] = 1;
+    };
+    var u = try Matrix(i64).init(a, 16, 1);
+    defer u.deinit();
+    var v = try Matrix(i64).init(a, 1, 16);
+    defer v.deinit();
+    const p = Presentation(i64){ .memory = m, .input = id, .output = id, .steps = &.{
+        .{ .phase = .A, .copy_aux = 0, .blocks = &blocks, .correction = .{ .u = u, .v = v } },
+        .{ .phase = .B, .copy_aux = 1, .blocks = blocks[0..32] },
+    } };
+    var schedule = Schedule{ .s = 3, .delta = 0.05, .positions = &.{ 1.0 / 3.0 + 0.01, 2.0 / 3.0 + 0.01 }, .splits = .{ .e = &.{small}, .f = &.{small} }, .c = 0.1, .m = 1 };
+    const result = try inspectComplete(i64, a, p, 4, schedule);
+    try t.expectEqual(4, result.stages);
+    try t.expectEqual(result.expansion.histories, result.finite.algebra.paths);
+    try t.expect(result.finite.algebra.target_matches);
+    try t.expect(result.finite.rank_ok and !result.uniform_rank_ok);
+    try t.expect(!result.satisfies() and !result.combined_rank_ok);
+    try t.expect(result.routing.repaired_f > 0 and result.overhead > 0);
+    try t.expect(result.gap < result.finite.gap_after_corrections);
+    schedule.expansion.histories = 4095;
+    try t.expectError(error.HistoryLimit, inspectComplete(i64, a, p, 4, schedule));
+    var broken = p;
+    broken.memory.nu = &.{2};
+    try t.expectError(error.InvalidMask, inspectComplete(i64, a, broken, 4, schedule));
+    broken = p;
+    broken.input.data = id.data[1..];
+    try t.expectError(error.InvalidShape, inspectComplete(i64, a, broken, 4, schedule));
+}
+
+test "the sole phase B needs no resets and sends D directly" {
+    const t = std.testing;
+    const a = t.allocator;
+    var id = try Matrix(i64).identity(a, 4);
+    defer id.deinit();
+    const p = Presentation(i64){ .memory = .{ .d = 2, .aux = &.{2} }, .input = id, .output = id, .steps = &.{
+        .{ .phase = .B, .copy_aux = 0, .blocks = &.{ 1, 0, 0, 1 } },
+    } };
+    const result = try inspectComplete(i64, a, p, 2, .{ .s = 2, .delta = 0, .positions = &.{0.68}, .splits = .{ .only_b = true }, .c = 0.1, .m = 1 });
+    try t.expectEqual(0, result.overhead);
+    try t.expectEqual(0, result.detour.d);
+    try t.expectEqual(1, result.stages);
+    try t.expect(result.finite.algebra.target_matches and result.uniform_rank_ok and result.combined_rank_ok);
 }
