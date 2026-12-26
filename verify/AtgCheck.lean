@@ -24,6 +24,8 @@ import AtgCheck.AppLogistic
 import AtgCheck.RouteComplexity
 import AtgCheck.PaddedWires
 import AtgCheck.ReplicaLoad
+import AtgCheck.S16Theorem
+import AtgCheck.RouteBridge
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
