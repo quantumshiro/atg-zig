@@ -37,6 +37,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Evaluate signed exterior powers and estimate their limiting score | [Appendix B](appendix-b.md) |
 | Look up a theorem, lemma or definition | [Results by number](results.md) |
 | Find the code for a paper equation | [Paper-to-code reference](coverage.md) |
+| Check Zig source against an operational model | [Source-level proofs](zig-semantics.md) |
 | Check a proof | [Verification scope](verification.md) · [Run Lean](../verify/README.md) |
 
 [Project overview](../README.md)

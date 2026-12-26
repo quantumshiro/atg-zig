@@ -1,0 +1,76 @@
+# Source-level Zig proofs
+
+Lean checks the behavior of the functions below for **all inputs in their stated domains**. Each check has two parts. A fresh parse of the Zig declaration must match a typed program in Lean. A universal theorem about the execution of that same program must then hold.
+
+For example, `layout.decode` visits the dimensions in reverse. If it encounters a zero dimension, it returns `InvalidDimension`. The suffix already written stays in the output. The theorem covers those writes, including when the original buffer contained uninitialized slots.
+
+## Run the checks
+
+Follow the [Lean setup](../verify/README.md), then run these commands in the repository root.
+
+```sh
+zig build verify
+zig build verify-negative
+zig build lean-cases
+```
+
+The last command prints the generated declarations. Search for `namespace ZigSourceCheck`. Each `ast_*` declaration records the parser output and each `checked_*` theorem checks an aligned program. The negative suite changes individual tokens and node kinds, and requires Lean to reject each changed equality on its expected line.
+
+## Coverage
+
+The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../verify/AtgCheck/ZigCore.lean) collect their definitions.
+
+| Source function | Theorem | Guarantee |
+|---|---|---|
+| [layout.size](../src/layout.zig) | `Size.correct` | Exact product, earliest zero dimension or overflowing prefix, including a zero after an overflow |
+| layout.encode | `Encode.correct` | Row-major index with last site moving fastest. The index itself must fit. The full product may be larger. |
+| layout.decode | `Decode.correct`, `Decode.before_zero`, `inverse` | Exact result, writes before failure, valid digits and both encoder/decoder round trips |
+| layout.contains | `Contains.correct` | Exact slice membership |
+| layout.checkSet | `CheckSet.correct` | Bounds and absence of duplicates, with the first offending index checked in source order |
+| layout.permutation | `Permutation.correct` | Acceptance exactly for permutations of the complete index range |
+| layout.mask | `Mask.correct` | Allocation outcome and the complete initialized membership array on success, with the same index checks as `checkSet` |
+| layout.groupedShape | `Group.correct`, `Group.by_group` | Per-group products, empty groups of size one, product conservation and exact error conditions |
+| [exterior.splitSign](../src/exterior.zig) | `Sign.correct`, `Sign.splice_correct` | Two one-bit accumulators compute the signed color-block expansion in [Appendix B](appendix-b.md) over every field |
+| [algebra.gcd](../src/algebra.zig) | `Gcd.correct`, `Gcd.bound` | Euclidean gcd on all u256 inputs in at most 512 loop iterations |
+| [combinatorics.binomial](../src/combinatorics.zig) | `Choose.correct` | Exact binomial coefficient or `Overflow`. Division has zero remainder and the wide product fits u128. |
+| combinatorics.multinomial | `Multinomial.correct` | Exact factorial quotient and agreement with Mathlib's `List.multinomial`. Both the total length and the coefficient must fit. |
+
+## Reading a theorem
+
+These examples use the executable [typed programs](../verify/AtgCheck/ZigKernels.lean). The first two reduce to closed results. The third holds for arbitrary inputs.
+
+```lean
+import AtgCheck.ZigCore
+
+open AtgCheck.Zig
+
+example :
+    (Kernels.encode.run 64 0 {} ([2, 3], [1, 2], ())).2 = .ok 5 := by
+  rfl
+
+example :
+    Kernels.decode.run 64 2 {} ([0, 3], 5, [none, none], ()) =
+      (([0, 3], 5, [none, some 2], ()), .error (.err .invalidDimension)) := by
+  rfl
+
+example (n k : ℕ) (hn : Fits 64 n) :
+    (Kernels.binomial.run 64 0 {} (n, k, ())).2 =
+      checkedWord 64 (n.choose k) := by
+  exact congrArg Prod.snd (Choose.execute (by decide) (by decide) hn 0 {} k)
+```
+
+The first two numeric arguments to `run` are the bit width of `usize` and the loop budget. The next argument supplies named local calls. The tuple contains the arguments in declaration order and ends in `()`. The result contains the final argument store and a success or failure. A failed call can leave observable writes.
+
+- The width is positive. The binomial and multinomial proofs use widths at most 64. The model represents unsigned values by naturals. `Fits p x` means `x < 2^p`. Several theorems extend to larger natural inputs than the source type admits.
+- Slice and range iteration are structurally finite. Only `while` consumes a budget. For `decode` the length of the dimensions suffices. For `gcd` the proof bounds the required iterations by twice the operand width. These bounds hold for every larger budget too.
+- A caller provides live slices with representable lengths and values. The immutable inputs and writable output use disjoint storage. A writable slot can start uninitialized. Allocation is modeled by an explicit success bit for the one fresh buffer. The model drops the private array on failure and returns its contents on success.
+- Linked calls use the callee's own evaluator. For example, `CheckSet.link` connects `permutation` to `checkSet` and `contains`, and `Choose.link` connects `multinomial` to `binomial`. Other imports do not affect these theorems.
+
+## Trust and scope
+
+1. [Build inputs](../src/zig_sources.zig) embed the actual source files. The [extractor](../tools/zig_ast.zig) uses Zig 0.16's `std.zig.Ast`, looks up the declarations and writes their lexemes with nested node tags. It rejects parse errors and ambiguous declarations. The trace preserves punctuation, grouping, operators and names. Whitespace and ordinary comments do not affect it.
+2. Lean defines [values and safety checks](../verify/AtgCheck/ZigMachine.lean), [expressions](../verify/AtgCheck/ZigExpression.lean), [control flow](../verify/AtgCheck/ZigControl.lean) and [commands](../verify/AtgCheck/ZigCommand.lean). It distinguishes declared errors, safety traps and an exhausted budget. A typed variable reference selects its slot in the lexical stack.
+3. [Syntax projection](../verify/AtgCheck/ZigSource.lean) recovers token traces from those programs. [Type checks](../verify/AtgCheck/ZigTyping.lean) and [alignment checks](../verify/AtgCheck/ZigAlignment.lean) constrain implicit promotions, inferred declarations, name resolution, writable variables, loop context and error propagation.
+4. The [generator](../tools/zig_cases.zig) supplies the actual parser output and asks Lean to prove the syntax and alignment equations by `rfl`. It checks the source aliases for `std` and `math`. The proof of the behavioral claim refers to the very same program. Each checked theorem has an axiom report.
+
+This verifies the selected functions under the stated **source semantics**. The trusted boundary includes the Zig parser and extraction of the declaration traces, the interpretation of the supported Zig constructs and standard-library primitives, and the Lean kernel. The subset models checked arithmetic, integer division and casts, membership, initialization and successful or failed allocation. It abstracts addresses, allocator internals and actual byte-level memory effects. The checks do not establish the correctness of Zig's compiler, machine code, unsafe aliases, or unlisted functions.
