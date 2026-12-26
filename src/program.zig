@@ -116,7 +116,7 @@ pub const Program = struct {
     /// Zero shifts give the independent replicated computation, pin-major.
     pub fn replicate(p: Program, a: Allocator, lanes: usize, shifts: []const usize) !Replicas {
         try p.validate(a);
-        if (shifts.len != p.bits or !math.isPowerOfTwo(lanes) or lanes == 0) return error.InvalidShape;
+        if (shifts.len != p.bits or lanes == 0 or !math.isPowerOfTwo(lanes)) return error.InvalidShape;
         for (shifts, 0..) |s, i| if (s >= lanes or (s != 0 and layout.contains(p.pins, i))) return error.InvalidShift;
         const bits = try math.mul(usize, p.bits, lanes);
         const pins = try a.alloc(usize, try math.mul(usize, p.pins.len, lanes));

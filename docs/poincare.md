@@ -58,4 +58,12 @@ $$
 
 [WalkScale](../verify/AtgCheck/WalkScale.lean) proves sufficiency via Bernoulli’s inequality. [PortSizes](../verify/AtgCheck/PortSizes.lean) proves the factored sizes and exact path padding. [Generated checks](../tools/poincare_cases.zig) feed Zig’s coefficients and selected edge endpoints to Lean. The proof covers the mathematical construction. The generated examples check those executions of the Zig memory operations.
 
+## Returning to the initial degree
+
+If $d,c$ are the logarithms of the degree and bound, start at degree $2^{d+1}$. The two ordered tie systems have mass one per pair. An arc has relative mass $|V|/(2|A|)$ for vertex and label sets $V,A$. [PortSupply](../verify/AtgCheck/PortSupply.lean) proves the template condition with $J=4\cdot 2^c$ and constructs a common finite menu using $J'=8\cdot 2^c$.
+
+`poincare.Block.init(p)` gives a sufficient number $64(d+c+7)$ of shrinks. Each step changes the logarithm of the degree from $u$ to $9+2\cdot2^u+2u$. Let $U$ be the final value, and $v$ the bit width of one port. Choosing $U$ layers gives order $2^{1+Uv}$. Multiplying the last subdivision by $2^{1+U(v-1)}$ reaches this order exactly. `Block.alignment` evaluates these exponents for small inputs.
+
+[Refresh](../verify/AtgCheck/Refresh.lean) and [Dosage](../verify/AtgCheck/Dosage.lean) show that the leading squared-energy coefficient is at most $1/4$ after restoration. Integer rounding, selector widths and corrections contribute separate additive costs. The code computes the schedule symbolically. The finite menu's existence does not enumerate its local restriction maps.
+
 [Finite restoration](ports.md) · [Six-point wiring](shrink.md) · [Documentation](README.md)

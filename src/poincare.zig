@@ -353,3 +353,77 @@ test "noncommuting letters, nested matchings, arbitrary padding and reverse walk
     try testing.expectError(error.InsufficientSpace, Graph.init(h, 3, 1));
     try testing.expectEqual(before, v);
 }
+
+/// Binary logarithm of a degree after a fixed number of shrinks.
+/// Compute only small values explicitly. Each iteration consumes
+/// 2*(2^u)+1+u bits of lane index, starting at log-degree u.
+pub const Growth = struct {
+    seed: Affine,
+    iterations: Affine,
+
+    pub fn next(u: usize) !usize {
+        if (u >= digits - 1) return error.Overflow;
+        return math.add(usize, 9 + 2 * u, @as(usize, 2) << @intCast(u));
+    }
+
+    pub fn small(g: Growth) !usize {
+        var u = try g.seed.small();
+        var n = try g.iterations.small();
+        while (n > 0) : (n -= 1) u = try next(u);
+        return u;
+    }
+};
+
+/// A complete §10 degree schedule. The target exponent U is also
+/// the layer count in the family, so the final port address has
+/// 1+U*v bits. The last shrink uses scale 2^(1+U*(v-1)).
+pub const Block = struct {
+    parameters: Parameters,
+    target: Growth,
+    family_width: Width,
+    /// Logarithms of the two metric constants J and J' at refresh.
+    metric: Affine,
+    slack: Affine,
+
+    pub fn init(p: Parameters) !Block {
+        const z = try p.sizes(1);
+        return .{
+            .parameters = p,
+            .target = .{ .seed = p.affine(z.degree.coefficient, 5), .iterations = p.affine(64 * (z.degree.coefficient + z.bound.coefficient), 960) },
+            .family_width = z.port,
+            .metric = p.affine(p.axes, 6),
+            .slack = p.affine(p.axes, 7),
+        };
+    }
+
+    pub fn validate(b: Block) !void {
+        if (!std.meta.eql(b, try init(b.parameters))) return error.InvalidSchedule;
+    }
+
+    /// A factor of 2^extra_log over the minimum subdivisions. These
+    /// expressions work for any finite family width and layer count.
+    pub fn alignment(v: usize, u: usize) !struct { order_log: usize, extra_log: usize } {
+        if (v == 0 or u == 0) return error.InvalidDimension;
+        const k = try math.add(usize, try math.mul(usize, v, u), 1);
+        return .{ .order_log = k, .extra_log = k - u };
+    }
+};
+
+test "the refresh order covers the last shrink with uniform slot multiplicity" {
+    const b = try Block.init(try Parameters.init(3, 4));
+    try b.validate();
+    try testing.expectEqual(5, b.target.seed.offset);
+    try testing.expectEqual(7040, b.target.iterations.coefficient);
+    try testing.expectEqual(960, b.target.iterations.offset);
+    try testing.expectEqual(6, b.metric.offset);
+    try testing.expectEqual(7, b.slack.offset);
+    try testing.expectError(error.Overflow, b.target.small());
+    const u = try Growth.next(1);
+    try testing.expectEqual(15, u);
+    const r = try Block.alignment(2, u);
+    try testing.expectEqual(31, r.order_log);
+    try testing.expectEqual(16, r.extra_log);
+    try testing.expectEqual(r.order_log, u + r.extra_log);
+    try testing.expectError(error.Overflow, Block.alignment(math.maxInt(usize), 2));
+    try testing.expectError(error.InvalidDimension, Block.alignment(0, 1));
+}

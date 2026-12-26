@@ -5,6 +5,7 @@ import AtgCheck.RouteCertificate
 import AtgCheck.PortSizes
 import AtgCheck.S16Modular
 import AtgCheck.AppBlockLimit
+import AtgCheck.Dosage
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

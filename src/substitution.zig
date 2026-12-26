@@ -46,7 +46,7 @@ fn indexCount(term: Term, output_bits: usize) !usize {
     var product: usize = 1;
     for (term.blocks) |block| {
         if (block.weight == 0) return error.InvalidParameter;
-        for (block.entries.dims) |d| if (!math.isPowerOfTwo(d)) return error.NotBinary;
+        for (block.entries.dims) |d| if (d == 0 or !math.isPowerOfTwo(d)) return error.NotBinary;
         product = try math.mul(usize, product, block.entries.data.len);
         for (block.entries.data) |entry| {
             const x = try entry.total();

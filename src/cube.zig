@@ -117,7 +117,7 @@ pub const Box = struct {
     /// Infer squared side lengths from the origin and verify every pair.
     /// The caller owns the returned slice.
     pub fn infer(a: Allocator, d: Table) ![]Q {
-        if (!std.math.isPowerOfTwo(d.rows)) return error.InvalidShape;
+        if (d.rows == 0 or !std.math.isPowerOfTwo(d.rows)) return error.InvalidShape;
         const k = std.math.log2_int(usize, d.rows);
         try table(d, d.rows);
         const weights = try a.alloc(Q, k);

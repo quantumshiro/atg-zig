@@ -23,7 +23,7 @@ pub const RankOne = struct {
         return (@as(i128, i) - j) * self.m * self.m;
     }
     pub fn dyadic(self: RankOne, i: u64, j: u64) !alg.Dyadic {
-        if (!math.isPowerOfTwo(self.radix)) return error.NotDyadic;
+        if (self.radix < 2 or !math.isPowerOfTwo(self.radix)) return error.NotDyadic;
         const e = try self.exponent(i, j) * @ctz(self.radix);
         return .pow2(math.cast(i32, e) orelse return error.Overflow);
     }

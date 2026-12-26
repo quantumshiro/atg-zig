@@ -27,7 +27,7 @@ pub const Shape = struct {
 
     pub fn init(d: usize, length: usize) !Shape {
         const min = try minimum(d);
-        if (!math.isPowerOfTwo(length) or length < min) return error.InsufficientLanes;
+        if (length < min or !math.isPowerOfTwo(length)) return error.InsufficientLanes;
         const k = d * (@as(usize, 1) << @intCast(2 * d + 1));
         return .{ .d = d, .colors = 2 * d + 1, .tags = min / k, .K = k, .Q = k / 4 * 3, .residual = length / min };
     }

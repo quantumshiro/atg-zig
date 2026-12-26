@@ -92,3 +92,18 @@ test {
     _ = @import("wide_witness.zig");
     _ = @import("gaussian_grid.zig");
 }
+
+test "empty inputs are rejected before any power-of-two calculation" {
+    const t = std.testing;
+    const a = t.allocator;
+    var m = try Matrix(Rational).init(a, 0, 0);
+    defer m.deinit();
+    try t.expectError(error.InvalidShape, cube.Box.infer(a, m));
+    const p = program.Program{ .bits = 0, .gates = &.{}, .pins = &.{} };
+    try t.expectError(error.InvalidShape, p.replicate(a, 0, &.{}));
+    try t.expectError(error.InsufficientLanes, slots.Shape.init(2, 0));
+    try t.expectError(error.InvalidSize, columnsort.Shape.init(0, 16));
+    var bad = try precision.RankOne.init(2, 3);
+    bad.radix = 0;
+    try t.expectError(error.NotDyadic, bad.dyadic(0, 0));
+}

@@ -170,6 +170,7 @@ pub const Row = struct {
         return .{ .supply = h.widths[0..8].*, .high = h.high, .low = h.low };
     }
     pub fn check(r: Row, v: [2]usize, b: Bounds) !void {
+        if (b.m == 0) return error.InvalidParameter;
         const f = try math.add(usize, r.high, r.low);
         if (f % b.m != 0 or sq(f -| b.m) > cost(v)) return error.InvalidCorrection;
         const max = try (try b.j.mul(try nat(cost(v)))).add(try b.c.mul(try nat(sq(b.m) + sq(f))));
@@ -200,10 +201,15 @@ pub const Energy = struct {
     correction_squares: u256,
 
     pub fn init(p: Input, rows: []const Row, b: Bounds) !Energy {
+        return initScaled(p, rows, b, 1);
+    }
+
+    pub fn initScaled(p: Input, rows: []const Row, b: Bounds, scale: usize) !Energy {
+        if (scale == 0 or !math.isPowerOfTwo(scale)) return error.InvalidDegree;
         if (rows.len != p.widths.len) return error.InvalidShape;
         const factor = try b.factor();
         const fields = try math.mul(usize, p.layout.arcs.len, p.layout.lanes);
-        const extended = try math.mul(usize, fields, 256);
+        const extended = try math.mul(usize, fields, try math.mul(usize, 256, scale));
         var first: u256 = 0;
         var second: u256 = 0;
         var corrections: u256 = 0;
@@ -216,7 +222,7 @@ pub const Energy = struct {
         const offset: usize = if (first <= second) 4 else 0;
         var squares: u256 = 0;
         for (rows) |r| for (parts, 0..) |count, i| {
-            const split = try energy.Split.init(r.supply[offset + i], count);
+            const split = try energy.Split.init(r.supply[offset + i], try math.mul(usize, count, scale));
             squares += split.squares();
         };
         const y2 = try math.mul(u256, squares, extended);
@@ -256,6 +262,7 @@ pub const Wiring = struct {
     sites: usize,
     lanes: usize,
     degree: usize,
+    scale: usize = 1,
     stride: usize,
     rows: []const Row,
     runs: []const Run,
@@ -304,6 +311,7 @@ pub const Wiring = struct {
         return .{ .allocator = a, .data = data, .layout = .{ .bases = w.sites, .lanes = w.lanes, .arcs = arcs } };
     }
     pub fn verify(w: Wiring, a: A) !void {
+        if (w.scale == 0 or !math.isPowerOfTwo(w.scale)) return error.InvalidDegree;
         const totals = try a.alloc([2]usize, w.sites);
         defer a.free(totals);
         @memset(totals, .{ 0, 0 });
@@ -316,7 +324,7 @@ pub const Wiring = struct {
             totals[r.from][0] += r.count;
             totals[r.to][1] += r.count;
             if (r.occurrence) |base| {
-                if (r.count != parts[r.kind % 4] or (w.accounting.placement == .first) != (r.kind >= 4))
+                if (r.count != try math.mul(usize, parts[r.kind % 4], w.scale) or (w.accounting.placement == .first) != (r.kind >= 4))
                     return error.InvalidRun;
                 for (0..w.lanes) |lane| {
                     const k = try math.add(usize, base, try math.mul(usize, lane ^ r.source_shift, w.stride));
@@ -349,10 +357,17 @@ pub const Expanded = struct {
 /// slot numbers. Its order is arc, tag, CD index, type and subdivision.
 /// The order is independent of the widths and of unconsumed lane bits.
 pub fn compile(a: A, p: Input, rows: []const Row, b: Bounds) !Wiring {
-    const report = try Energy.init(p, rows, b);
+    return compileScaled(a, p, rows, b, 1);
+}
+
+/// Multiply every slot group by the same power of two. This permits
+/// the final shrink to land on a prescribed port order. Apply the
+/// balanced split directly at the final multiplicity.
+pub fn compileScaled(a: A, p: Input, rows: []const Row, b: Bounds, scale: usize) !Wiring {
+    const report = try Energy.initScaled(p, rows, b, scale);
     const s = p.packing.shape;
     const n = p.packing.bases();
-    const degree = try math.mul(usize, 256, try math.mul(usize, s.K, s.d));
+    const degree = try math.mul(usize, try math.mul(usize, 256, scale), try math.mul(usize, s.K, s.d));
     const totals = try a.alloc([2]usize, n);
     defer a.free(totals);
     @memset(totals, .{ 0, 0 });
@@ -374,7 +389,7 @@ pub fn compile(a: A, p: Input, rows: []const Row, b: Bounds) !Wiring {
                 const u = pos[try placement.image(edge.u)];
                 const v = pos[try placement.image(edge.v)];
                 if (u.base == v.base) return error.Collision;
-                runs[count] = .{ .from = u.base, .to = v.base, .shift = u.lane ^ v.lane, .count = num, .occurrence = x * s.Q + i, .source_shift = u.lane, .kind = kind };
+                runs[count] = .{ .from = u.base, .to = v.base, .shift = u.lane ^ v.lane, .count = try math.mul(usize, num, scale), .occurrence = x * s.Q + i, .source_shift = u.lane, .kind = kind };
                 count += 1;
             }
         }
@@ -394,7 +409,7 @@ pub fn compile(a: A, p: Input, rows: []const Row, b: Bounds) !Wiring {
         totals[r.to][1] += r.count;
         full = try math.add(usize, full, r.count);
     }
-    const result = Wiring{ .allocator = a, .sites = n, .lanes = s.residual, .degree = degree, .stride = s.Q, .rows = rows, .runs = runs, .accounting = report };
+    const result = Wiring{ .allocator = a, .sites = n, .lanes = s.residual, .degree = degree, .scale = scale, .stride = s.Q, .rows = rows, .runs = runs, .accounting = report };
     try result.verify(a);
     return result;
 }
@@ -419,6 +434,18 @@ test "all bits round-trip through bundles and regular output runs without alloca
     const b = Bounds{ .m = 1, .j = try Q.init(63, 32), .c = Q.int(100000) };
     var w = try compile(a, p, rows, b);
     defer w.deinit();
+    try t.expectError(error.InvalidDegree, compileScaled(a, p, rows, b, 3));
+    try t.expectError(error.InvalidDegree, compileScaled(a, p, rows, b, 0));
+    var scaled = try compileScaled(a, p, rows, b, 4);
+    defer scaled.deinit();
+    try t.expectEqual(w.degree * 4, scaled.degree);
+    try t.expectEqual(w.accounting.factor, scaled.accounting.factor);
+    try t.expectEqual(w.accounting.new_y2 * 4, scaled.accounting.new_y2);
+    try t.expectEqual(w.runs.len, scaled.runs.len);
+    for (w.runs, scaled.runs) |x, y| {
+        try t.expectEqual(x.count * 4, y.count);
+        try t.expectEqual(x.global * 4, y.global);
+    }
     try t.expectEqual(slots.Choice.first, w.accounting.placement);
     try t.expectEqual(32768, w.degree);
     try t.expectEqual(4_194_304, w.degree * w.sites);

@@ -12,7 +12,7 @@ pub const Shape = struct {
     /// The subproblem size r = n/s is at least N, a multiple of s,
     /// and at least 2s². Shifted windows therefore absorb all inversions.
     pub fn init(n: usize, base: usize) !Shape {
-        if (base < 16 or !math.isPowerOfTwo(base) or !math.isPowerOfTwo(n) or n < base) return error.InvalidSize;
+        if (base < 16 or !math.isPowerOfTwo(base) or n < base or !math.isPowerOfTwo(n)) return error.InvalidSize;
         const h = math.log2_int(usize, n);
         const b = math.log2_int(usize, base);
         const a = @min(h - b, (h - 1) / 3);
