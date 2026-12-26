@@ -1,0 +1,3294 @@
+{
+  "OAI/NumberTheory/ExtendedRiemannHypothesis/Price/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      26,
+      "lemma trivAV_eq_one {x : K} (hx : x ≠ 0) : trivAV K x = 1 := if_neg hx\n",
+      "lemma trivAV_eq_one {x : K} (hx : x ≠ 0) : trivAV K x = 1 := ite_eq_right hx\n"
+    ]
+  ],
+  "OAI/NumberTheory/ExtendedRiemannHypothesis/Price/Soft.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      77,
+      "lemma logBot_of_ne_zero (ha : a ≠ 0) : logBot a = Real.log a := if_neg ha\n",
+      "lemma logBot_of_ne_zero (ha : a ≠ 0) : logBot a = Real.log a := ite_eq_right ha\n"
+    ],
+    [
+      155,
+      "lemma soft_zero (c : I → WithBot ℝ) : soft 0 c = Finset.univ.sup c := if_pos rfl\n",
+      "lemma soft_zero (c : I → WithBot ℝ) : soft 0 c = Finset.univ.sup c := ite_eq_left rfl\n"
+    ],
+    [
+      160,
+      "  rw [soft, if_neg hw, scaleBot_scaleBot, inv_mul_cancel₀ hw, scaleBot_one, expBot_logBot]\n",
+      "  rw [soft, ite_eq_right hw, scaleBot_scaleBot, inv_mul_cancel₀ hw, scaleBot_one, expBot_logBot]\n"
+    ],
+    [
+      166,
+      "  rw [soft, if_neg h, scaleBot_eq_bot, logBot_eq_bot,\n",
+      "  rw [soft, ite_eq_right h, scaleBot_eq_bot, logBot_eq_bot,\n"
+    ],
+    [
+      323,
+      "  simp only [if_neg hp.ne']\n",
+      "  simp only [ite_eq_right hp.ne']\n"
+    ]
+  ],
+  "OAI/NumberTheory/ExtendedRiemannHypothesis/Price/View/Pure.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      40,
+      "  exact (dif_pos hx : k (e (f x)) = g hx.choose).trans (h ((he ..).mp hx.choose_spec))\n",
+      "  exact (dite_eq_left hx : k (e (f x)) = g hx.choose).trans (h ((he ..).mp hx.choose_spec))\n"
+    ]
+  ],
+  "OAI/NumberTheory/ExtendedRiemannHypothesis/Price/View/Push.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      161,
+      "  · rw [if_neg (fun e => h (congrFun e))]\n",
+      "  · rw [ite_eq_right (fun e => h (congrFun e))]\n"
+    ],
+    [
+      163,
+      "    exact (Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)).symm\n",
+      "    exact (Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)).symm\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Barrier/Adeled.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      56,
+      "  have c : (C v).c = t / 2 := if_pos hv\n",
+      "  have c : (C v).c = t / 2 := ite_eq_left hv\n"
+    ],
+    [
+      67,
+      "    exact (IsNonarchimedean.apply_intCast_le_one (v.isNonarchimedean hv))\n",
+      "    exact (IsNonarchimedean.apply_intCast_le_one (by simp) (map_one v.abv)\n      (map_neg_eq_map v.abv) (v.isNonarchimedean hv))\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Barrier/Obstruction.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      61,
+      "      have : (C v).c = t / 2 := if_pos hv\n",
+      "      have : (C v).c = t / 2 := ite_eq_left hv\n"
+    ],
+    [
+      87,
+      "      (IsNonarchimedean.apply_intCast_le_one (v.isNonarchimedean hv))\n",
+      "      (IsNonarchimedean.apply_intCast_le_one (by simp) (map_one v.abv)\n      (map_neg_eq_map v.abv) (v.isNonarchimedean hv))\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/CheckSpec.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      49,
+      "@[simp] theorem eval_idle : (idle n w).eval = 1 := if_pos valid_idle\n",
+      "@[simp] theorem eval_idle : (idle n w).eval = 1 := ite_eq_left valid_idle\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Ballot.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      118,
+      "    exact post_congr k _ x j (fun i h => dif_pos h)\n",
+      "    exact post_congr k _ x j (fun i h => dite_eq_left h)\n"
+    ],
+    [
+      140,
+      "  rw [meter_step, if_pos rfl]\n",
+      "  rw [meter_step, ite_eq_left rfl]\n"
+    ],
+    [
+      144,
+      "  exact sum_congr rfl (fun a ha => by rw [meter_step, if_neg (mem_erase.mp ha).1.symm])\n",
+      "  exact sum_congr rfl (fun a ha => by rw [meter_step, ite_eq_right (mem_erase.mp ha).1.symm])\n"
+    ],
+    [
+      240,
+      "          unfold w; rw [meter_step, if_pos e]; rfl\n",
+      "          unfold w; rw [meter_step, ite_eq_left e]; rfl\n"
+    ],
+    [
+      247,
+      "    · unfold credit w; rw [meter_step, if_neg e]\n",
+      "    · unfold credit w; rw [meter_step, ite_eq_right e]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Code.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      42,
+      "        erw [dif_pos hp]\n",
+      "        erw [dite_eq_left hp]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Divide.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      165,
+      "        simp only [halve, slotOf, dif_pos (b.trans_le cap)]\n",
+      "        simp only [halve, slotOf, dite_eq_left (b.trans_le cap)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Layout.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      109,
+      "  rw [scatter_eq _ (i := o) (b := (jack r l o).2) (by rw [if_pos ho])]\n",
+      "  rw [scatter_eq _ (i := o) (b := (jack r l o).2) (by rw [ite_eq_left ho])]\n"
+    ],
+    [
+      119,
+      "  rw [scatter_eq _ (i := o) (b := ((r.jobs o.1).src o.2).2) (by rw [if_pos ho]; rfl)]\n",
+      "  rw [scatter_eq _ (i := o) (b := ((r.jobs o.1).src o.2).2) (by rw [ite_eq_left ho]; rfl)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/LoadTag.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      169,
+      "    simp only [records, Fin.val_castLE, dif_pos j.isLt, dif_pos l.isLt, Fin.eta] at h\n",
+      "    simp only [records, Fin.val_castLE, dite_eq_left j.isLt, dite_eq_left l.isLt, Fin.eta] at h\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Pack.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      82,
+      "      simp only [home, move, dif_pos hb, dif_pos hm, ← Nat.add_assoc, Nat.div_add_mod]\n",
+      "      simp only [home, move, dite_eq_left hb, dite_eq_left hm, ← Nat.add_assoc, Nat.div_add_mod]\n"
+    ],
+    [
+      99,
+      "      simpa only [slotOf, dif_pos (h.2 _ ao), dif_pos (h.2 _ ap), Nat.add_zero] using k\n",
+      "      simpa only [slotOf, dite_eq_left (h.2 _ ao), dite_eq_left (h.2 _ ap), Nat.add_zero] using k\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Scan.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      54,
+      "    rw [states_step, if_neg (h i (by omega) (by omega))]\n",
+      "    rw [states_step, ite_eq_right (h i (by omega) (by omega))]\n"
+    ],
+    [
+      101,
+      "      (dif_pos (jvi.trans_lt i.isLt)).trans (Fin.ext jvi)\n",
+      "      (dite_eq_left (jvi.trans_lt i.isLt)).trans (Fin.ext jvi)\n"
+    ],
+    [
+      110,
+      "        states_step, if_pos (show (x (σ j)).1 = (x (σ i)).1 from e)]\n",
+      "        states_step, ite_eq_left (show (x (σ j)).1 = (x (σ i)).1 from e)]\n"
+    ],
+    [
+      167,
+      "    simp only [if_neg h, add_zero,\n",
+      "    simp only [ite_eq_right h, add_zero,\n"
+    ],
+    [
+      174,
+      "  rw [if_pos rfl] at h\n",
+      "  rw [ite_eq_left rfl] at h\n"
+    ],
+    [
+      176,
+      "  exact sum_le_sum fun j _ => by split; rename_i hj; rw [if_pos hj.2]; simp\n",
+      "  exact sum_le_sum fun j _ => by split; rename_i hj; rw [ite_eq_left hj.2]; simp\n"
+    ],
+    [
+      182,
+      "  rw [if_pos rfl] at h\n",
+      "  rw [ite_eq_left rfl] at h\n"
+    ],
+    [
+      187,
+      "      rw [if_pos ⟨by omega, hk.2.trans e⟩]\n",
+      "      rw [ite_eq_left ⟨by omega, hk.2.trans e⟩]\n"
+    ],
+    [
+      223,
+      "        rw [if_pos ok] at he\n",
+      "        rw [ite_eq_left ok] at he\n"
+    ],
+    [
+      227,
+      "        rw [ih, he, if_neg no, Nat.add_zero]\n",
+      "        rw [ih, he, ite_eq_right no, Nat.add_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Deploy/Script.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      115,
+      "      have : r k = p k := if_pos h\n",
+      "      have : r k = p k := ite_eq_left h\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Clauses.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      118,
+      "    have xu v (h : v ∈ u) : x' v = x v := if_neg (by rintro rfl; contradiction)\n",
+      "    have xu v (h : v ∈ u) : x' v = x v := ite_eq_right (by rintro rfl; contradiction)\n"
+    ],
+    [
+      138,
+      "          simpa only [if_pos, hr _ _ ha, xw] using hp w wu\n",
+      "          simpa only [ite_eq_left, hr _ _ ha, xw] using hp w wu\n"
+    ],
+    [
+      193,
+      "      · intro ha v hv; simpa only [q', if_neg hv] using ha v\n",
+      "      · intro ha v hv; simpa only [q', ite_eq_right hv] using ha v\n"
+    ],
+    [
+      195,
+      "        · funext; simp only [q', if_pos hv, Rule.rhs, add_zero]\n        · simpa only [q', if_neg hv] using ha v hv\n",
+      "        · funext; simp only [q', ite_eq_left hv, Rule.rhs, add_zero]\n        · simpa only [q', ite_eq_right hv] using ha v hv\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Compile.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      151,
+      "      rw [factor, if_pos]\n",
+      "      rw [factor, ite_eq_left]\n"
+    ],
+    [
+      169,
+      "      rw [factor, if_neg bad]; simp\n",
+      "      rw [factor, ite_eq_right bad]; simp\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Dispatch.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      122,
+      "      simp only [per, if_neg no]\n",
+      "      simp only [per, ite_eq_right no]\n"
+    ],
+    [
+      130,
+      "    · rw [if_pos m]\n",
+      "    · rw [ite_eq_left m]\n"
+    ],
+    [
+      136,
+      "        rw [per, if_pos m, if_neg hn]; simp\n",
+      "        rw [per, ite_eq_left m, ite_eq_right hn]; simp\n"
+    ],
+    [
+      145,
+      "    · rw [if_neg m]\n",
+      "    · rw [ite_eq_right m]\n"
+    ],
+    [
+      150,
+      "      rw [per, if_neg m]\n",
+      "      rw [per, ite_eq_right m]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Gather.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      94,
+      "  · simp only [keyRow, valRow, dif_pos t, pid]\n",
+      "  · simp only [keyRow, valRow, dite_eq_left t, pid]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Net.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      169,
+      "      intro l _; rw [cell, if_pos (reg _ _)]; simp [pe, hi]\n",
+      "      intro l _; rw [cell, ite_eq_left (reg _ _)]; simp [pe, hi]\n"
+    ],
+    [
+      182,
+      "      rw [cell, if_pos (reg _ _), if_pos (show port (base k) = 0 from pe _ _),\n",
+      "      rw [cell, ite_eq_left (reg _ _), ite_eq_left (show port (base k) = 0 from pe _ _),\n"
+    ],
+    [
+      189,
+      "      rw [cell, if_neg h]; simp\n",
+      "      rw [cell, ite_eq_right h]; simp\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Parallel.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      154,
+      "    rw [if_pos (Or.inr (by simp))]\n",
+      "    rw [ite_eq_left (Or.inr (by simp))]\n"
+    ],
+    [
+      172,
+      "    rw [widenFill, if_pos hi, if_pos (hi.imp_right fun _ => by omega)]\n",
+      "    rw [widenFill, ite_eq_left hi, ite_eq_left (hi.imp_right fun _ => by omega)]\n"
+    ],
+    [
+      176,
+      "  rw [widenFill, if_neg hi,\n",
+      "  rw [widenFill, ite_eq_right hi,\n"
+    ],
+    [
+      224,
+      "  rw [h, if_pos (.inr (Fin.isLt _))]\n",
+      "  rw [h, ite_eq_left (.inr (Fin.isLt _))]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Program.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      70,
+      "    rw [if_pos ok, out]\n",
+      "    rw [ite_eq_left ok, out]\n"
+    ],
+    [
+      72,
+      "    have ok : Sat p d := by by_contra h; exact hd (if_neg h)\n",
+      "    have ok : Sat p d := by by_contra h; exact hd (ite_eq_right h)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Diag/Trial.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      88,
+      "  rw [if_neg hi]; simp\n",
+      "  rw [ite_eq_right hi]; simp\n"
+    ],
+    [
+      116,
+      "  rw [if_pos ok]\n",
+      "  rw [ite_eq_left ok]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Euc/Cycle.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      86,
+      "  · rw [if_pos (Fin.ext z), d_comm]\n",
+      "  · rw [ite_eq_left (Fin.ext z), d_comm]\n"
+    ],
+    [
+      134,
+      "      if_pos (Finset.mem_univ _)]\n",
+      "      ite_eq_left (Finset.mem_univ _)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Euc/Polish.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      26,
+      "  rw [if_pos e, two_mul]\n",
+      "  rw [ite_eq_left e, two_mul]\n"
+    ],
+    [
+      78,
+      "    simp only [f, Sum.elim_inl, loc_sq c0, if_pos e]\n",
+      "    simp only [f, Sum.elim_inl, loc_sq c0, ite_eq_left e]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Euc/Word.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      110,
+      "        _ ≤ _ := by gcongr; norm_num\n",
+      "        _ ≤ _ := by gcongr\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Near.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Sign.Basic\n",
+      "public import Mathlib.Basic.Sign.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Oom/Arithmetic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      63,
+      "theorem L_pos {x : ℕ} (hx : 0 < x) : L x = Real.logb 2 x := if_neg hx.ne'\n",
+      "theorem L_pos {x : ℕ} (hx : 0 < x) : L x = Real.logb 2 x := ite_eq_right hx.ne'\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Oom/FM.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Auction.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      95,
+      "  rw [Tile.req, if_pos hi]\n",
+      "  rw [Tile.req, ite_eq_left hi]\n"
+    ],
+    [
+      154,
+      "    exact sum_eq_zero fun _ _ => prod_eq_zero (mem_univ b) (if_neg hb)\n",
+      "    exact sum_eq_zero fun _ _ => prod_eq_zero (mem_univ b) (ite_eq_right hb)\n"
+    ],
+    [
+      170,
+      "  rw [x.cash_eq, if_pos hz]\n",
+      "  rw [x.cash_eq, ite_eq_left hz]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Bench.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      166,
+      "  · simp only [arc, origin, if_neg h]; exact Function.injective_id (α := f.B)\n",
+      "  · simp only [arc, origin, ite_eq_right h]; exact Function.injective_id (α := f.B)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Cell.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      135,
+      "        refine prod_le_prod (fun _ _ => abs_nonneg _) fun c _ => ?_\n",
+      "        refine prod_le_prod₀ (fun _ _ => abs_nonneg _) fun c _ => ?_\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Finale.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      35,
+      "  exact congrArg Signed.val (dif_pos (by oom [hw, win]))\n",
+      "  exact congrArg Signed.val (dite_eq_left (by oom [hw, win]))\n"
+    ],
+    [
+      104,
+      "    rw [eval v key hv d need, h, yes, if_pos valid, one_mul]\n",
+      "    rw [eval v key hv d need, h, yes, ite_eq_left valid, one_mul]\n"
+    ],
+    [
+      109,
+      "      rw [eval v key hv d need, (mem_filter.mp h).2, yes, if_neg invalid, zero_mul, mul_zero]\n",
+      "      rw [eval v key hv d need, (mem_filter.mp h).2, yes, ite_eq_right invalid, zero_mul, mul_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Geo/Bill.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      143,
+      "    · rw [if_pos hi]\n",
+      "    · rw [ite_eq_left hi]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Geo/Bundle.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      97,
+      "  rw [dif_pos hx, dif_pos hy] at h\n",
+      "  rw [dite_eq_left hx, dite_eq_left hy] at h\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Geo/Discount.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      62,
+      "    rw [cap, if_pos ⟨m, h⟩]\n",
+      "    rw [cap, ite_eq_left ⟨m, h⟩]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Geo/RefreshRoutes.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      50,
+      "  rw [direction, step, link, dif_pos h]\n",
+      "  rw [direction, step, link, dite_eq_left h]\n"
+    ],
+    [
+      75,
+      "      rw [sent, direction, step, link, dif_neg h]\n",
+      "      rw [sent, direction, step, link, dite_eq_right h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Geo/Strategy.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      82,
+      "    · rw [h]; gcongr; norm_num\n",
+      "    · rw [h]; gcongr\n"
+    ],
+    [
+      126,
+      "  · rw [if_pos h, dif_pos h, h, Fin.val_zero]\n",
+      "  · rw [ite_eq_left h, dite_eq_left h, h, Fin.val_zero]\n"
+    ],
+    [
+      137,
+      "  · rw [if_neg h, dif_neg h]\n",
+      "  · rw [ite_eq_right h, dite_eq_right h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Group.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      34,
+      "  · exact mem_grid.mpr fun s => mem_filter.mpr ⟨mem_univ _, fun _ h => if_neg h⟩\n",
+      "  · exact mem_grid.mpr fun s => mem_filter.mpr ⟨mem_univ _, fun _ h => ite_eq_right h⟩\n"
+    ],
+    [
+      40,
+      "  · intro x _; funext i; exact if_pos rfl\n",
+      "  · intro x _; funext i; exact ite_eq_left rfl\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Iteration.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      112,
+      "      rw [ratio, if_neg ne, one_mul]\n",
+      "      rw [ratio, ite_eq_right ne, one_mul]\n"
+    ],
+    [
+      122,
+      "  rw [ratio, if_pos (show z.val = s.last from rfl)]\n",
+      "  rw [ratio, ite_eq_left (show z.val = s.last from rfl)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Keys.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      48,
+      "  · exact (hf i k s (t.trans_le b)).trans (if_pos t)\n  · exact (hf i k (a.trans s) t).trans (if_neg (not_lt_of_ge s))\n",
+      "  · exact (hf i k s (t.trans_le b)).trans (ite_eq_left t)\n  · exact (hf i k (a.trans s) t).trans (ite_eq_right (not_lt_of_ge s))\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Layer.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      149,
+      "    · rw [Draft.pay, if_pos ((m.valid_iff v x i j).mpr q), if_pos q]\n",
+      "    · rw [Draft.pay, ite_eq_left ((m.valid_iff v x i j).mpr q), ite_eq_left q]\n"
+    ],
+    [
+      151,
+      "    · rw [Draft.pay, if_neg (mt (m.valid_iff v x i j).mp q), if_neg q]\n",
+      "    · rw [Draft.pay, ite_eq_right (mt (m.valid_iff v x i j).mp q), ite_eq_right q]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Maps.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      37,
+      "  gcongr <;> oom\n",
+      "  gcongr ; oom\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Offer.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      107,
+      "  rw [Panel.cash, if_pos (show (t.panel F).valid z from hz), t.panel_eval F h z hz]\n",
+      "  rw [Panel.cash, ite_eq_left (show (t.panel F).valid z from hz), t.panel_eval F h z hz]\n"
+    ],
+    [
+      142,
+      "    · intro z hz; exact if_neg hz\n",
+      "    · intro z hz; exact ite_eq_right hz\n"
+    ],
+    [
+      156,
+      "        rw [Panel.cash, if_neg (show ¬(t.panel F).valid z from hz), zero_mul]\n",
+      "        rw [Panel.cash, ite_eq_right (show ¬(t.panel F).valid z from hz), zero_mul]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Order.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      42,
+      "  · simp only [output, if_pos h, Option.elim_some, Scale.Roster.eval, list,\n",
+      "  · simp only [output, ite_eq_left h, Option.elim_some, Scale.Roster.eval, list,\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Page.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      80,
+      "  rw [read, dif_pos hx, read, dif_pos hy] at e\n",
+      "  rw [read, dite_eq_left hx, read, dite_eq_left hy] at e\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Prefix.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      62,
+      "    rw [this, if_pos rfl] at he\n",
+      "    rw [this, ite_eq_left rfl] at he\n"
+    ],
+    [
+      64,
+      "    simp only [← he, dif_pos (spool w i).isLt]\n",
+      "    simp only [← he, dite_eq_left (spool w i).isLt]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Row.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      79,
+      "    exact prod_le_prod (fun _ _ => abs_nonneg _) (fun z _ => h z ..)\n",
+      "    exact prod_le_prod₀ (fun _ _ => abs_nonneg _) (fun z _ => h z ..)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Sale.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      82,
+      "  exact prod_le_one (fun _ _ => abs_nonneg _) fun _ _ => t.slot_small h ..\n",
+      "  exact prod_le_one₀ (fun _ _ => abs_nonneg _) fun _ _ => t.slot_small h ..\n"
+    ],
+    [
+      86,
+      "  refine prod_le_one (fun _ _ => abs_nonneg _) fun _ _ => ?_\n",
+      "  refine prod_le_one₀ (fun _ _ => abs_nonneg _) fun _ _ => ?_\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Seed.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      83,
+      "  refine prod_le_one (fun _ _ => abs_nonneg _) fun b _ => ?_\n",
+      "  refine prod_le_one₀ (fun _ _ => abs_nonneg _) fun b _ => ?_\n"
+    ],
+    [
+      116,
+      "    rw [size, if_neg]\n",
+      "    rw [size, ite_eq_right]\n"
+    ],
+    [
+      139,
+      "    · rw [if_pos h] at hx' hy'\n",
+      "    · rw [ite_eq_left h] at hx' hy'\n"
+    ],
+    [
+      145,
+      "    · rw [if_neg h, pow_zero] at hx' hy'\n",
+      "    · rw [ite_eq_right h, pow_zero] at hx' hy'\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Start.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      172,
+      "    rw [audit, if_pos trivial]\n",
+      "    rw [audit, ite_eq_left trivial]\n"
+    ],
+    [
+      184,
+      "    simp_rw [sum_ite_eq' univ, if_pos (mem_univ _), Stock.value, eq]\n",
+      "    simp_rw [sum_ite_eq' univ, ite_eq_left (mem_univ _), Stock.value, eq]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Stock.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      141,
+      "  rw [show yes (∀ i, P i) = 0 from if_neg h]\n",
+      "  rw [show yes (∀ i, P i) = 0 from ite_eq_right h]\n"
+    ],
+    [
+      143,
+      "  exact prod_eq_zero (mem_univ i) (if_neg hi)\n",
+      "  exact prod_eq_zero (mem_univ i) (ite_eq_right hi)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Survey.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      46,
+      "  rw [vote, choose, dif_pos h]\n",
+      "  rw [vote, choose, dite_eq_left h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Press/Transfer.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      90,
+      "      exact if_pos (And.intro hi hl)\n",
+      "      exact ite_eq_left (And.intro hi hl)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Sign.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Sign.Basic\n",
+      "public import Mathlib.Basic.Sign.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Assemble/CellProof.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      40,
+      "  · rw [if_pos e]\n",
+      "  · rw [ite_eq_left e]\n"
+    ],
+    [
+      43,
+      "    apply if_pos\n",
+      "    apply ite_eq_left\n"
+    ],
+    [
+      47,
+      "  · rw [if_neg e]\n",
+      "  · rw [ite_eq_right e]\n"
+    ],
+    [
+      206,
+      "    · simp only [if_pos e]\n",
+      "    · simp only [ite_eq_left e]\n"
+    ],
+    [
+      209,
+      "    · simp only [if_neg e]\n",
+      "    · simp only [ite_eq_right e]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Assemble/Cut.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      54,
+      "    · rw [if_pos safe]\n    · rw [if_neg safe]\n",
+      "    · rw [ite_eq_left safe]\n    · rw [ite_eq_right safe]\n"
+    ],
+    [
+      59,
+      "  next pass => rw [if_neg (show ¬ s.Safe (s.total a) from fun h => pass h.1)]\n",
+      "  next pass => rw [ite_eq_right (show ¬ s.Safe (s.total a) from fun h => pass h.1)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Assemble/Finish.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      30,
+      "      rw [resize, dif_pos (i.isLt.trans_le e)]\n",
+      "      rw [resize, dite_eq_left (i.isLt.trans_le e)]\n"
+    ],
+    [
+      36,
+      "      rw [resize, dif_neg this, valid_none]\n",
+      "      rw [resize, dite_eq_right this, valid_none]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Assemble/GridView.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      48,
+      "  · rw [if_pos rfl, edge_center, bits, tailFee]\n",
+      "  · rw [ite_eq_left rfl, edge_center, bits, tailFee]\n"
+    ],
+    [
+      50,
+      "    rw [if_neg ne, dist_self, zero_mul]\n",
+      "    rw [ite_eq_right ne, dist_self, zero_mul]\n"
+    ],
+    [
+      59,
+      "  · exact (r.2 0).2 (if_pos rfl).symm\n",
+      "  · exact (r.2 0).2 (ite_eq_left rfl).symm\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Assemble/Paths.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      111,
+      "  apply if_pos\n",
+      "  apply ite_eq_left\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Assemble/Waste.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      72,
+      "  · simp only [if_pos ok]\n",
+      "  · simp only [ite_eq_left ok]\n"
+    ],
+    [
+      79,
+      "  · simp only [if_neg ok]\n",
+      "  · simp only [ite_eq_right ok]\n"
+    ],
+    [
+      90,
+      "    · simp only [if_pos hw]\n",
+      "    · simp only [ite_eq_left hw]\n"
+    ],
+    [
+      92,
+      "    · simp only [if_neg hw]\n",
+      "    · simp only [ite_eq_right hw]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Box/Courier.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      58,
+      "  · rw [masked, if_neg]\n",
+      "  · rw [masked, ite_eq_right]\n"
+    ],
+    [
+      74,
+      "    simp only [chunks, lin, Fin.val_castLE, dif_pos q.isLt, Fin.eta, pack] at eq\n",
+      "    simp only [chunks, lin, Fin.val_castLE, dite_eq_left q.isLt, Fin.eta, pack] at eq\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Box/Letters.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      114,
+      "    rw [widen, dif_neg this]\n",
+      "    rw [widen, dite_eq_right this]\n"
+    ],
+    [
+      118,
+      "    rw [widen, dif_pos this]\n",
+      "    rw [widen, dite_eq_left this]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Box/Machine.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      57,
+      "  · rw [if_pos e, and_iff_right e, Layer.panel, ← SignType.coe_mul]\n",
+      "  · rw [ite_eq_left e, and_iff_right e, Layer.panel, ← SignType.coe_mul]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Box/Seal.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      24,
+      "lemma check_yes {P : Prop} (h : P) : check P = 1 := if_pos h\nlemma check_no {P : Prop} (h : ¬P) : check P = 0 := if_neg h\n",
+      "lemma check_yes {P : Prop} (h : P) : check P = 1 := ite_eq_left h\nlemma check_no {P : Prop} (h : ¬P) : check P = 0 := ite_eq_right h\n"
+    ],
+    [
+      152,
+      "  · intro i t h; exact if_pos h\n  · intro a t h; exact if_pos ⟨t, h⟩\n",
+      "  · intro i t h; exact ite_eq_left h\n  · intro a t h; exact ite_eq_left ⟨t, h⟩\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Radix/Coin.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      64,
+      "  · simp only [if_pos h]\n",
+      "  · simp only [ite_eq_left h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Radix/Local.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      39,
+      "  simp only [pad, dif_pos hj] at this\n",
+      "  simp only [pad, dite_eq_left hj] at this\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Radix/Pair.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      103,
+      "  · simp only [if_pos b] at *\n",
+      "  · simp only [ite_eq_left b] at *\n"
+    ],
+    [
+      110,
+      "  · simp only [if_neg b] at *\n",
+      "  · simp only [ite_eq_right b] at *\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Radix/Peel.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      44,
+      "    simp only [if_pos h, if_pos (show hits t x j from ⟨e, a, b⟩)]\n",
+      "    simp only [ite_eq_left h, ite_eq_left (show hits t x j from ⟨e, a, b⟩)]\n"
+    ],
+    [
+      49,
+      "  · simp only [if_neg h, add_zero]\n",
+      "  · simp only [ite_eq_right h, add_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Speed/Radix/Repair.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      37,
+      "  · simp only [Equiv.Perm.ofSubtype_apply_of_mem e h, zone, dif_pos h]; rfl\n  · simp only [Equiv.Perm.ofSubtype_apply_of_not_mem e h, zone, dif_neg h]\n",
+      "  · simp only [Equiv.Perm.ofSubtype_apply_of_mem e h, zone, dite_eq_left h]; rfl\n  · simp only [Equiv.Perm.ofSubtype_apply_of_not_mem e h, zone, dite_eq_right h]\n"
+    ],
+    [
+      58,
+      "    simp only [zone, dif_neg pi]; exact outside _ pi\n  simp only [zone, dif_pos pi, gatherColor]\n",
+      "    simp only [zone, dite_eq_right pi]; exact outside _ pi\n  simp only [zone, dite_eq_left pi, gatherColor]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Buy.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      70,
+      "      ⟨(qty_single ..).le, by rw [mark_single, if_pos ha0],\n",
+      "      ⟨(qty_single ..).le, by rw [mark_single, ite_eq_left ha0],\n"
+    ],
+    [
+      123,
+      "  · rw [map_add, mark_single, if_neg (ne_of_gt ha), zero_add]\n",
+      "  · rw [map_add, mark_single, ite_eq_right (ne_of_gt ha), zero_add]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Display.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      27,
+      "      rw [ask, if_neg, zero_mul]\n",
+      "      rw [ask, ite_eq_right, zero_mul]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Emit.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      38,
+      "  rw [if_neg h]\n",
+      "  rw [ite_eq_right h]\n"
+    ],
+    [
+      43,
+      "  exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg (fun g => d (g j)))\n",
+      "  exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right (fun g => d (g j)))\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Invoice.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      93,
+      "  · simp only [if_pos c]\n",
+      "  · simp only [ite_eq_left c]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Public.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      68,
+      "    exact funext fun i => congrFun e ⟨i.val, by rw [publicLen, if_pos ha]; exact i.isLt⟩)\n",
+      "    exact funext fun i => congrFun e ⟨i.val, by rw [publicLen, ite_eq_left ha]; exact i.isLt⟩)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Ribbon.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      56,
+      "  simp only [take, padTo, dif_pos (by omega : i.val < n)]\n",
+      "  simp only [take, padTo, dite_eq_left (by omega : i.val < n)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Stamp/Settle.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      84,
+      "    (hi.trans (by gcongr <;> omega)) rs_coeff\n",
+      "    (hi.trans (by gcongr ; omega)) rs_coeff\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Wire/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      359,
+      "  · rw [dif_pos h]\n",
+      "  · rw [dite_eq_left h]\n"
+    ],
+    [
+      361,
+      "  · rw [dif_neg h]\n",
+      "  · rw [dite_eq_right h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Flats/Wire/Bus.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      229,
+      "      · rw [if_neg (by change false ≠ true; decide)]; intro; rfl\n      · rw [if_pos (by rfl)]; exact ⟨a, rfl⟩\n",
+      "      · rw [ite_eq_right (by change false ≠ true; decide)]; intro; rfl\n      · rw [ite_eq_left (by rfl)]; exact ⟨a, rfl⟩\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/Money/Lin.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      4,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Basic/Norm.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      30,
+      "lemma c_arch (h : C.arch) : C.c = C.lam / 2 := if_pos h\n",
+      "lemma c_arch (h : C.arch) : C.c = C.lam / 2 := ite_eq_left h\n"
+    ],
+    [
+      32,
+      "lemma c_nonarch (h : ¬ C.arch) : C.c = 0 := if_neg h\n",
+      "lemma c_nonarch (h : ¬ C.arch) : C.c = 0 := ite_eq_right h\n"
+    ],
+    [
+      80,
+      "  have : (cold K).abv a = 1 := if_neg ha\n",
+      "  have : (cold K).abv a = 1 := ite_eq_right ha\n"
+    ],
+    [
+      153,
+      "  rw [F, magnitude, if_neg h]; exact Real.iSup_le hT ha\n",
+      "  rw [F, magnitude, ite_eq_right h]; exact Real.iSup_le hT ha\n"
+    ],
+    [
+      162,
+      "  rw [Fs, magnitude, if_neg h]\n",
+      "  rw [Fs, magnitude, ite_eq_right h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Cloud/Arithmetic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      64,
+      "    rw [(k v).isom, logBot, if_neg (v.abv.pos ha).ne']\n",
+      "    rw [(k v).isom, logBot, ite_eq_right (v.abv.pos ha).ne']\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Coffer/Stripe.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      77,
+      "    exact Finset.prod_le_prod (fun _ _ => by positivity) (fun y _ => h y)\n",
+      "    exact Finset.prod_le_prod₀ (fun _ _ => by positivity) (fun y _ => h y)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Core/Local.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      115,
+      "      exact (Finset.prod_eq_one fun _ _ => if_pos ⟨x, hx, L.refl ..⟩).symm\n",
+      "      exact (Finset.prod_eq_one fun _ _ => ite_eq_left ⟨x, hx, L.refl ..⟩).symm\n"
+    ],
+    [
+      119,
+      "      exact (Finset.prod_eq_zero (L.finite_supp.mem_toFinset.mpr ham) (if_neg ha)).symm\n",
+      "      exact (Finset.prod_eq_zero (L.finite_supp.mem_toFinset.mpr ham) (ite_eq_right ha)).symm\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Core/Project.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      100,
+      "    · rw [if_pos e, Set.indicator_of_notMem (by simpa [e] using h)]\n",
+      "    · rw [ite_eq_left e, Set.indicator_of_notMem (by simpa [e] using h)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Defs.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      50,
+      "      rw [if_neg ha]\n",
+      "      rw [ite_eq_right ha]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Exact/Convert.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      43,
+      "  rw [v, p.ρ_of ne, OAI.NumberTheory.ExtendedRiemannHypothesis.logBot, if_neg (by positivity), Real.log_rpow (by norm_num)]\n",
+      "  rw [v, p.ρ_of ne, OAI.NumberTheory.ExtendedRiemannHypothesis.logBot, ite_eq_right (by positivity), Real.log_rpow (by norm_num)]\n"
+    ],
+    [
+      106,
+      "  · rw [SoftEq, if_neg (lt_irrefl _)] at h\n",
+      "  · rw [SoftEq, ite_eq_right (lt_irrefl _)] at h\n"
+    ],
+    [
+      113,
+      "  · rw [SoftEq, if_pos hw] at h\n",
+      "  · rw [SoftEq, ite_eq_left hw] at h\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Exact/Exists.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      46,
+      "  · rw [Tariff.F, Tariff.magnitude, if_pos (show C.arch from rfl),\n",
+      "  · rw [Tariff.F, Tariff.magnitude, ite_eq_left (show C.arch from rfl),\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Extract/Package.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      71,
+      "      (by rw [show V i = U i from if_pos hi]; exact hi)\n  · rw [show V i = 0 from if_neg hi, H.val_eq_bot.mpr rfl, WithBot.add_bot]\n",
+      "      (by rw [show V i = U i from ite_eq_left hi]; exact hi)\n  · rw [show V i = 0 from ite_eq_right hi, H.val_eq_bot.mpr rfl, WithBot.add_bot]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Norm/Kron.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      162,
+      "  rw [F, magnitude, if_pos h, finsum_eq_sum_of_fintype,\n",
+      "  rw [F, magnitude, ite_eq_left h, finsum_eq_sum_of_fintype,\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Norm/Mass.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      93,
+      "      magnitude, if_pos h, finsum_eq_sum_of_fintype, Real.sq_sqrt (by positivity)]\n",
+      "      magnitude, ite_eq_left h, finsum_eq_sum_of_fintype, Real.sq_sqrt (by positivity)]\n"
+    ],
+    [
+      98,
+      "  rw [C.charge_le (C.magnitude_nonneg hf), magnitude, if_neg h]\n",
+      "  rw [C.charge_le (C.magnitude_nonneg hf), magnitude, ite_eq_right h]\n"
+    ],
+    [
+      199,
+      "  rw [soft_single _ (p i), if_pos rfl]\n  exact fun j h => if_neg (Ne.symm h)\n",
+      "  rw [soft_single _ (p i), ite_eq_left rfl]\n  exact fun j h => ite_eq_right (Ne.symm h)\n"
+    ],
+    [
+      212,
+      "      exact hj.trans (by simpa only [F, if_pos rj] using OAI.NumberTheory.ExtendedRiemannHypothesis.le_soft hw (F i) j)\n",
+      "      exact hj.trans (by simpa only [F, ite_eq_left rj] using OAI.NumberTheory.ExtendedRiemannHypothesis.le_soft hw (F i) j)\n"
+    ],
+    [
+      219,
+      "        · exact (if_pos h).le\n        · exact fun k hk => if_neg fun rk => hk (hi k i j rk h)\n",
+      "        · exact (ite_eq_left h).le\n        · exact fun k hk => ite_eq_right fun rk => hk (hi k i j rk h)\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Parity/Test.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      113,
+      "  · rw [View.push_of_notMem _ _ h, probe, sync, if_neg]\n",
+      "  · rw [View.push_of_notMem _ _ h, probe, sync, ite_eq_right]\n"
+    ]
+  ],
+  "OAI/NumberTheory/HeckeWeil/T/Width/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      31,
+      "lemma width_empty : width (∅ : Finset E) = 0 := dif_neg Finset.not_nonempty_empty\n",
+      "lemma width_empty : width (∅ : Finset E) = 0 := dite_eq_right Finset.not_nonempty_empty\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Arith/Place/Product.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      248,
+      "      of_not_not fun h => hu (if_neg (show u ≠ v from h))\n",
+      "      of_not_not fun h => hu (ite_eq_right (show u ≠ v from h))\n"
+    ],
+    [
+      288,
+      "  · exact (finite_base K v.base).subset fun u hu => of_not_not fun h => hu (if_neg h)\n",
+      "  · exact (finite_base K v.base).subset fun u hu => of_not_not fun h => hu (ite_eq_right h)\n"
+    ],
+    [
+      310,
+      "    (finite_base K none).subset fun w hw => of_not_not fun h => hw (if_neg h)\n",
+      "    (finite_base K none).subset fun w hw => of_not_not fun h => hw (ite_eq_right h)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/Score/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      386,
+      "    simpa using Finset.prod_le_prod (s := Finset.univ)\n",
+      "    simpa using Finset.prod_le_prod₀ (s := Finset.univ)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/Score/Sectors.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      94,
+      "  have he : sect L x = q := by_contra fun h => hx (if_neg h)\n",
+      "  have he : sect L x = q := by_contra fun h => hx (ite_eq_right h)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/TensorCost/Copy.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      73,
+      "    rw [Finset.sum_ite_eq' _ i, if_pos (Finset.mem_univ _)]\n",
+      "    rw [Finset.sum_ite_eq' _ i, ite_eq_left (Finset.mem_univ _)]\n"
+    ],
+    [
+      268,
+      "    · exact (if_neg fun h => by have := h.1; contradiction).symm\n  · exact (if_neg fun h => by have := h.2; contradiction).symm\n",
+      "    · exact (ite_eq_right fun h => by have := h.1; contradiction).symm\n  · exact (ite_eq_right fun h => by have := h.2; contradiction).symm\n"
+    ],
+    [
+      285,
+      "    rw [dif_pos hq]\n",
+      "    rw [dite_eq_left hq]\n"
+    ],
+    [
+      341,
+      "      next hw => exact Finset.prod_congr rfl (fun i _ => if_pos (hw i))\n",
+      "      next hw => exact Finset.prod_congr rfl (fun i _ => ite_eq_left (hw i))\n"
+    ],
+    [
+      344,
+      "        exact Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)\n",
+      "        exact Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/TensorCost/GaussianWidth.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      341,
+      "  rw [support, dif_pos hn]\n",
+      "  rw [support, dite_eq_left hn]\n"
+    ],
+    [
+      355,
+      "  · rw [support, dif_pos (hS.add hT)]\n",
+      "  · rw [support, dite_eq_left (hS.add hT)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/TensorCost/Profiles.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      101,
+      "  exact Finset.prod_le_prod (fun _ _ => v.nonneg ..) (fun i _ => h i)\n",
+      "  exact Finset.prod_le_prod₀ (fun _ _ => v.nonneg ..) (fun i _ => h i)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/CAT/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      424,
+      "  rw [project, dif_pos hex]\n",
+      "  rw [project, dite_eq_left hex]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/Cube/Geodesic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      226,
+      "        simp only [Between, Price.d_pull, g, if_neg hx, if_neg hy]\n",
+      "        simp only [Between, Price.d_pull, g, ite_eq_right hx, ite_eq_right hy]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/Cube/Grid.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      29,
+      "@[simp] lemma step_self (i : ι) (k : ℕ) : step i k i = k := if_pos rfl\n",
+      "@[simp] lemma step_self (i : ι) (k : ℕ) : step i k i = k := ite_eq_left rfl\n"
+    ],
+    [
+      31,
+      "lemma step_of_ne {j i : ι} (h : j ≠ i) (k : ℕ) : step i k j = 0 := if_neg h\n",
+      "lemma step_of_ne {j i : ι} (h : j ≠ i) (k : ℕ) : step i k j = 0 := ite_eq_right h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/Cube/Scaffold.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      56,
+      "    exact prod_ne_zero_iff.mp h s (mem_univ _) (if_neg e)\n",
+      "    exact prod_ne_zero_iff.mp h s (mem_univ _) (ite_eq_right e)\n"
+    ],
+    [
+      60,
+      "    exact if_pos (k s)\n",
+      "    exact ite_eq_left (k s)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/FiniteGeneration.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/Local.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      155,
+      "  refine lt_of_le_of_lt (Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun σ _ => ?_) h\n",
+      "  refine lt_of_le_of_lt (Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun σ _ => ?_) h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/Signs.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      233,
+      "        exact (Finset.prod_eq_zero (Finset.mem_univ s) (if_neg hs)).symm\n",
+      "        exact (Finset.prod_eq_zero (Finset.mem_univ s) (ite_eq_right hs)).symm\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      154,
+      "lemma ρ_of {x} (h : x ≠ 0) : p.ρ x = 2 ^ p x := if_neg h\n",
+      "lemma ρ_of {x} (h : x ≠ 0) : p.ρ x = 2 ^ p x := ite_eq_right h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Labels.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      471,
+      "    dif_pos (by assumption)\n",
+      "    dite_eq_left (by assumption)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Menu.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      301,
+      "  have z : f 0 = 0 := dif_neg (not_not.mpr rfl)\n  have s {x} (h : x ≠ 0) : f x = v (Menu.single x h) := dif_pos h\n",
+      "  have z : f 0 = 0 := dite_eq_right (not_not.mpr rfl)\n  have s {x} (h : x ≠ 0) : f x = v (Menu.single x h) := dite_eq_left h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Tensor.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      357,
+      "@[simp] lemma supp_zero : (0 : Obj K S).supp = ∅ := if_pos rfl\n",
+      "@[simp] lemma supp_zero : (0 : Obj K S).supp = ∅ := ite_eq_left rfl\n"
+    ],
+    [
+      360,
+      "  rw [supp, if_neg hr]\n",
+      "  rw [supp, ite_eq_right hr]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Shared/Batcher.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      263,
+      "  · rw [if_pos (show i < n by omega), Nat.mod_eq_of_lt (by omega), decide_eq_decide]\n",
+      "  · rw [ite_eq_left (show i < n by omega), Nat.mod_eq_of_lt (by omega), decide_eq_decide]\n"
+    ],
+    [
+      516,
+      "  rw [if_pos (by have := Nat.two_pow_pos k; omega)]\n",
+      "  rw [ite_eq_left (by have := Nat.two_pow_pos k; omega)]\n"
+    ],
+    [
+      528,
+      "    if_neg (by omega)]\n",
+      "    ite_eq_right (by omega)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Shared/SpectralBooks/Extraction.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      232,
+      "  rw [Matrix.det_mul_column, pairing, stateMinor, dif_pos h, pairingSign, pow_add]\n",
+      "  rw [Matrix.det_mul_column, pairing, stateMinor, dite_eq_left h, pairingSign, pow_add]\n"
+    ],
+    [
+      404,
+      "    rw [if_pos rfl]\n",
+      "    rw [ite_eq_left rfl]\n"
+    ],
+    [
+      417,
+      "  · rw [if_neg he]\n",
+      "  · rw [ite_eq_right he]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Shared/SpectralBooks/Fermion.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      163,
+      "  · simp only [if_pos he]\n",
+      "  · simp only [ite_eq_left he]\n"
+    ],
+    [
+      286,
+      "  rw [stateMinor, dif_pos hJ]\n",
+      "  rw [stateMinor, dite_eq_left hJ]\n"
+    ],
+    [
+      352,
+      "  · rw [stateMinor, dif_neg hJ]\n",
+      "  · rw [stateMinor, dite_eq_right hJ]\n"
+    ],
+    [
+      377,
+      "  rw [dif_pos rfl]\n",
+      "  rw [dite_eq_left rfl]\n"
+    ],
+    [
+      398,
+      "  · simp only [pascalMinor, stateMinor, dif_pos hc, Matrix.det_apply', Matrix.of_apply] at h\n",
+      "  · simp only [pascalMinor, stateMinor, dite_eq_left hc, Matrix.det_apply', Matrix.of_apply] at h\n"
+    ],
+    [
+      497,
+      "      exact hn (by rw [pascalMinor, stateMinor, dif_neg hc])\n",
+      "      exact hn (by rw [pascalMinor, stateMinor, dite_eq_right hc])\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Shared/SpectralBooks/Kernel.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      255,
+      "  exact Finsupp.mapDomain_apply Nat.castEmbedding.injective _ n\n",
+      "  exact Finsupp.mapDomain_apply_of_injective Nat.castEmbedding.injective _ n\n"
+    ],
+    [
+      726,
+      "  · simp only [mixedNormal, if_pos h, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,\n",
+      "  · simp only [mixedNormal, ite_eq_left h, AddMonoidAlgebra.one_def, AddMonoidAlgebra.coeff_single,\n"
+    ],
+    [
+      750,
+      "  · simpa only [if_neg hp] using eventually_coeff_clear_partial f g a _ _\n",
+      "  · simpa only [ite_eq_right hp] using eventually_coeff_clear_partial f g a _ _\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Shared/SpectralBooks/Sector.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      4,
+      "public import Mathlib.Analysis.Seminorm\n",
+      "public import Mathlib.Analysis.Normed.Module.Seminorm.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Shared/SpectralBooks/Wick.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      854,
+      "    rw [if_pos (rfl : r = r), Matrix.one_apply]\n",
+      "    rw [ite_eq_left (rfl : r = r), Matrix.one_apply]\n"
+    ],
+    [
+      868,
+      "    rw [if_neg hrs, Matrix.zero_apply]\n",
+      "    rw [ite_eq_right hrs, Matrix.zero_apply]\n"
+    ],
+    [
+      872,
+      "    · rw [if_pos hb, if_pos hb, wedgeSign_insert _ hr, wedgeSign_erase _ hs]\n",
+      "    · rw [ite_eq_left hb, ite_eq_left hb, wedgeSign_insert _ hr, wedgeSign_erase _ hs]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/Clip.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      56,
+      "  exact prod_le_prod (fun i _ => abs_nonneg _) h\n",
+      "  exact prod_le_prod₀ (fun i _ => abs_nonneg _) h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DSL.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Finite.Prod\npublic import Mathlib.Data.Finite.Sum\npublic import Mathlib.Data.Finite.Sigma\n",
+      "public import Mathlib.Basic.Finite.Prod\npublic import Mathlib.Basic.Finite.Sum\npublic import Mathlib.Basic.Finite.Sigma\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DSLGrid.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      294,
+      "  rw [finprod_eq_single _ (0,0) (fun _ hv => if_neg hv), if_pos rfl]\n",
+      "  rw [finprod_eq_single _ (0,0) (fun _ hv => ite_eq_right hv), ite_eq_left rfl]\n"
+    ],
+    [
+      310,
+      "  · exact fun u hu => if_neg (fun h => hu (range_of_valid L h.1))\n",
+      "  · exact fun u hu => ite_eq_right (fun h => hu (range_of_valid L h.1))\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DSLLogic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      654,
+      "        · rw [if_neg (by intro h0; cases h0)]\n",
+      "        · rw [ite_eq_right (by intro h0; cases h0)]\n"
+    ],
+    [
+      656,
+      "        · rw [if_pos (by rfl)]\n",
+      "        · rw [ite_eq_left (by rfl)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DiskBasic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      262,
+      "  dif_neg hd\n",
+      "  dite_eq_right hd\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DiskCable.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      46,
+      "        rw [if_pos rfl]\n",
+      "        rw [ite_eq_left rfl]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DiskEuler.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      438,
+      "      exact dif_pos d.property\n",
+      "      exact dite_eq_left d.property\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/DiskRouting.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      65,
+      "      rw [List.map_cons, if_pos rfl]\n      exact congrArg _ (List.map_congr_left fun b hb => if_neg (by rintro rfl; contradiction))\n",
+      "      rw [List.map_cons, ite_eq_left rfl]\n      exact congrArg _ (List.map_congr_left fun b hb => ite_eq_right (by rintro rfl; contradiction))\n"
+    ],
+    [
+      197,
+      "    rw [ze, if_neg (by rintro rfl; contradiction), if_neg]\n",
+      "    rw [ze, ite_eq_right (by rintro rfl; contradiction), ite_eq_right]\n"
+    ],
+    [
+      201,
+      "    rw [ze, if_neg (by rintro rfl; exact kout _ ha hd), if_neg (by rintro rfl; contradiction)]\n",
+      "    rw [ze, ite_eq_right (by rintro rfl; exact kout _ ha hd), ite_eq_right (by rintro rfl; contradiction)]\n"
+    ],
+    [
+      206,
+      "      if_pos rfl, neg_add_cancel]\n",
+      "      ite_eq_left rfl, neg_add_cancel]\n"
+    ],
+    [
+      211,
+      "      (hs.agree (z x) e (.inl hout)).trans (by rw [ze, if_neg hne, if_pos rfl])\n",
+      "      (hs.agree (z x) e (.inl hout)).trans (by rw [ze, ite_eq_right hne, ite_eq_left rfl])\n"
+    ],
+    [
+      236,
+      "        (by rw [ze, if_neg (by rintro rfl; exact ha.2 hd), if_neg (by rintro rfl; exact ha.1 rfl)])\n",
+      "        (by rw [ze, ite_eq_right (by rintro rfl; exact ha.2 hd), ite_eq_right (by rintro rfl; exact ha.1 rfl)])\n"
+    ],
+    [
+      358,
+      "    exact (h.agree _ _ (.inr (List.mem_filter.mp hd).1)).trans (if_pos ((mem d).mp hd))\n",
+      "    exact (h.agree _ _ (.inr (List.mem_filter.mp hd).1)).trans (ite_eq_left ((mem d).mp hd))\n"
+    ],
+    [
+      369,
+      "      exact h.neg _ _ (by rw [Z_def, Z_def, if_neg ne, if_neg nf, neg_zero])\n",
+      "      exact h.neg _ _ (by rw [Z_def, Z_def, ite_eq_right ne, ite_eq_right nf, neg_zero])\n"
+    ],
+    [
+      685,
+      "        rw [at_j, if_neg (by rintro rfl; contradiction), if_neg (by rintro rfl; contradiction)]\n",
+      "        rw [at_j, ite_eq_right (by rintro rfl; contradiction), ite_eq_right (by rintro rfl; contradiction)]\n"
+    ],
+    [
+      689,
+      "    rw [at_j, if_neg (by rintro rfl; contradiction)]\n",
+      "    rw [at_j, ite_eq_right (by rintro rfl; contradiction)]\n"
+    ],
+    [
+      694,
+      "    rw [at_j, if_neg (show j ≠ b by rintro rfl; contradiction)]\n",
+      "    rw [at_j, ite_eq_right (show j ≠ b by rintro rfl; contradiction)]\n"
+    ],
+    [
+      725,
+      "    · rw [if_pos success]\n",
+      "    · rw [ite_eq_left success]\n"
+    ],
+    [
+      727,
+      "    · rw [if_neg success]\n",
+      "    · rw [ite_eq_right success]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/Flavor.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      4,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarKnit.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      7,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarProject.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      179,
+      "    simp only [dif_pos hk, dif_pos hk']\n",
+      "    simp only [dite_eq_left hk, dite_eq_left hk']\n"
+    ],
+    [
+      185,
+      "    rw [dif_pos (show ∃ x', f x' = f x from ⟨_,rfl⟩)]\n",
+      "    rw [dite_eq_left (show ∃ x', f x' = f x from ⟨_,rfl⟩)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarReplace.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      685,
+      "  · rw [if_pos rfl]\n  · exact fun _ h => if_neg h\n",
+      "  · rw [ite_eq_left rfl]\n  · exact fun _ h => ite_eq_right h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarSocket.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      4,
+      "public import Mathlib.Data.Finite.Sigma\n",
+      "public import Mathlib.Basic.Finite.Sigma\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarStep.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      92,
+      "  refine (Finset.prod_le_prod' (fun i _ => (P i).data_card (p.bits w))).trans ?_\n",
+      "  refine (Finset.prod_le_prod (fun i _ => (P i).data_card (p.bits w))).trans ?_\n"
+    ],
+    [
+      306,
+      "  norm_num\n",
+      ""
+    ],
+    [
+      315,
+      "  norm_num\n",
+      ""
+    ],
+    [
+      485,
+      "    · rw [if_neg (by omega)]\n",
+      "    · rw [ite_eq_right (by omega)]\n"
+    ],
+    [
+      509,
+      "    rw [if_neg s.T_pos.ne', quota_end] at hb\n",
+      "    rw [ite_eq_right s.T_pos.ne', quota_end] at hb\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/GrammarZipper.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      199,
+      "  rw [socket, dif_pos h, (w t).inj h.choose_spec]\n",
+      "  rw [socket, dite_eq_left h, (w t).inj h.choose_spec]\n"
+    ],
+    [
+      209,
+      "  rw [socket, dif_neg hd, sock, socket] at h\n",
+      "  rw [socket, dite_eq_right hd, sock, socket] at h\n"
+    ],
+    [
+      416,
+      "    · exact (if_pos fun i => ⟨hi i, fun _ => rfl⟩).symm\n    · exact fun z hz => if_neg fun h => hz (Boundary.ext (leg z h))\n",
+      "    · exact (ite_eq_left fun i => ⟨hi i, fun _ => rfl⟩).symm\n    · exact fun z hz => ite_eq_right fun h => hz (Boundary.ext (leg z h))\n"
+    ],
+    [
+      420,
+      "    refine Finset.sum_eq_zero fun y _ => if_neg fun h => hm ?_\n",
+      "    refine Finset.sum_eq_zero fun y _ => ite_eq_right fun h => hm ?_\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/HostCargo.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      92,
+      "theorem charge_eq_zero (l : Letter s) {d} (h : d ≠ l.addr) : charge l d = 0 := if_neg h\n",
+      "theorem charge_eq_zero (l : Letter s) {d} (h : d ≠ l.addr) : charge l d = 0 := ite_eq_right h\n"
+    ],
+    [
+      170,
+      "  have hp : (prev i).val = i.val - 1 := if_neg hi\n",
+      "  have hp : (prev i).val = i.val - 1 := ite_eq_right hi\n"
+    ],
+    [
+      199,
+      "        have hp : (prev i).val = i.val - 1 := if_neg hn.1\n",
+      "        have hp : (prev i).val = i.val - 1 := ite_eq_right hn.1\n"
+    ],
+    [
+      210,
+      "  · have hp : (prev i).val = 2^(b s) - 1 := if_pos hi\n",
+      "  · have hp : (prev i).val = 2^(b s) - 1 := ite_eq_left hi\n"
+    ],
+    [
+      212,
+      "  have hp : (prev i).val = i.val - 1 := if_neg hi\n",
+      "  have hp : (prev i).val = i.val - 1 := ite_eq_right hi\n"
+    ],
+    [
+      258,
+      "          have hp : (prev i).val = i.val - 1 := if_neg hi\n",
+      "          have hp : (prev i).val = i.val - 1 := ite_eq_right hi\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/HostNetwork.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      103,
+      "  · simp only [if_pos hj]; exact Bit.const _\n  · simp only [if_neg hj]\n",
+      "  · simp only [ite_eq_left hj]; exact Bit.const _\n  · simp only [ite_eq_right hj]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/HostPacket.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      326,
+      "    rw [balance_pid, if_neg hx] at h\n",
+      "    rw [balance_pid, ite_eq_right hx] at h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/HostSimulate.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      77,
+      "  Finset.sum_eq_zero fun _ _ => if_neg (fun h => hb ⟨_, h.symm⟩)\n",
+      "  Finset.sum_eq_zero fun _ _ => ite_eq_right (fun h => hb ⟨_, h.symm⟩)\n"
+    ],
+    [
+      436,
+      "    exact if_pos a.property.2.2\n",
+      "    exact ite_eq_left a.property.2.2\n"
+    ],
+    [
+      438,
+      "    have he : A.exponent m = -(i.val : ℤ) := of_not_not (fun h => hn (if_neg h))\n",
+      "    have he : A.exponent m = -(i.val : ℤ) := of_not_not (fun h => hn (ite_eq_right h))\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/HostVerify.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      105,
+      "    exact Finset.prod_congr rfl (fun p _ => if_pos (h p))\n",
+      "    exact Finset.prod_congr rfl (fun p _ => ite_eq_left (h p))\n"
+    ],
+    [
+      110,
+      "      exact Finset.prod_eq_zero (Finset.mem_univ p) (if_neg hn)\n",
+      "      exact Finset.prod_eq_zero (Finset.mem_univ p) (ite_eq_right hn)\n"
+    ],
+    [
+      190,
+      "  simp only [pair, index, dif_pos (Fin.isLt _), Fin.eta, Equiv.symm_apply_apply]\n",
+      "  simp only [pair, index, dite_eq_left (Fin.isLt _), Fin.eta, Equiv.symm_apply_apply]\n"
+    ],
+    [
+      200,
+      "  rw [pair, dif_neg, dif_neg]\n",
+      "  rw [pair, dite_eq_right, dite_eq_right]\n"
+    ],
+    [
+      251,
+      "  rw [table, if_neg (pack_ne_hot z)]\n",
+      "  rw [table, ite_eq_right (pack_ne_hot z)]\n"
+    ],
+    [
+      256,
+      "  if_pos rfl\n",
+      "  ite_eq_left rfl\n"
+    ],
+    [
+      265,
+      "  rw [table, if_neg e, Function.extend_apply']\n",
+      "  rw [table, ite_eq_right e, Function.extend_apply']\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/Jobs.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      10,
+      "public import Mathlib.Data.Finite.Sigma\n",
+      "public import Mathlib.Basic.Finite.Sigma\n"
+    ],
+    [
+      426,
+      "      simp only [f, if_neg (not_lt_of_ge (hv h))]\n",
+      "      simp only [f, ite_eq_right (not_lt_of_ge (hv h))]\n"
+    ],
+    [
+      429,
+      "      simp only [f, if_pos (hi.trans_le (hw h))]\n",
+      "      simp only [f, ite_eq_left (hi.trans_le (hw h))]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/Near.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchCrossing.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      6,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchCut.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      106,
+      "  · have hp : piece t (p t) ≠ 0 := by simpa only [p, dif_pos hz] using hz.choose_spec\n",
+      "  · have hp : piece t (p t) ≠ 0 := by simpa only [p, dite_eq_left hz] using hz.choose_spec\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchDecoder.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      6,
+      "import Mathlib.Data.Finite.Sum\n",
+      "import Mathlib.Basic.Finite.Sum\n"
+    ],
+    [
+      141,
+      "  · rw [if_pos legally, Network.weight, finprod_unique]\n",
+      "  · rw [ite_eq_left legally, Network.weight, finprod_unique]\n"
+    ],
+    [
+      144,
+      "    exact if_neg (fun h => ht (funext fun | () => hf ((eq t).symm.trans h.boundary)))\n",
+      "    exact ite_eq_right (fun h => ht (funext fun | () => hf ((eq t).symm.trans h.boundary)))\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchFinish.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      43,
+      "        (fun i hi => if_neg (fun z => hi ⟨⟨_,z⟩,rfl⟩))\n        (fun i => (if_pos i.property).symm)\n",
+      "        (fun i hi => ite_eq_right (fun z => hi ⟨⟨_,z⟩,rfl⟩))\n        (fun i => (ite_eq_left i.property).symm)\n"
+    ],
+    [
+      196,
+      "  · rw [if_pos hx, Map.partition_eq]\n",
+      "  · rw [ite_eq_left hx, Map.partition_eq]\n"
+    ],
+    [
+      201,
+      "      refine Finset.prod_congr rfl (fun v _ => if_pos ?_)\n",
+      "      refine Finset.prod_congr rfl (fun v _ => ite_eq_left ?_)\n"
+    ],
+    [
+      207,
+      "  · rw [if_neg hx]\n",
+      "  · rw [ite_eq_right hx]\n"
+    ],
+    [
+      213,
+      "      refine Finset.prod_eq_zero (Finset.mem_univ (leg i).1) (if_neg ?_)\n",
+      "      refine Finset.prod_eq_zero (Finset.mem_univ (leg i).1) (ite_eq_right ?_)\n"
+    ],
+    [
+      260,
+      "    · simp only [if_pos hx]\n",
+      "    · simp only [ite_eq_left hx]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchLocal.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      59,
+      "  exact Finset.prod_le_prod' fun v _ => (hr v).card\n",
+      "  exact Finset.prod_le_prod fun v _ => (hr v).card\n"
+    ],
+    [
+      65,
+      "  exact Finset.prod_le_one (fun _ _ => abs_nonneg _) (fun v _ => (hr v).wt _)\n",
+      "  exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) (fun v _ => (hr v).wt _)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchNetwork.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      175,
+      "      simpa only [J.flip_left, if_neg hd] using J.graft.graph.reach_flip (left d)\n",
+      "      simpa only [J.flip_left, ite_eq_right hd] using J.graft.graph.reach_flip (left d)\n"
+    ],
+    [
+      178,
+      "      rw [J.flip_left, if_pos rfl] at hp\n",
+      "      rw [J.flip_left, ite_eq_left rfl] at hp\n"
+    ],
+    [
+      182,
+      "      simpa only [J.flip_right, if_neg hd] using J.graft.graph.reach_flip (right d)\n",
+      "      simpa only [J.flip_right, ite_eq_right hd] using J.graft.graph.reach_flip (right d)\n"
+    ],
+    [
+      213,
+      "      rw [J.flip_left, if_neg ne, J.first.stub d h]\n",
+      "      rw [J.flip_left, ite_eq_right ne, J.first.stub d h]\n"
+    ],
+    [
+      216,
+      "      rw [J.flip_right, if_neg ne, J.second.stub d h]\n",
+      "      rw [J.flip_right, ite_eq_right ne, J.second.stub d h]\n"
+    ],
+    [
+      294,
+      "    rw [if_neg (show ¬ B.Legal (q::t) (J.split s).2 (label j :: y) from ?_), mul_zero]\n",
+      "    rw [ite_eq_right (show ¬ B.Legal (q::t) (J.split s).2 (label j :: y) from ?_), mul_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchPolygon.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      231,
+      "    (fun e he => if_neg (fun h => he ⟨⟨_,h⟩,rfl⟩)) (fun e => (if_pos e.property).symm)\n",
+      "    (fun e he => ite_eq_right (fun h => he ⟨⟨_,h⟩,rfl⟩)) (fun e => (ite_eq_left e.property).symm)\n"
+    ],
+    [
+      295,
+      "        rcases touch with t|t|t|t <;> unfold inc <;> rw [if_pos t] <;> omega\n",
+      "        rcases touch with t|t|t|t <;> unfold inc <;> rw [ite_eq_left t] <;> omega\n"
+    ],
+    [
+      313,
+      "    W.d e ≤ W.d e * inc e.src e := Nat.le_mul_of_pos_right _ (by unfold inc; rw [if_pos rfl]; omega)\n",
+      "    W.d e ≤ W.d e * inc e.src e := Nat.le_mul_of_pos_right _ (by unfold inc; rw [ite_eq_left rfl]; omega)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PatchUncross.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      205,
+      "      refine Fintype.sum_of_injective f hf.injective _ _ (fun r hr => if_neg ?_) ?_\n",
+      "      refine Fintype.sum_of_injective f hf.injective _ _ (fun r hr => ite_eq_right ?_) ?_\n"
+    ],
+    [
+      210,
+      "        exact (if_pos ⟨rfl,rfl,rfl,rfl⟩).symm\n",
+      "        exact (ite_eq_left ⟨rfl,rfl,rfl,rfl⟩).symm\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PhaseALoom.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      395,
+      "    have he : active k = 1 + Nat.card L.D := if_pos ⟨v,hk⟩\n",
+      "    have he : active k = 1 + Nat.card L.D := ite_eq_left ⟨v,hk⟩\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PhaseBProfile.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      71,
+      "  · rw [if_pos rfl]\n  · exact fun j _ hji => if_neg fun e => hji (h e.symm)\n",
+      "  · rw [ite_eq_left rfl]\n  · exact fun j _ hji => ite_eq_right fun e => hji (h e.symm)\n"
+    ],
+    [
+      85,
+      "    exact Finset.sum_eq_zero fun i _ => if_neg fun e => hn ⟨i, Subtype.ext e.symm⟩)\n",
+      "    exact Finset.sum_eq_zero fun i _ => ite_eq_right fun e => hn ⟨i, Subtype.ext e.symm⟩)\n"
+    ],
+    [
+      117,
+      "    exact Finset.sum_eq_zero fun i _ => if_neg fun (he : a = (e i).val) =>\n",
+      "    exact Finset.sum_eq_zero fun i _ => ite_eq_right fun (he : a = (e i).val) =>\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PhaseBRows.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      91,
+      "  ⟨((j.key, t), if E.Anchor t then j.packets (E.slot t) else A.blank), fun h => if_neg h⟩\n",
+      "  ⟨((j.key, t), if E.Anchor t then j.packets (E.slot t) else A.blank), fun h => ite_eq_right h⟩\n"
+    ],
+    [
+      165,
+      "        · exact fun i _ hi => if_neg fun e => hi e.1.symm\n",
+      "        · exact fun i _ hi => ite_eq_right fun e => hi e.1.symm\n"
+    ],
+    [
+      170,
+      "        rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ _), if_pos ha]\n",
+      "        rw [Finset.sum_eq_single_of_mem a (Finset.mem_univ _), ite_eq_left ha]\n"
+    ],
+    [
+      172,
+      "        · exact fun c _ hc => if_neg fun e => hc (hu c e)\n",
+      "        · exact fun c _ hc => ite_eq_right fun e => hc (hu c e)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/PhaseBSlabs.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      199,
+      "  rw [Finset.sum_eq_zero (fun i (_ : i ∈ (Finset.univ : Finset {i // ¬p i})) => if_neg i.property),\n",
+      "  rw [Finset.sum_eq_zero (fun i (_ : i ∈ (Finset.univ : Finset {i // ¬p i})) => ite_eq_right i.property),\n"
+    ],
+    [
+      201,
+      "  exact Finset.sum_congr rfl fun i _ => if_pos i.property\n",
+      "  exact Finset.sum_congr rfl fun i _ => ite_eq_left i.property\n"
+    ],
+    [
+      213,
+      "    refine Finset.sum_eq_zero fun v _ => if_neg ?_\n",
+      "    refine Finset.sum_eq_zero fun v _ => ite_eq_right ?_\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SeparatorBlock.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      166,
+      "    rw [show h _ = _ from dif_pos e]\n",
+      "    rw [show h _ = _ from dite_eq_left e]\n"
+    ],
+    [
+      180,
+      "    rw [totals, show h i = _ from dif_neg e]\n",
+      "    rw [totals, show h i = _ from dite_eq_right e]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SeparatorDecision.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      57,
+      "      have : below w t = 0 := sum_eq_zero fun j _ => if_neg (by omega)\n",
+      "      have : below w t = 0 := sum_eq_zero fun j _ => ite_eq_right (by omega)\n"
+    ],
+    [
+      75,
+      "      sum_congr rfl fun j _ => if_pos (by omega)]\n",
+      "      sum_congr rfl fun j _ => ite_eq_left (by omega)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SeparatorProgress.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      84,
+      "  have : wt G p i j = 0 := sum_eq_zero fun d _ => if_neg (not_exists.mp hn d)\n",
+      "  have : wt G p i j = 0 := sum_eq_zero fun d _ => ite_eq_right (not_exists.mp hn d)\n"
+    ],
+    [
+      149,
+      "  · rw [if_pos hv]\n",
+      "  · rw [ite_eq_left hv]\n"
+    ],
+    [
+      238,
+      "    · rw [if_pos ej]\n",
+      "    · rw [ite_eq_left ej]\n"
+    ],
+    [
+      243,
+      "    · rw [if_neg ej]\n",
+      "    · rw [ite_eq_right ej]\n"
+    ],
+    [
+      318,
+      "  · rw [if_neg e, add_zero]\n",
+      "  · rw [ite_eq_right e, add_zero]\n"
+    ],
+    [
+      334,
+      "    · rw [if_neg hi]\n",
+      "    · rw [ite_eq_right hi]\n"
+    ],
+    [
+      347,
+      "    · simp only [s, if_neg hi, ←mul_sum]\n",
+      "    · simp only [s, ite_eq_right hi, ←mul_sum]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SeparatorRound.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      102,
+      "  · rw [if_pos]; rfl\n  · exact fun _ _ e => by rw [if_neg]; exact e\n",
+      "  · rw [ite_eq_left]; rfl\n  · exact fun _ _ e => by rw [ite_eq_right]; exact e\n"
+    ],
+    [
+      117,
+      "    rw [if_neg]; exact fun e => hj e.1\n",
+      "    rw [ite_eq_right]; exact fun e => hj e.1\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SeparatorTree.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      35,
+      "    exact tri _ _ _ fun j hj => dif_pos hj\n",
+      "    exact tri _ _ _ fun j hj => dite_eq_left hj\n"
+    ],
+    [
+      260,
+      "  rw [subpay, if_pos hc] at single\n",
+      "  rw [subpay, ite_eq_left hc] at single\n"
+    ],
+    [
+      289,
+      "  refine ⟨n, fun v => ⟨fun e => (hn v).trans (if_pos e), fun i hc => ?_⟩⟩\n",
+      "  refine ⟨n, fun v => ⟨fun e => (hn v).trans (ite_eq_left e), fun i hc => ?_⟩⟩\n"
+    ],
+    [
+      331,
+      "      rw [subpay, if_neg hc] at hi'\n",
+      "      rw [subpay, ite_eq_right hc] at hi'\n"
+    ],
+    [
+      334,
+      "    rw [subpay, if_pos hc] at hi'\n",
+      "    rw [subpay, ite_eq_left hc] at hi'\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SocketCharge.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      134,
+      "      · rw [if_pos rfl]\n",
+      "      · rw [ite_eq_left rfl]\n"
+    ],
+    [
+      140,
+      "        rw [if_neg (Ne.symm hy), load_zero]\n",
+      "        rw [ite_eq_right (Ne.symm hy), load_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/Soup.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      6,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ],
+    [
+      158,
+      "  · rw [if_pos hi, term, hi]\n",
+      "  · rw [ite_eq_left hi, term, hi]\n"
+    ],
+    [
+      160,
+      "    rw [if_neg (by omega), Int.cast_zero, mul_zero]\n",
+      "    rw [ite_eq_right (by omega), Int.cast_zero, mul_zero]\n"
+    ],
+    [
+      213,
+      "    rw [if_neg (by exact fun e => hi (Fin.ext e)), Int.cast_zero, mul_zero]\n",
+      "    rw [ite_eq_right (by exact fun e => hi (Fin.ext e)), Int.cast_zero, mul_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SoupCalculus.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      76,
+      "      ((y.dst_easy i).congr fun s => by rw [dif_pos s.property])\n      ((n.dst_easy i).congr fun s => by rw [dif_neg s.property])\n",
+      "      ((y.dst_easy i).congr fun s => by rw [dite_eq_left s.property])\n      ((n.dst_easy i).congr fun s => by rw [dite_eq_right s.property])\n"
+    ],
+    [
+      79,
+      "      ((y.amount_easy i).congr fun s => by rw [dif_pos s.property])\n      ((n.amount_easy i).congr fun s => by rw [dif_neg s.property])\n",
+      "      ((y.amount_easy i).congr fun s => by rw [dite_eq_left s.property])\n      ((n.amount_easy i).congr fun s => by rw [dite_eq_right s.property])\n"
+    ],
+    [
+      97,
+      "    ((g.pull Subtype.val).congr fun s _ => by rw [if_pos s.property])\n    ((i.pull Subtype.val).congr fun s _ => by rw [if_neg s.property])\n",
+      "    ((g.pull Subtype.val).congr fun s _ => by rw [ite_eq_left s.property])\n    ((i.pull Subtype.val).congr fun s _ => by rw [ite_eq_right s.property])\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Diagonal/SoupFast.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      144,
+      "  exact (r.apply x a).trans (Finset.sum_eq_zero (fun i _ => if_neg (not_exists.mp hn i)))\n",
+      "  exact (r.apply x a).trans (Finset.sum_eq_zero (fun i _ => ite_eq_right (not_exists.mp hn i)))\n"
+    ],
+    [
+      334,
+      "    exact Finset.sum_eq_zero fun _ _ => if_neg fun e => hb ⟨_,e.symm⟩\n",
+      "    exact Finset.sum_eq_zero fun _ _ => ite_eq_right fun e => hb ⟨_,e.symm⟩\n"
+    ],
+    [
+      379,
+      "    exact if_neg fun he => hne ⟨b,Prod.ext he.symm rfl⟩\n",
+      "    exact ite_eq_right fun he => hne ⟨b,Prod.ext he.symm rfl⟩\n"
+    ],
+    [
+      445,
+      "  · rw [if_pos ha]\n",
+      "  · rw [ite_eq_left ha]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Dual/Multiplicity.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      167,
+      "    exact Finset.prod_le_one (fun _ _ => abs_nonneg _) (fun _ _ => E.bound _)\n",
+      "    exact Finset.prod_le_one₀ (fun _ _ => abs_nonneg _) (fun _ _ => E.bound _)\n"
+    ],
+    [
+      182,
+      "    if E.degree (x k) = 0 then (E.sign (x k) : ℂ) * Y (E.row (x k)) else 0) (if_neg hi)]\n",
+      "    if E.degree (x k) = 0 then (E.sign (x k) : ℂ) * Y (E.row (x k)) else 0) (ite_eq_right hi)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Dual/SplitPower.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      5,
+      "public import Mathlib.Data.Real.Basic\n",
+      "public import Mathlib.Basic.Real.Basic\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Dual/SplitPowerEval.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      102,
+      "    apply prod_le_prod (fun _ _ ↦ norm_nonneg _)\n",
+      "    apply prod_le_prod₀ (fun _ _ ↦ norm_nonneg _)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Flat/Complete.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      138,
+      "  rw [rho, dif_pos (inferInstance : Finite X), if_neg h]\n",
+      "  rw [rho, dite_eq_left (inferInstance : Finite X), ite_eq_right h]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Flat/Defs.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      98,
+      "  · exact if_pos ‹_›\n",
+      "  · exact ite_eq_left ‹_›\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Flat/Geometry.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      70,
+      "  · simp only [width, support, dif_pos h]\n",
+      "  · simp only [width, support, dite_eq_left h]\n"
+    ],
+    [
+      79,
+      "  rw [support, dif_pos (Finset.insert_nonempty ..), Finset.sup'_insert hs,\n    support, dif_pos hs]\n",
+      "  rw [support, dite_eq_left (Finset.insert_nonempty ..), Finset.sup'_insert hs,\n    support, dite_eq_left hs]\n"
+    ],
+    [
+      83,
+      "  rw [support, dif_pos ⟨x, hx⟩]\n",
+      "  rw [support, dite_eq_left ⟨x, hx⟩]\n"
+    ],
+    [
+      291,
+      "  rw [support, dif_pos hs]\n",
+      "  rw [support, dite_eq_left hs]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Flat/Laws.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      89,
+      "        refine Finset.prod_le_prod (fun _ _ => v.nonneg ..) fun i _ => ?_\n",
+      "        refine Finset.prod_le_prod₀ (fun _ _ => v.nonneg ..) fun i _ => ?_\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Flat/Profile.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      233,
+      "  · refine (v.prod _ _).trans_le ((Finset.prod_le_prod\n",
+      "  · refine (v.prod _ _).trans_le ((Finset.prod_le_prod₀\n"
+    ],
+    [
+      324,
+      "    refine if_neg ?_\n",
+      "    refine ite_eq_right ?_\n"
+    ],
+    [
+      339,
+      "    rw [if_pos (show P a x (f a) from heq.symm ▸ (show P a x (f b) from ⟨x, L.refl _ _, hx⟩)), heq]\n",
+      "    rw [ite_eq_left (show P a x (f a) from heq.symm ▸ (show P a x (f b) from ⟨x, L.refl _ _, hx⟩)), heq]\n"
+    ],
+    [
+      446,
+      "    ((sh s Bool).pure_const 1).congr (fun x => (if_pos\n",
+      "    ((sh s Bool).pure_const 1).congr (fun x => (ite_eq_left\n"
+    ],
+    [
+      491,
+      "  refine Finset.prod_le_prod (fun _ _ => v.nonneg ..) fun i _ => ?_\n",
+      "  refine Finset.prod_le_prod₀ (fun _ _ => v.nonneg ..) fun i _ => ?_\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Flat/Upgrade.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      168,
+      "    exact Finset.prod_le_prod (fun _ _ => by positivity) fun i _ => (r i).amp _\n",
+      "    exact Finset.prod_le_prod₀ (fun _ _ => by positivity) fun i _ => (r i).amp _\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Layout/Basic.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      4,
+      "public import Mathlib.Data.Finite.Prod\n",
+      "public import Mathlib.Basic.Finite.Prod\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Layout/Restrictions.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      346,
+      "      exact if_neg (fun e => hb (congrFun e i).symm)\n",
+      "      exact ite_eq_right (fun e => hb (congrFun e i).symm)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Robust/Final.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      231,
+      "    · exact (if_pos hx).trans (if_pos hx).symm\n    · exact (if_neg hx).trans (if_neg hx).symm\n",
+      "    · exact (ite_eq_left hx).trans (ite_eq_left hx).symm\n    · exact (ite_eq_right hx).trans (ite_eq_right hx).symm\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Robust/Table.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      147,
+      "  exact Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun _ _ => h _ _\n",
+      "  exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun _ _ => h _ _\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Robust/TablePush.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      50,
+      "    exact Finset.prod_le_prod (fun _ _ => norm_nonneg _) fun _ _ => hnorm _ _\n",
+      "    exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) fun _ _ => hnorm _ _\n"
+    ],
+    [
+      55,
+      "    exact Finset.prod_le_prod\n",
+      "    exact Finset.prod_le_prod₀\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Robust/Twirl.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      382,
+      "  apply (Finset.prod_le_prod (fun _ _ => energy_nonneg _) (fun _ _ => hr _)).trans\n",
+      "  apply (Finset.prod_le_prod₀ (fun _ _ => energy_nonneg _) (fun _ _ => hr _)).trans\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Tropical/Laws.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      144,
+      "      apply if_neg\n",
+      "      apply ite_eq_right\n"
+    ],
+    [
+      216,
+      "  dif_pos h\n",
+      "  dite_eq_left h\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Tropical/Simulation.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      149,
+      "  exact Finset.prod_le_prod (fun _ _ => norm_nonneg _) (fun i _ => hf i)\n",
+      "  exact Finset.prod_le_prod₀ (fun _ _ => norm_nonneg _) (fun i _ => hf i)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/Tropical/Trajectory.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      213,
+      "  rw [ray, dif_pos ha]\n",
+      "  rw [ray, dite_eq_left ha]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/WireGeometry/Crossing.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      374,
+      "  convert! hv using 1\n",
+      "  convert hv using 1\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Tensor/WireGeometry/Realize.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      130,
+      "        simp only [f', if_neg ha, if_neg hb, if_neg hzw, Between, hd']\n",
+      "        simp only [f', ite_eq_right ha, ite_eq_right hb, ite_eq_right hzw, Between, hd']\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Copy/Bundle.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      80,
+      "    exact Finset.prod_eq_one fun j _ => if_pos (h j)\n",
+      "    exact Finset.prod_eq_one fun j _ => ite_eq_left (h j)\n"
+    ],
+    [
+      83,
+      "    exact Finset.prod_eq_zero (Finset.mem_univ j) (if_neg h)\n",
+      "    exact Finset.prod_eq_zero (Finset.mem_univ j) (ite_eq_right h)\n"
+    ],
+    [
+      87,
+      "  rw [Y_apply, if_pos]\n",
+      "  rw [Y_apply, ite_eq_left]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Copy/Readings.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      98,
+      "      rw [if_neg,zero_mul]\n",
+      "      rw [ite_eq_right,zero_mul]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Crossing.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      216,
+      "  convert! hq using 1\n",
+      "  convert hq using 1\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/GaussianLimit.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      228,
+      "      rw [gain, if_pos e, ← e, max_eq_left (by linarith only [le j])]\n",
+      "      rw [gain, ite_eq_left e, ← e, max_eq_left (by linarith only [le j])]\n"
+    ],
+    [
+      316,
+      "    rw [if_pos (by simpa using ht), abs_of_neg h] at k\n",
+      "    rw [ite_eq_left (by simpa using ht), abs_of_neg h] at k\n"
+    ],
+    [
+      320,
+      "    rw [if_neg ht, inner_neg_right, abs_of_pos h] at k\n",
+      "    rw [ite_eq_right ht, inner_neg_right, abs_of_pos h] at k\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/MeanWidth.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      388,
+      "  dif_pos h\n",
+      "  dite_eq_left h\n"
+    ],
+    [
+      391,
+      "  dif_neg Finset.not_nonempty_empty\n",
+      "  dite_eq_right Finset.not_nonempty_empty\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/PlaneProfile.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      85,
+      "        rw [SoftEq, if_pos hz] at d\n",
+      "        rw [SoftEq, ite_eq_left hz] at d\n"
+    ],
+    [
+      160,
+      "      rw [hp, expPrice, if_neg hx, Real.logb, Real.log_exp]\n",
+      "      rw [hp, expPrice, ite_eq_right hx, Real.logb, Real.log_exp]\n"
+    ],
+    [
+      233,
+      "    simp only [SoftEq, if_pos (hv.pos hs), eq]\n",
+      "    simp only [SoftEq, ite_eq_left (hv.pos hs), eq]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Restriction.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      94,
+      "        ⟨v s,fun h => if_neg h,?_,fun _ h => congrArg v h,fun _ h => congrArg v h⟩⟩\n",
+      "        ⟨v s,fun h => ite_eq_right h,?_,fun _ h => congrArg v h,fun _ h => congrArg v h⟩⟩\n"
+    ],
+    [
+      97,
+      "        exact (hr R i).trans (if_pos (show Linked f a b (f i) from fun _ hf _ => hf i)).symm\n",
+      "        exact (hr R i).trans (ite_eq_left (show Linked f a b (f i) from fun _ hf _ => hf i)).symm\n"
+    ]
+  ]
+}

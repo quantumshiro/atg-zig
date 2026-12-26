@@ -1,0 +1,10 @@
+.zig-cache/
+zig-out/
+.lake/
+.cache/
+tmp/
+__pycache__/
+.DS_Store
+
+# Local copy of the reference paper
+/paper-1.pdf

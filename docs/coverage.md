@@ -1,0 +1,161 @@
+# Paper-to-code reference
+
+Find a numbered display in *Arithmetic tensor geometry* (`paper-1.pdf`, December 9, 2026, 104 pages). Each page number marks the first PDF page where the equation label starts a line. Sections without numbered displays use theorem or lemma numbers. References to equations in other works are excluded.
+
+Start at [src/root.zig](../src/root.zig) for public modules. Source files include tests with concrete examples. Integers, rationals and dyadics are exact within their representation limits. Real-valued computations generally use `f64`. The tables distinguish finite computations from assumptions about limits and constants.
+
+## Sections 1–4. Shared indices and distances
+
+| Paper reference | Zig entry points | What the implementation checks |
+|---|---|---|
+| (1.1) p.3 | [shared](../src/shared.zig) `Target.prices`, [bounds](../src/bounds.zig) `audit`, `Budget.geometric` | Computes shared-index weights, diameter, width and error-based lower bounds. No search for a spectral supremum over arbitrary tensors. |
+| Theorem 2.1 | [rank_proof](../src/rank_proof.zig) `Blocks.init`, `inspect`, [Tensor](../src/tensor.zig) `cutRank` | Flattenings, identity blocks, errors, minors and valuations. See the [Lean proof](../verify/AtgCheck/Blocks.lean) for general complex matrices. |
+| Proposition 3.1 | [restriction](../src/restriction.zig) `Maps`, [spectral](../src/spectral.zig) `Profile.validate` | Checks supplied restrictions and necessary conditions on finite price tables. Extension to a spectral point remains undecided. |
+| (3.1) p.8 | [geometry](../src/geometry.zig) `Plane.transport` | Computes transport cost from distances and local dimensions. |
+| (3.2) p.9 | [bounds](../src/bounds.zig) `sumUpper`, `directSum` | Distinguishes an upper bound for a sum from the price of a direct sum. |
+| Lemma 3.2–Theorem 3.4 | [metric](../src/metric.zig) `comparison`, `checkSegment`, `cubeError` | Compares finite distance tables. Completion and existence of a geodesic space belong to the proof. |
+| (4.1) p.9 | [copy](../src/copy.zig) `Reader`, `extend`, `bounds.copyUpper` | Checks readability and computes the copied tensor and cost. See `readable_bound` in Lean. |
+| (4.2) p.9 | `bounds.blocksLower`, `entropy`, [combinatorics](../src/combinatorics.zig) `multinomial` | Takes a distribution and block estimates as input. |
+| (4.3) p.10 | `geometry.delta`, [gaussian](../src/gaussian.zig) `meanWidth`, `planar` | Uses half the hull perimeter and angular integration in the plane, sampling in general dimensions. Lean’s `shared_price` uses OpenAI’s planar theorem. |
+
+## Sections 5–8. Two kinds of error
+
+| Paper reference | Zig entry points | What the implementation checks |
+|---|---|---|
+| Definition 5.1–Lemma 5.4 | [modular](../src/modular.zig) `Witness.check`, `Planes`, `restriction.EvenWitness` | Checks restrictions, denominators, copy counts, divisibility and even radices at a given power. Does not decide the preorder for all sufficiently large powers. |
+| Lemma 5.5–Corollary 5.9 | `metric.fillCube`, `extendPlane`, [symmetry](../src/symmetry.zig) `average` | Extends finite configurations and averages over groups. [Flats.lean](../verify/AtgCheck/Flats.lean) proves existence in all dimensions under OpenAI’s definitions. Numerical evaluation, equivalence to Definition 5.1 and isometry invariance in Corollary 5.9 remain open. |
+| Lemma 5.10, Corollary 5.11 | [template](../src/template.zig) `compile`, `modular.truncateProduct` | Splits supplied local maps into digits and combines corrections. |
+| (6.1) p.18 | `bounds.heightPenalty`, [precision](../src/precision.zig) `RankOne`, `Expansion` | Evaluates height penalties and finite power expansions. Does not estimate lower-order terms. |
+| Lemma 7.1 | [boundary](../src/boundary.zig) `Plan`, `gaussian.flux`, `copy.consistentMap`, [movement](../src/movement.zig) `transfer` | Boundary decoding, flux, copy consistency and transport. |
+| (8.1) p.33 | `bounds.Budget.lower`, `geometric`, `traceBound` | Computes a lower bound from errors and geometry given a functional and its values. |
+| Lemma 8.2–Corollary 8.5 | [box](../src/box.zig) `Box`, `spectral.probe`, `bounds.correlationLower`, `oppositeLower` | Finite lattice boundaries, probe tensors, correlation bounds and opposite-endpoint bounds. |
+
+## Sections 9–15. Compression and recovery
+
+[pipeline.run](../src/pipeline.zig) takes a finite sequence of stages. It treats the exact first output as Ẑ and the final retained tensor as F. It checks recovery from supplied Z and C and requires entrywise agreement at every stage boundary.
+
+| Paper reference | Zig entry points | What the implementation checks |
+|---|---|---|
+| (9.1) p.36 | [program](../src/program.zig) `evaluate`, [rails](../src/rails.zig) `recover` | Splits differences using an exponent window. [accelerator](../src/accelerator.zig) constructs exact single-descriptor cases. |
+| Lemma 9.2 | [substitution](../src/substitution.zig) `evaluate`, [network](../src/network.zig) `contract` | Checks signed contractions separately from unsigned path counts. |
+| (10.1) p.40 | [energy](../src/energy.zig) `Metric.energy`, `six` | Six-point demand and supply. [Lean](../verify/AtgCheck/Finite.lean) proves the single-coordinate inequality. |
+| (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | Evaluates rounding and width energy on finite inputs. |
+| (10.3) p.42 | `energy.widthEnergy`, `six.shrink`, `Split.squares` | Computes sums of squares and shrinkage factors. Does not derive hidden asymptotic constants. |
+| (10.4) p.43 | `energy.Layout.loads`, `Loads.stats` | Aggregates loads before and after placement. A uniform bound across rounds remains unproved. |
+| (10.5) p.44 | [lanes](../src/lanes.zig) `choose` | Checks total, mean and mean-square load conditions. |
+| (10.6) p.44 | `lanes.Transform` | Affine transforms and shears over binary fields. Tests character averages on small families. |
+| (10.7) p.46 | `lanes.Plan.fields`, `pipeline.Advice.order` | Computes groups, exceptions, cuts and block order. Global asymptotic bounds remain unproved. |
+| (10.8) p.47 | `energy.Loads.tail`, `lanes.Plan.fields` | Aggregates heavy loads. No asymptotic length estimate across all rounds. |
+| (11.1) p.51 | [ram](../src/ram.zig) `Machine.execute`, `verify`, [routing](../src/routing.zig) `memoryTrace` | Checks bounded instructions and memory traces. No general RAM compiler at the paper’s size bound. |
+| (11.2) p.51 | `routing.compact`, `sort`, [stage](../src/stage.zig) `Block.compile` | Packing, sorting and tag-checking circuits. Runtime bounds for large words remain unproved. |
+| (11.3) p.53 | [descent](../src/descent.zig) `schedule`, `distribute` | Allocates task loads and computes stage sizes. No asymptotic runtime estimate. |
+| (12.1) p.55 | [potential](../src/potential.zig) `Parameters.divergence`, `marks`, `discrepancy` | Computes divergence and marks from finite distances and constraints. Assumes a positive limit inferior. |
+| (13.1) p.57 | `stage.Stage.evaluate`, `pipeline.run` | Permutes tagged blocks, sums weighted terms and applies two corrections after cutting. |
+| (13.2) p.61 | `potential.chains`, `descent.Record.classify` | Totals and classifies supplied paths. Does not decide the existence of an optimal path. |
+| Lemma 14.1 | `descent.schedule`, `Precision`, `Grid`, `pipeline.run` | Checks heights, delays, catalyst allocation and connections between supplied stages. |
+| (15.1) p.70 | `rails.recover` | Checks divisibility and small errors for Z − Ẑ − C. |
+| (15.2) p.72 | `rails.recover`, `pipeline.run` | Checks F − Ẑ, subtracts the two errors and recovers every identity entry. |
+
+`Schedule.replay` checks height and call-volume limits and executes the final stage without truncation. It does not check the origin of delayed calls. `Control.descriptor` checks a shared selector and both message endpoints. It uses the sign and local settings accepted by the random-access machine (RAM).
+
+`Advice.order` chooses physical execution order from the supplied distances, connections and lane loads while preserving logical output order. The caller supplies cuts, corrections, distance tables and accelerator outputs for this path.
+
+### Planning guarantees
+
+Theorem 9.1 assumes a modular k-flat exists and a modular (k+1)-flat does not. Sections 9–15 derive a contradiction to prove Theorem 5.8. The following planners make no such assumption. They cannot guarantee the shrinkage rate of Lemma 14.1 or a speedup on every input.
+
+**General networks.** [Network.plan](../src/network.zig) eliminates one internal index per stage. It prefers smaller estimated output tables using logarithmic sizes. The order need not be optimal.
+
+For stage i, let eᵢ be the number of output entries, dᵢ the eliminated dimension and fᵢ the number of participating factors. The stage uses eᵢdᵢ additions and at most eᵢdᵢfᵢ multiplications. Let V bound eᵢdᵢ, F bound fᵢ and L be the number of remaining factors times the output size. The total for m stages is at most mV(F+1)+L. Both V and L can grow exponentially. This count excludes planning, indexing, storage and the bit cost of scalar operations.
+
+**Trivalent programs.** [compress](../src/compress.zig) accepts `Program.validate` inputs with entries in {0, ±1} and at most two occurrences per bit, counting output pins. A local replacement must fit a table with at most three boundary bits after extracting a common power of two. Scaling each stage by its accumulated power recovers the original value. For nonempty outputs, `plan.layers(a)` provides stages for `pipeline.run` that borrow the plan.
+
+- For b bits and g gates, set n = b+g+1. Each candidate has at most eight rows of two terms. At most b+1 passes include the final scan. Each scan and copy costs O(n). Planning takes O(n²) time with fixed-width integers. Keeping all snapshots takes O(n²) space. `Work.upper` bounds local summands by 16n².
+- For r residual bits, `Terminal.next` visits each assignment once. Generating stages costs O(n·2^r) time and O(n) space beyond the plan. Consume each borrowed term before the next call. `finish` returns `TermBudgetExceeded` before enumeration if the budget is too small. Tensor evaluation and full comparison by `plan.verify` cost extra.
+- [Compression.lean](../verify/AtgCheck/Compression.lean) proves elimination, stage counts, term counts and asymptotic bounds given bijective reindexing, stage equalities and per-stage work bounds. It does not prove that every Zig execution satisfies these premises.
+
+### Conditional replication
+
+[accelerator.zig](../src/accelerator.zig) provides two entry points for binary trivalent programs.
+
+#### Finite search
+
+`search` tries cyclic orders starting at different internal bits and considers intermediate stages. It also finds which pins affect the full output table. If at most three matter and a common power of two can be factored out, it attempts to synthesize one gate. It handles constants too.
+
+A candidate must preserve every entry in pin order and lower the arithmetic bound from `Network.plan`. The comparison excludes search, verification, dyadic conversion and allocation. Default limits are 12 output bits, one million original contraction operations and eight cyclic orders. Exceeding a budget returns an error. Search offers no optimality guarantee. `Result` owns its circuit. Use `verify`, `evaluate` and `deinit` to check, execute and release it.
+
+#### Construct a replicated circuit
+
+```zig
+// factor is a Program with 256 output pins. See the tests for wiring examples.
+var family = try atg.accelerator.conditional(a, factor,
+    .{ .assume_modular_k_flat_and_no_next_flat = 1 },
+    .{ .h = 16, .K = 4, .A_power = 2, .q = 4, .p = 2 });
+defer family.deinit();
+var two = try family.batch(a, 2);
+defer two.deinit();
+```
+
+1. **Choose the premise.** `assume_modular_k_flat_and_no_next_flat` records a counterfactual assumption and uses k to count rails. Zig does not decide existence. The `samples` branch checks k-cube corners and the maximum entrywise deviation of each supplied distance table from the unit (k+1)-cube in fixed point order using `f64`. This establishes neither uniform exclusion nor modular realizability. `Family.premise` records the branch.
+2. **Check dimensions.** Set ε=1/q, V=2^h, P=V/h^A, log₂T=(log₂h)^4 and log₂H=K log₂h. The code checks that H divides T and verifies the pin count P and rail ratio. It uses the first 2kp pins in order, p pairs per direction.
+3. **Bound size.** Size counts bits, gates and incidences. The original must fit V. Each shortened copy must fit P·2^⌊(log₂h)/q⌋, sufficient for T copies to fit e·h^ε with e=TP. The accumulated exponent j₀ must satisfy T·j₀ ≤ V³. Some factors of two may remain in hardware.
+4. **Replicate.** Bundle H identical circuits with zero displacement. One term with exponent T·j₀ represents the family without extra settings. T and H stay logarithmic. `batch` materializes a power-of-two number of copies in pin-major order. Exact agreement allows C=G=L=0.
+5. **Interpret failure.** Both branches use local elimination. The general derivation of wiring substitutions in Sections 10–14 and asymptotic description bounds remain open. `NoSizeWitness` means this construction missed the size limit. Other constructions may succeed.
+
+### Nonzero errors and recursive routing
+
+The [finite compression](finite-acceleration.md) path uses [certified](../src/certified.zig) and [wide](../src/wide.zig) for C, G and L in (9.1). [rewire](../src/rewire.zig) exchanges wires on sampled metrics and recursively splits addresses. [controller](../src/controller.zig) copies its instructions, selects branches and checks (15.1) and (15.2) for a proposed Ẑ.
+
+## Sections 16–17. Number fields and matrix multiplication circuits
+
+| Paper reference | Zig entry points | What the implementation checks |
+|---|---|---|
+| (16.1) p.75 | `shared.Target.prices` | Weights of shared-index products. |
+| (16.2) p.76 | `bounds.directSum`, `sumUpper` | Upper bound on a sum given the term prices. |
+| (16.3) p.77 | [transfer](../src/transfer.zig) `Decomposition`, [radix](../src/radix.zig) `truncate` | Decomposition and residual at a specified power and precision. |
+| (16.4) p.78 | [number_field](../src/number_field.zig) `Order.size`, [ideal](../src/ideal.zig) `Place` | Computes common denominator ideals, valuations and embeddings. Assumes irreducibility and a supplied integral basis. |
+| (16.5) p.79 | `transfer.Limits.init` | Computes finite error budgets under an external polynomial growth assumption. |
+| (16.6) p.80 | `transfer.correctedPower` | Sums coefficients through a given degree. |
+| (16.7) p.80 | `transfer.selectedPower`, `Limits.selected_error_log` | Approximation at a selected embedding and its theoretical error exponent. |
+| (16.8) p.82 | [polynomial](../src/polynomial.zig) `Family.evaluate`, `reduce` | Reduces modulo algebraic relations and evaluates at supplied charts and points. |
+| (16.9) p.82 | `Family.interpolate`, `Family.weights` | Interpolates at supplied nodes. Node selection from arbitrary sets of positive measure and uniform estimates remain open. |
+| (16.10) p.83 | `Transfer.trace`, `archimedean`, `correctedTrace` | Computes traces and residuals. |
+| (16.11) p.83 | `Family.power`, `reduce`, `localFieldCorrection` | Reduces numerators of powers and applies scalar corrections to monomials. |
+| (16.12) p.83 | `correctionIdeal`, `ideal.finiteCoset`, `ideal.search` | Checks congruences exactly. Complex checks use numerical tests in a finite window with a specified radius. |
+| (17.1) p.86 | [circuit](../src/circuit.zig) `target`, `Presentation.evaluate`, `paths`, `audit` | Compares matrix products and independent path sums entrywise. Checks the target separately. |
+| (17.2) p.86 | [routes](../src/routes.zig) `Plan.evaluate` | Evaluates specified output positions, spacing, two clusters and η². |
+| (17.3) p.87 | `memory_ok` from `circuit.inspect` | Checks the first three finite inequalities. Omits lower-order terms and prime factor growth. |
+| (17.4) p.87 | `outputs_ok` from `circuit.inspect` | Checks both output conditions with the supplied constant c. |
+| (17.5) p.88 | `routes.Result.target_excess` | Separates target weight from excess over chord length. |
+| (17.6) p.89 | `routes.Result.gap`, `gap_after_corrections` from `circuit.inspect` | Numerically evaluates supplied routes and UV corrections. Exceptional columns incur a separate cost. |
+| (17.7) p.90 | [degeneration](../src/degeneration.zig) `Split.choose`, `detourBits` | Splits digits with a supplied factor sequence. |
+| (17.8) p.90 | `Split.encode`, `decode`, `reset` | Translations, carries and ambiguous columns. |
+| (17.9) p.90 | `Split.read`, `specialization`, `repair`, `circuit.checkFollower` | Checks weights, exponents, surviving transitions and columns requiring repair for each scalar. |
+
+`circuit.inspectEncoded` uses actual masks and step counts for each digit and computes detour bits for E and F. Exceptions are counted per mask and scalar. Multiple exceptions can involve the same column, so the count need not equal the correction matrix rank.
+
+For memory dimension D and r steps, `audit` enumerates D^(r+1) paths. It returns `error.PathBudgetExceeded` if the limit is too low. Agreement with the path sum, agreement with the target and the hypotheses of Lemma 17.1 are separate checks. Use exact types for entrywise comparisons because floating-point addition depends on order.
+
+## Appendices
+
+| Paper reference | Zig entry points | What the implementation checks |
+|---|---|---|
+| (A.1) p.92 | [code](../src/code.zig) `Code.value(.cut)`, `gaussian.sample` | Planar cut integration and sampling in higher dimensions. |
+| (A.2) p.93 | `Code.value`, `extrudedValue` | Evaluates finite placements. No general proof of the limit superior. |
+| (A.3) p.93 | `bounds.copyUpper`, `Code.extrudedValue` | Copy cost and extrusion along a segment. |
+| (A.4) p.94 | `Code.digits`, `Code.value(.greedy)` | Digit decomposition in projection order. |
+| (A.5) p.95 | `gaussian.projectionChambers`, `geometry.Plane.support` | Computes angular chambers and support. The full limiting expression remains unevaluated. |
+| (A.6) p.96 | `Code.projectionSize`, `gaussian.planar` | Integrates using both projections. |
+| (A.7) p.96 | `Code.cutRank` | Computes cut rank from projection cardinalities. |
+| (B.1) p.97 | [exterior](../src/exterior.zig) `finiteMaximum`, `Bases.scoredLine`, `Bases.scored` | Finite-length maxima, line integration and higher-dimensional estimates. Multipoint finite evaluations require a scoring function. |
+| (B.2) p.97 | `finiteGap`, `Maximum.limitInterval` | Bounds the limit using a finite-length maximum. |
+| (B.3) p.99 | `minors`, `substitute`, `Bases.rankOn` | Shear minors and adding spanning columns. No general proof of the submodular inequality. |
+| (B.4) p.100 | `rankOnePair` | Logistic formula for a rank-one pair and optimal finite-length degree. Appendix B uses natural logarithms. |
+
+## Recheck coverage
+
+Run `zig build verify --summary all` for Zig tests and Lean checks. See the [verification guide](../verify/README.md) and [case generator](../tools/lean_cases.zig). Only some rows have Lean proofs.
+
+With Poppler’s `pdftotext` installed, run `python3 tools/check_coverage.py` from the project root to check equation numbers, PDF pages and local links. This checks references only, without establishing mathematical or implementation correctness.
+
+[Documentation](README.md) · [Project overview](../README.md)

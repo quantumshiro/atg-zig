@@ -1,0 +1,13 @@
+# atg-zig documentation
+
+Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig 0.16.0 installed.
+
+| Goal | Guide |
+|---|---|
+| Call the library from another project | [Setup and first calculation](getting-started.md#use-atg-zig-in-another-project) |
+| Compress a circuit | [Zig examples and results](compression.md) |
+| Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
+| Find the code for a paper equation | [Paper-to-code reference](coverage.md) |
+| Check a proof | [Verification scope](verification.md) · [Run Lean](../verify/README.md) |
+
+[Project overview](../README.md)

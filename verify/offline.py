@@ -1,0 +1,141 @@
+"""Check OpenAI modules, the bridge and fresh Zig output with an existing Mathlib build."""
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from graphlib import TopologicalSorter
+from hashlib import sha256
+from pathlib import Path
+import os
+import re
+import subprocess
+import sys
+import tempfile
+
+from vendor_check import ROOT, VENDOR, check
+
+negative = "--negative" in sys.argv
+cases = [Path(f).resolve() for f in sys.argv[1:] if f != "--negative"]
+if negative and not cases:
+    sys.exit("The negative check needs generated Lean cases.")
+override = os.environ.get("MATHLIB_PACKAGES")
+packages = Path(override).resolve() if override else None
+os.chdir(ROOT)
+check()
+local_config = Path(".cache/mathlib-packages")
+if not packages and local_config.is_file():
+    candidate = Path(local_config.read_text().strip())
+    if candidate.is_dir():
+        packages = candidate
+base = packages or Path(".lake/packages").resolve()
+mathlib = base / "mathlib"
+built = mathlib / ".lake/build/lib/lean/Mathlib.olean"
+if not built.exists():
+    sys.exit("Run the Mathlib setup in verify/README.md or set MATHLIB_PACKAGES to a built Lake packages directory.")
+version = subprocess.check_output(["lean", "--version"], text=True).strip()
+expected = Path("lean-toolchain").read_text().strip().split(":v")[-1]
+if f"version {expected}," not in version:
+    sys.exit(f"Lean {expected} required, found {version}")
+if (mathlib / ".git").exists():
+    rev = subprocess.check_output(["git", "-C", mathlib, "rev-parse", "HEAD"], text=True).strip()
+    if f'rev = "{rev}"' not in Path("lakefile.toml").read_text():
+        sys.exit(f"Unexpected Mathlib revision {rev}. See verify/lakefile.toml")
+else:
+    rev = str(built.stat().st_mtime_ns)
+
+out = Path(".cache/oleans").resolve()
+out.mkdir(parents=True, exist_ok=True)
+libs = sorted(p for p in base.glob("*/.lake/build/lib/lean") if p.is_dir())
+env = dict(os.environ, LEAN_PATH=os.pathsep.join(map(str, [out, *libs])))
+flags = ["lean", "-DautoImplicit=false", "-DwarningAsError=true"]
+context = repr((version, rev, base, flags)).encode()
+
+sources = {
+    ".".join(f.relative_to(VENDOR).with_suffix("").parts): (VENDOR, f)
+    for f in VENDOR.rglob("*.lean")
+}
+for f in [*Path("AtgCheck").rglob("*.lean"), Path("AtgCheck.lean")]:
+    sources[".".join(f.with_suffix("").parts)] = (Path("."), f)
+imports = re.compile(r"^(?:public )?(?:meta )?import (?:all )?((?:OAI|AtgCheck)[\w.]*)", re.M)
+deps = {name: set(imports.findall(f.read_text())) for name, (_, f) in sources.items()}
+graph = TopologicalSorter(deps)
+graph.prepare()
+keys = {}
+
+
+def compile_one(name):
+    root, src = sources[name]
+    dest = out / (name.replace(".", "/") + ".olean")
+    dest.parent.mkdir(parents=True, exist_ok=True)
+    stamp = dest.with_suffix(".hash")
+    inputs = "".join(keys[i] for i in sorted(deps[name])).encode()
+    digest = sha256(src.read_bytes() + context + inputs).hexdigest()
+    if not (dest.exists() and stamp.exists() and stamp.read_text() == digest):
+        print("Checking", name, flush=True)
+        stamp.unlink(missing_ok=True)
+        if subprocess.run([*flags, "-R", root, "-o", dest, src], env=env).returncode:
+            return False
+        stamp.write_text(digest)
+    keys[name] = digest
+    return True
+
+
+with ThreadPoolExecutor(max_workers=4) as pool:
+    pending = {}
+    while graph.is_active():
+        for name in graph.get_ready():
+            pending[pool.submit(compile_one, name)] = name
+        if not pending:
+            break
+        for task in wait(pending, return_when=FIRST_COMPLETED).done:
+            name = pending.pop(task)
+            if task.result():
+                graph.done(name)
+failed = set(sources) - set(keys)
+if failed:
+    sys.exit("Unbuilt modules: " + ", ".join(sorted(failed)))
+print(f"{len(keys)} Lean modules checked on Lean {expected}", flush=True)
+
+for case in cases:
+    result = subprocess.run([*flags, case], env=env, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    print(result.stdout, end="")
+    if result.returncode or "sorryAx" in result.stdout:
+        sys.exit("Lean did not certify the generated cases")
+    count = len(re.findall(r"^(?:example|theorem)\b", case.read_text(), re.M))
+    if not count:
+        sys.exit("Empty set of Lean cases")
+    print(f"Lean checked {count} generated declarations in {case.name}")
+    if negative:
+        # A rejected file is not enough. Check that Lean rejected the
+        # specific false conclusion, after accepting the unmodified proof.
+        body = case.read_text()
+        known = "theorem checked : X.rank = 4 := by"
+        if body.count(known) != 1:
+            sys.exit("The rank example for the mutation test changed.")
+        with tempfile.TemporaryDirectory(dir=".cache") as work:
+            bad = Path(work) / "Mutant.lean"
+            # Keep line numbers stable. Require a mathematical failure at
+            # both altered assertions in addition to the rank diagnostic.
+            circuit = "example : (output * slices input [observe 0 second, observe 0 first]) 0 0 = (-16:ℤ)"
+            rail = "example : (1:ℚ) = ((-8796084633601:ℚ)"
+            if body.count(circuit) != 1 or body.count(rail) != 2:
+                sys.exit("The circuit or rail examples for the mutation test changed.")
+            lines = [body[:body.index(t)].count("\n") + 1 for t in (circuit, rail)]
+            mutant = body.replace(known, known.replace("= 4", "= 5"))
+            mutant = mutant.replace(circuit, circuit.replace("-16", "-15"))
+            mutant = mutant.replace(rail, rail.replace("-8796084633601", "-8796084633600"), 1)
+            high = "apply Certified.split _ _ _ _ ((0:ℚ) + (1:ℚ)*2^(1000:ℤ))"
+            if high not in body:
+                sys.exit("Missing wide error certificate")
+            bad_high_line = body[:body.index(high)].count("\n") + 2
+            mutant = mutant.replace(high,high.replace("1000:ℤ","999:ℤ"),1)
+            bad.write_text(mutant)
+            rejection = subprocess.run([*flags, bad], env=env, text=True,
+                                       stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+            expected = ["Mutant.lean:", "rank_certificate", "X.rank = 4", "X.rank = 5"]
+            if not rejection.returncode or not all(t in rejection.stdout for t in expected):
+                print(rejection.stdout, end="")
+                sys.exit("Lean did not reject the false rank for the expected reason")
+            for line in [*lines,bad_high_line]:
+                match = rf"Mutant\.lean:{line}:\d+: error: unsolved goals"
+                if not re.search(match, rejection.stdout):
+                    print(rejection.stdout, end="")
+                    sys.exit(f"Lean did not reject the false equation on line {line}")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum and altered high error.")

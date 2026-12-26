@@ -1,0 +1,11 @@
+.{
+    .name = .atg,
+    .fingerprint = 0x2ed1300cfb8cb953,
+    .version = "0.1.0",
+    .minimum_zig_version = "0.16.0",
+    .paths = .{
+        "build.zig",              "build.zig.zon",             "src",              "examples",              "tools",                "README.md",         "docs",
+        "verify/AtgCheck",        "verify/AtgCheck.lean",      "verify/README.md", "verify/lean-toolchain", "verify/lakefile.toml", "verify/offline.py", "verify/vendor_check.py",
+        "verify/upstream.sha256", "verify/compatibility.json", "verify/vendor",
+    },
+}

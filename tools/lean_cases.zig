@@ -1,0 +1,513 @@
+//! Emit closed Lean obligations from this build of the library.
+const std = @import("std");
+const atg = @import("atg");
+const Writer = std.Io.Writer;
+const Allocator = std.mem.Allocator;
+
+pub fn main(init: std.process.Init) !void {
+    const a = init.arena.allocator();
+    var buffer: [8192]u8 = undefined;
+    var stream = std.Io.File.Writer.init(.stdout(), init.io, &buffer);
+    const w = &stream.interface;
+    try w.writeAll(
+        \\import AtgCheck
+        \\open AtgCheck OAI.NumberTheory.Transcendence
+        \\open scoped Classical
+        \\set_option maxHeartbeats 4000000
+        \\set_option maxRecDepth 4000
+        \\
+    );
+    try shared(a, w);
+    try widths(a, w);
+    try divisibility(w);
+    try trim(w);
+    try exactArithmetic(a, w);
+    try traceLifts(a, w);
+    try replay(a, w);
+    try compression(a, w);
+    try checkedController(a, w);
+    try minor(a, w);
+    try powers(a, w);
+    try routing(a, w);
+    try w.writeAll("#print axioms AtgCheck.corrected_trace\n#print axioms AtgCheck.planar_rules\n#print axioms AtgCheck.shared_price\n#print axioms AtgCheck.shared_threshold\n#print axioms AtgCheck.price_exists\n#print axioms AtgCheck.target_price\n#print axioms AtgCheck.robust_price\n#print axioms AtgCheck.noisy_price\n#print axioms AtgCheck.two_error_bound\n#print axioms AtgCheck.copy_iff\n#print axioms AtgCheck.six_point\n#print axioms AtgCheck.repair_rank\n#print axioms AtgCheck.rail_accuracy\n#print axioms AtgCheck.metric_results\n");
+    try w.writeAll("#audit_atg\n");
+    try w.flush();
+}
+
+fn natVec(w: *Writer, values: []const usize) !void {
+    try w.writeAll("![");
+    for (values, 0..) |v, i| {
+        if (i != 0) try w.writeAll(",");
+        try w.print("{d}", .{v});
+    }
+    try w.writeAll("]");
+}
+
+fn blockIndex(w: *Writer, name: []const u8, values: []const usize, r: usize, dim: usize) !void {
+    try w.print("def {s} (p : Fin {d} × Fin {d}) : Fin {d} := ![", .{ name, values.len / r, r, dim });
+    for (0..values.len / r) |i| {
+        if (i != 0) try w.writeAll(",");
+        try natVec(w, values[i * r ..][0..r]);
+    }
+    try w.writeAll("] p.1 p.2\n");
+}
+fn matrix(w: *Writer, name: []const u8, m: atg.Matrix(i64)) !void {
+    try w.print("def {s} : Matrix (Fin {d}) (Fin {d}) ℚ := !![", .{ name, m.rows, m.cols });
+    for (0..m.rows) |i| {
+        if (i != 0) try w.writeAll(";");
+        for (m.row(i), 0..) |x, j| {
+            if (j != 0) try w.writeAll(",");
+            try w.print("{d}", .{x});
+        }
+    }
+    try w.writeAll("]\n");
+}
+
+/// A product of two wires with the middle legs grouped. The local index
+/// at the middle point must be decoded high digit first.
+fn shared(a: Allocator, w: *Writer) !void {
+    const t = atg.Target{ .sites = 3, .labels = &.{
+        .{ .sites = &.{ 0, 1 }, .dim = 2 }, .{ .sites = &.{ 1, 2 }, .dim = 2 },
+    } };
+    var y = try t.dense(i64, a);
+    defer y.deinit();
+    for (y.data, 0..) |x, i| {
+        try w.print("example : Tensor.tmul (Tensor.shared (Fin 2) ℕ ℤ) (Tensor.shared (Fin 2) ℕ ℤ) (![{},{}],![{},{}]) = {} := by\n  simp only [Tensor.tmul_apply, ← agree_eq_shared]\n  decide +kernel\n", .{ i / 8, (i / 4) % 2, (i / 2) % 2, i % 2, x });
+    }
+    for (0..3) |site| {
+        var m = try y.flatten(a, &.{site});
+        defer m.deinit();
+        const r = try m.rank(a);
+        // One identity block and the two incidence matrices of its classes.
+        var rows: std.ArrayList(usize) = .empty;
+        var cols: std.ArrayList(usize) = .empty;
+        defer rows.deinit(a);
+        defer cols.deinit(a);
+        for (0..m.rows) |i| {
+            const j = std.mem.indexOfScalar(i64, m.row(i), 1) orelse continue;
+            if (std.mem.indexOfScalar(usize, cols.items, j) != null) continue;
+            try rows.append(a, i);
+            try cols.append(a, j);
+        }
+        if (rows.items.len != r or r != try t.cutRank(&.{site})) return error.InvalidRank;
+        var u = try atg.Matrix(i64).init(a, m.rows, r);
+        defer u.deinit();
+        var v = try atg.Matrix(i64).init(a, r, m.cols);
+        defer v.deinit();
+        for (rows.items, cols.items, 0..) |i, j, k| {
+            @memcpy(v.row(k), m.row(i));
+            for (0..m.rows) |p| u.set(p, k, m.get(p, j));
+        }
+        try w.print("\nnamespace Cut{}\n", .{site});
+        try matrix(w, "X", m);
+        var layout = try atg.rank_proof.Blocks.init(a, t, &.{site});
+        defer layout.deinit();
+        try blockIndex(w, "rows", layout.rows, r, m.rows);
+        try blockIndex(w, "cols", layout.cols, r, m.cols);
+        try w.print("theorem layout_rank : (X.map (Rat.castHom ℂ)).rank = {d} := by\n", .{r});
+        try w.writeAll(
+            \\  let L := tables X rows cols (by decide +kernel) (by decide +kernel)
+            \\    (by decide +kernel) (by decide +kernel) (by decide +kernel)
+            \\  simpa using L.exact_rank
+            \\#print axioms layout_rank
+            \\
+        );
+        try matrix(w, "U", u);
+        try matrix(w, "V", v);
+        try w.print("theorem checked : X.rank = {d} := by\n  apply rank_certificate X U V ", .{r});
+        try natVec(w, rows.items);
+        try w.writeAll(" ");
+        try natVec(w, cols.items);
+        try w.print("\n  · ext i j; fin_cases i <;> fin_cases j <;> decide +kernel\n  · ext i j; fin_cases i <;> fin_cases j <;> decide +kernel\n#print axioms checked\nend Cut{}\n", .{site});
+    }
+}
+
+fn widths(a: Allocator, w: *Writer) !void {
+    for ([_][3]atg.Point{
+        .{ .{ 0, 0 }, .{ 3, 0 }, .{ 0, 4 } },
+        .{ .{ -2, 1 }, .{ 3, 1 }, .{ -2, 13 } },
+        .{ .{ 0, 0 }, .{ 1, 0 }, .{ 3, 0 } },
+        .{ .{ 2, 2 }, .{ 2, 2 }, .{ 2, 2 } },
+    }) |xs| {
+        const t = atg.Target{ .sites = 3, .labels = &.{.{ .sites = &.{ 0, 1, 2 }, .dim = 2 }} };
+        const d = (try t.prices(a, &xs)).weight;
+        try w.writeAll("example := binary_price_twice _ (by simp) _ (triangle_integer ");
+        for (xs) |p| for (p) |x| {
+            try w.print("({d}) ", .{@as(i64, @intFromFloat(x))});
+        };
+        for (xs, 0..) |x, i| {
+            const len = atg.geometry.Plane.dist(x, xs[(i + 1) % 3]);
+            if (len != @round(len)) return error.ExpectedInteger;
+            try w.print("{d} ", .{@as(usize, @intFromFloat(len))});
+        }
+        if (2 * d != @round(2 * d)) return error.ExpectedInteger;
+        try w.print("{d} (by decide) (by decide) (by decide) (by decide))\n", .{@as(usize, @intFromFloat(2 * d))});
+    }
+}
+
+fn divisibility(w: *Writer) !void {
+    for ([_]i32{ -10000, -4, 0, 18 }) |e| {
+        const x = try atg.Dyadic.init(-3, e);
+        const y = try atg.Dyadic.init(5, 3);
+        const z = try x.mul(y);
+        try w.print("example : Tensor.Robust.DivBy (((2:ℂ)^({d}:ℤ)*({d}:ℤ)) * ((2:ℂ)^({d}:ℤ)*({d}:ℤ))) ({d}:ℤ) := by\n  exact product_divisible ({d}) ({d}) ({d}) ({d})\n", .{ x.exp, x.m, y.exp, y.m, z.exp, x.m, y.m, x.exp, y.exp });
+        try w.print("example : ({d}:ℤ) = ({d}) * ({d}) ∧ ({d}:ℤ) = ({d}) + ({d}) := by decide +kernel\n", .{ z.m, x.m, y.m, z.exp, x.exp, y.exp });
+    }
+}
+
+const Q = atg.Rational;
+fn rat(w: *Writer, q: Q) !void {
+    try w.print("(({d}:ℚ)/{d})", .{ q.num, q.den });
+}
+
+fn exactArithmetic(a: Allocator, w: *Writer) !void {
+    const K = atg.NumberField(&.{ -5, 0 });
+    for ([_]K{ K.one, K.generator, .{ .coeff = .{ try Q.init(1, 2), try Q.init(1, 2) } }, .{ .coeff = .{ try Q.init(-7, 3), try Q.init(2, 7) } } }) |x| {
+        try w.writeAll("example : (quadraticMatrix 5 ");
+        try rat(w, x.coeff[0]);
+        try w.writeAll(" ");
+        try rat(w, x.coeff[1]);
+        try w.writeAll(").trace = ");
+        try rat(w, try x.trace());
+        try w.writeAll(" := by rw [quadratic_trace]; norm_num\n");
+        try w.writeAll("example : (quadraticMatrix 5 ");
+        try rat(w, x.coeff[0]);
+        try w.writeAll(" ");
+        try rat(w, x.coeff[1]);
+        try w.writeAll(").det = ");
+        try rat(w, try x.norm());
+        try w.writeAll(" := by rw [quadratic_norm]; norm_num\n");
+    }
+    // An integral perturbation of a wire. Reduce its minor before computing
+    // the characteristic-zero rank. The surrounding entries need not vanish.
+    var x = try atg.Matrix(i64).identity(a, 3);
+    defer x.deinit();
+    const shifts = [_]i64{ 3, -1, 7, 0, 3, -5, 7, -8, 2 };
+    for (x.data, shifts) |*v, c| v.* -= 16 * c;
+    try w.writeAll("namespace Perturbed\ndef X : Matrix (Fin 3) (Fin 3) ℤ := !![");
+    for (x.data, 0..) |v, i| {
+        if (i != 0) try w.writeAll(if (i % 3 == 0) ";" else ",");
+        try w.print("{d}", .{v});
+    }
+    const rank = try x.rank(a);
+    try w.print("]\ntheorem checked : (X.map (Int.castRingHom ℚ)).rank = {d} := by\n  apply le_antisymm\n  · simpa using (X.map (Int.castRingHom ℚ)).rank_le_card_width\n  · apply integral_cut X (fun i => i) (fun i => i)\n    intro i j\n    fin_cases i <;> fin_cases j <;> decide +kernel\n#print axioms checked\nend Perturbed\n", .{rank});
+    const split = try atg.energy.Split.init(185, 11);
+    try w.print("example : ({d}:ℕ) = ({d}-{d})*{d}^2 + {d}*({d}+1)^2 ∧ 4*{d}*{d} ≤ 4*185^2+11^2 := by decide +kernel\n", .{ split.squares(), split.fields, split.rem, split.base, split.rem, split.base, split.squares(), split.fields });
+}
+
+fn powers(a: Allocator, w: *Writer) !void {
+    const t = atg.Target{ .sites = 3, .labels = &.{.{ .sites = &.{ 0, 1, 2 }, .dim = 2 }} };
+    var v = try t.dense(i64, a);
+    defer v.deinit();
+    var p = try v.power(a, 2);
+    defer p.deinit();
+    for ([_]usize{ 0, 1, 7, 21, 27, 31, 34, 42, 53, 60, 63 }) |i| {
+        try w.writeAll("example : Tensor.tpow (Tensor.triple ℕ ℤ) 2 ![");
+        const coords = [_]usize{ i / 16, i / 4 % 4, i % 4 };
+        try w.print("({d},{d},{d}),({d},{d},{d})] = {d} := by\n  simp [Tensor.triple, Fin.prod_univ_two]\n", .{ coords[0] / 2, coords[1] / 2, coords[2] / 2, coords[0] % 2, coords[1] % 2, coords[2] % 2, p.data[i] });
+    }
+}
+fn routing(a: Allocator, w: *Writer) !void {
+    const s = atg.degeneration.Split{ .u = 251, .v = 4, .h = 2 };
+    for ([_]u64{ 100, 351, 602, 853 }) |x| {
+        const mask: u64 = 251;
+        const l: i32 = -1;
+        if (try s.exceptional(x, mask, l)) return error.Exceptional;
+        const src = try s.encode(x, mask, l);
+        const goal = (x + mask) % s.order();
+        for (0..s.v) |j| {
+            const tr = try s.read(x, mask, l, @intCast(j)) orelse return error.InvalidTransition;
+            const next = try s.encode(tr.out, mask, l + 1);
+            try w.print("example : ({d}:ℤ) = ({d}) + ({d}) - ({d}) ∧ ({d}:ℤ) = ({d}-{d})^2 := by decide +kernel\n", .{ tr.exponent, tr.weight, next.gamma, src.gamma, tr.exponent, j, goal / s.u });
+        }
+        const reset = try s.reset(x, mask);
+        if (!reset.ambiguous) try w.print("example : ({d}:ℤ) = 0 ∧ ({d}:ℕ) = {d} := by decide +kernel\n", .{ reset.exponent, reset.out, x });
+    }
+    // Concrete rail cancellation checked against the signs in (15.1–2).
+    var f = try atg.Tensor(atg.Dyadic).fromSlice(a, &.{ 2, 2 }, &.{ .one, .zero, .zero, .one });
+    defer f.deinit();
+    var z = try f.add(a, f);
+    defer z.deinit();
+    var h = try f.clone(a);
+    defer h.deinit();
+    h.data[1] = .pow2(-19);
+    h.data[2] = .pow2(20);
+    var c = try z.sub(a, h);
+    defer c.deinit();
+    var result = try atg.rails.recover(a, 1, z, h, f, c);
+    defer result.deinit();
+    for (result.components.data, 0..) |part, i| {
+        try w.print("example : ({d}:ℚ) = ", .{@intFromBool(i == 0 or i == 3)});
+        try rat(w, try part.z.toRational());
+        try w.writeAll(" + ");
+        try rat(w, try part.high.toRational());
+        try w.writeAll(" + ");
+        try rat(w, try part.low.toRational());
+        try w.writeAll(" := by norm_num\n");
+    }
+}
+
+fn minor(a: Allocator, w: *Writer) !void {
+    const t = atg.Target{ .sites = 2, .labels = &.{.{ .dim = 2, .sites = &.{ 0, 1 } }} };
+    var z = try atg.Tensor(Q).fromSlice(a, &.{ 2, 2 }, &.{ try Q.init(-15, 2), Q.zero, Q.zero, Q.one });
+    defer z.deinit();
+    var g = try atg.Tensor(Q).fromSlice(a, &.{ 2, 2 }, &.{ Q.int(8), Q.zero, Q.zero, Q.zero });
+    defer g.deinit();
+    const proof = try atg.rank_proof.inspect(a, t, &.{0}, z, g, 1, 3);
+    const det = try proof.determinant.toDyadic();
+    try w.writeAll("namespace TwoErrors\n");
+    for ([_]atg.Tensor(Q){ z, g }, [_]Q{ Q.int(2), try Q.init(1, 8) }, [_][]const u8{ "Z0", "G0" }) |v, c, name| {
+        try w.print("def {s} : Matrix (Fin 2) (Fin 2) ℤ := !![", .{name});
+        for (v.data, 0..) |x, i| {
+            const scaled = try x.mul(c);
+            if (scaled.den != 1) return error.NonIntegral;
+            if (i != 0) try w.writeAll(if (i == 2) ";" else ",");
+            try w.print("{d}", .{scaled.num});
+        }
+        try w.writeAll("]\n");
+    }
+    try w.writeAll("noncomputable def Z : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j => 2^(-1:ℤ) * (Z0 i j : ℂ)\nnoncomputable def G : Matrix (Fin 2) (Fin 2) ℂ := Matrix.of fun i j => 2^(3:ℤ) * (G0 i j : ℂ)\n");
+    try w.print("theorem checked : {d} ≤ Z.rank := by\n  have h := minor_rank_bound Z G 3 1 ({d}) ({d}) (fun i j => ⟨Z0 i j, rfl⟩) (fun i j => ⟨G0 i j, rfl⟩) (by norm_num [Matrix.det_fin_two, Z, G, Z0, G0])\n  norm_num at h\n  omega\n#print axioms checked\nend TwoErrors\n", .{ proof.minor_lower, proof.valuation, @divExact(det.m - 1, 2) });
+}
+
+fn trim(w: *Writer) !void {
+    const D = atg.Dyadic;
+    const table = atg.modular.Table{ .entries = &.{ try D.init(-15, 0), .pow2(4), try D.init(-1, 90), .pow2(90) }, .row_exp = &.{ 0, 8 }, .col_exp = &.{ 0, 4 } };
+    const result = try table.trim(3, 1);
+    try w.writeAll(
+        \\namespace TrimCase
+        \\open Tensor.Robust
+        \\noncomputable def T : Table (Fin 2) (Fin 2) Unit where
+        \\  a := ![0,8]
+        \\  d := ![0,4]
+        \\  z := fun i j _ => !![-15,16;-(2^90),2^90] i j
+        \\theorem row_bound : T.Arch := by
+        \\  intro i x
+        \\  fin_cases i <;> norm_num [Table.row, T, Fin.sum_univ_two]
+        \\theorem divisible : T.Divisible := by
+        \\  intro i j x
+        \\  refine ⟨!![-15,1;-(2^90),2^86] i j, ?_⟩
+        \\  fin_cases i <;> fin_cases j <;> norm_num [T]
+        \\example := T.trim row_bound divisible 3 1 (by norm_num)
+        \\example := trim_exact T 3 1 ()
+        \\example := trim_divisible T 3 1 () divisible
+        \\example := trim_small T 3 1 () row_bound (by decide)
+        \\
+    );
+    for ([_][]const u8{ "rectangle", "upper", "lower" }, [_]D{ result.z, result.high, result.low }) |name, x| {
+        try w.print("example : {s} T 3 1 () = ({d}:ℂ)*2^({d}:ℤ) := by\n  norm_num [{s}, T, Table.row, Fin.sum_univ_two]\n", .{ name, x.m, x.exp, name });
+    }
+    try w.writeAll("#print axioms Table.trim\n#print axioms AtgCheck.trim_small\nend TrimCase\n");
+}
+
+const Gaussian = atg.NumberField(&.{ 1, 0 });
+
+fn gaussianData(w: *Writer, name: []const u8, x: Gaussian) !void {
+    try w.print("def {s} := quadraticMatrix (-1) ", .{name});
+    try rat(w, x.coeff[0]);
+    try w.writeAll(" ");
+    try rat(w, x.coeff[1]);
+    try w.writeAll("\n");
+}
+
+/// Multiplication by the prime generator must clear each allowed local
+/// denominator. A witness is supplied for each of the two coordinates.
+fn cleared(w: *Writer, expr: []const u8, x: Gaussian) !void {
+    const y = try x.div(Gaussian.int(4));
+    for (y.coeff) |q| if (q.den != 1) return error.NonIntegral;
+    try w.print("example : {s} = quadraticMatrix (-1) (4 * ({d})) (4 * ({d})) := by\n  ext i j\n  fin_cases i <;> fin_cases j <;> norm_num [goal, mv, mw, p, r, quadraticMatrix, Matrix.mul_apply, Fin.sum_univ_two]\n", .{ expr, y.coeff[0].num, y.coeff[1].num });
+}
+
+fn traceLifts(a: Allocator, w: *Writer) !void {
+    const K = Gaussian;
+    const O = K.Order.power;
+    const unit = try atg.ideal.Lattice(K).fromOrder(O);
+    const p = try K.int(2).add(K.generator);
+    const r = try K.int(2).sub(K.generator);
+    const v = try atg.ideal.Place(K).init(O, try unit.scale(p), 5);
+    const t = try atg.ideal.Place(K).init(O, try unit.scale(r), 5);
+    var f = try atg.Family(K, 1).init(a, &.{1});
+    defer f.deinit();
+    try f.addValues(.{0}, &.{try K.one.div(K.int(2))});
+    try f.addValues(.{1}, &.{try (try K.one.add(K.generator)).div(K.int(2))});
+    const x = [1]K{try K.one.div(K.int(5))};
+    const xi = K.int(8);
+    var u = try f.evaluate(a, x);
+    defer u.deinit();
+    const target = try xi.mul(u.data[0]);
+    var mv = try atg.transfer.localFieldCorrection(K, 1, a, f, x, K.one, xi, v, 2, null);
+    defer mv.deinit();
+    var mw = try atg.transfer.localFieldCorrection(K, 1, a, f, x, K.one, xi, t, 2, null);
+    defer mw.deinit();
+    var X = try atg.Tensor(Q).fromSlice(a, &.{1}, &.{Q.one});
+    defer X.deinit();
+    var d = try atg.transfer.Transfer(K).correctedTrace(a, X, u, xi, &.{ mv, mw }, 2);
+    defer d.deinit();
+    const b = mv.data[0];
+    const c = mw.data[0];
+    try w.writeAll("namespace LiftAtFive\n");
+    try gaussianData(w, "goal", target);
+    try gaussianData(w, "mv", b);
+    try gaussianData(w, "mw", c);
+    try gaussianData(w, "p", p);
+    try gaussianData(w, "r", r);
+    try w.writeAll("example : goal = quadraticMatrix (-1) (8*(1/2+(1/2)*(1/5))) (8*(1/2)*(1/5)) := by norm_num [goal]\n");
+    try cleared(w, "p * mv", try p.mul(b));
+    try cleared(w, "r * mw", try r.mul(c));
+    try cleared(w, "r * (goal - mv)", try r.mul(try target.sub(b)));
+    try cleared(w, "p * (goal - mw)", try p.mul(try target.sub(c)));
+    try cleared(w, "goal - mv - mw", try (try target.sub(b)).sub(c));
+    try w.writeAll("example : (goal - mv - mw).trace = ");
+    try rat(w, d.g.data[0]);
+    try w.writeAll(" ∧ mv.trace + mw.trace = ");
+    try rat(w, d.z.data[0]);
+    try w.writeAll(" ∧ 1 - (goal - mv - mw).trace - (mv.trace + mw.trace) = ");
+    try rat(w, d.l.data[0]);
+    try w.writeAll(" := by norm_num [goal, mv, mw, quadratic_trace]\nexample := trace_divBy ");
+    try rat(w, d.g.data[0]);
+    try w.print(" 2 ⟨{d},by norm_num⟩\nend LiftAtFive\n", .{@divExact(d.g.data[0].num, 4)});
+}
+
+fn dy(w: *Writer, x: atg.Dyadic) !void {
+    try w.print("(({d}:ℚ)*2^({d}:ℤ))", .{ x.m, x.exp });
+}
+
+fn replay(a: Allocator, w: *Writer) !void {
+    const M = atg.Matrix(i64);
+    var input = try M.fromSlice(a, 2, 2, &.{ 1, 2, -1, 1 });
+    defer input.deinit();
+    var output = try M.fromSlice(a, 2, 2, &.{ 2, 1, 1, -2 });
+    defer output.deinit();
+    var u = try M.fromSlice(a, 2, 1, &.{ 1, -2 });
+    defer u.deinit();
+    var v = try M.fromSlice(a, 1, 2, &.{ 2, 1 });
+    defer v.deinit();
+    const p = atg.circuit.Presentation(i64){ .memory = .{ .aux = &.{2} }, .input = input, .output = output, .steps = &.{
+        .{ .phase = .A, .copy_aux = 0, .blocks = &.{ 1, 3, 2, 1 } },
+        .{ .phase = .B, .copy_aux = 0, .blocks = &.{ 2, 1, 0, -1 }, .correction = .{ .u = u, .v = v } },
+    } };
+    _ = try atg.circuit.audit(i64, a, p, 1, 8);
+    var t = try p.evaluate(a);
+    defer t.deinit();
+    try w.writeAll(
+        \\namespace CircuitTest
+        \\abbrev Mat := Matrix (Fin 2) (Fin 2) ℤ
+        \\def input : Mat := !![1,2;-1,1]
+        \\def output : Mat := !![2,1;1,-2]
+        \\def first : Mat := !![1,3;2,1]
+        \\def second : Mat := !![2,1;0,-1] + (!![1;-2] : Matrix (Fin 2) (Fin 1) ℤ) * (!![2,1] : Matrix (Fin 1) (Fin 2) ℤ)
+        \\def observe (i : Fin 2) (m : Mat) : Mat := Matrix.of fun j k => if j = i then m j k else 0
+        \\
+    );
+    for (t.data, 0..) |x, i| {
+        try w.print("example : (output * slices input [observe {d} second, observe {d} first]) {d} {d} = ({d}:ℤ) := by\n  rw [slice_paths]\n  norm_num [weight, observe, first, second, input, output, Matrix.mul_apply, Fin.sum_univ_two]\n", .{ i % 2, i / 2 % 2, i / 4 % 2, i / 8, x });
+    }
+    try w.writeAll("end CircuitTest\n#print axioms AtgCheck.slice_paths\n#print axioms AtgCheck.stage_sum\n#print axioms AtgCheck.replay_divisible\n");
+    const D = atg.Dyadic;
+    const s = atg.stage.Stage{ .factors = 1, .pins_per_factor = 2, .block = .{ .hardware = .{ .bits = 3, .pins = &.{ 0, 1 }, .gates = &.{ .equal(0, 2), .equal(2, 1) } } } };
+    const ds = [_]atg.stage.Descriptor{ .{ .exponent = 0, .order = &.{0}, .settings = &.{} }, .{ .exponent = 20, .order = &.{0}, .settings = &.{} }, .{ .exponent = -23, .order = &.{0}, .settings = &.{} } };
+    var wire = try atg.Tensor(atg.modular.Triple).fromSlice(a, &.{ 2, 2 }, &.{ .{ .z = .one }, .zero, .zero, .{ .z = .one } });
+    defer wire.deinit();
+    const layer = atg.pipeline.Layer{ .hardware = s, .descriptors = &ds, .cuts = &.{.{ .bit = 2, .block = .{ .weight = 1, .entries = wire } }}, .limits = .{ .window = .{ .level = 20, .bottom = -20, .low_rate = 1, .high_rate = 1 }, .low_cap = 0, .high_cap = 0, .path_bits = 4 } };
+    var orig = try s.evaluate(a, &ds);
+    defer orig.deinit();
+    var id = try atg.rails.identity(a, 1);
+    defer id.deinit();
+    var z = try id.scale(a, D.pow2(1));
+    defer z.deinit();
+    var c = try z.sub(a, orig);
+    defer c.deinit();
+    var report = try atg.pipeline.run(a, 1, z, c, &.{layer});
+    defer report.deinit();
+    for (report.recovery.components.data, 0..) |x, i| {
+        try w.print("example : ({d}:ℚ) = ", .{@intFromBool(i % 3 == 0)});
+        try dy(w, x.z);
+        try w.writeAll(" + ");
+        try dy(w, x.high);
+        try w.writeAll(" + ");
+        try dy(w, x.low);
+        try w.writeAll(" ∧ ");
+        try dy(w, x.high);
+        try w.print(" = (2:ℚ)^20 * ({d}:ℤ) ∧ |", .{@intFromBool(i % 3 == 0)});
+        try dy(w, x.low);
+        try w.writeAll("| ≤ (2:ℚ)^(-18:ℤ) := by norm_num\n");
+        try w.print("example : OAI.NumberTheory.HeckeWeil.Flats.Near 18 {d} ", .{@intFromBool(i % 3 == 0)});
+        try dy(w, x.z);
+        try w.writeAll(" := by\n  apply near_of_components 18 _ _ ");
+        try dy(w, x.high);
+        try w.writeAll(" ");
+        try dy(w, x.low);
+        try w.print("\n  · norm_num\n  · exact ⟨{d}, by norm_num⟩\n  · norm_num\n", .{4 * @as(usize, @intFromBool(i % 3 == 0))});
+    }
+}
+
+/// Inspect the unscaled entries on each side of every generated step.
+/// The seed program has two free choices and one ordered equality wire.
+fn compression(a: Allocator, w: *Writer) !void {
+    const p = atg.program.Program{ .bits = 6, .pins = &.{ 4, 1 }, .gates = &.{ .equal(4, 2), .equal(2, 1), .equal(0, 0), .pin(3, 1) } };
+    var plan = try atg.compress.Plan.init(a, p);
+    defer plan.deinit();
+    try plan.verify(a);
+    var last = try atg.compress.finish(a, plan, 1);
+    defer last.deinit();
+    try w.print("example : ({d}:ℕ) ≤ 16 * ({d}+{d}+1)^2 := by decide\n", .{ plan.work.summands, p.bits, p.gates.len });
+    try w.print("example : Fintype.card (Fin {d} → Bool) = 1 := by rw [terminal_count]; decide\n", .{plan.residual()});
+    for (last.data, 0..) |v, i| {
+        try w.writeAll("example : ");
+        try dy(w, v);
+        try w.print(" = (if ({d}:ℕ) = {d} then 4 else 0) := by norm_num\n", .{ i / 2, i % 2 });
+    }
+    for (plan.steps[1..], 0..) |s, j| {
+        const prev = plan.steps[j];
+        var left = try prev.program.contract(a, false);
+        defer left.deinit();
+        var right = try s.program.contract(a, false);
+        defer right.deinit();
+        try w.print("example : ({d}:ℕ) + 1 = {d} ∧ ", .{ s.program.bits, prev.program.bits });
+        for (left.data, right.data, 0..) |x, y, i| {
+            if (i != 0) try w.writeAll(" ∧ ");
+            try w.print("({d}:ℤ) = 2^{d} * ({d})", .{ x, s.exponent - prev.exponent, y });
+        }
+        try w.writeAll(" := by decide +kernel\n");
+    }
+    const network = atg.Network(i64){ .dims = &.{ 3, 2, 4 }, .outputs = &.{1}, .factors = &.{
+        .{ .variables = &.{ 0, 1 }, .data = &.{ 1, 2, 3, 4, 5, 6 } },
+        .{ .variables = &.{ 0, 0 }, .data = &.{ -1, 0, 0, 0, 1, 0, 0, 0, 1 } },
+    } };
+    var seq = try network.plan(a);
+    defer seq.deinit();
+    var result = try network.contractLimited(a, seq.operations);
+    defer result.deinit();
+    try w.print("example : ({d}:ℕ) = 4 + 2*3*(2+1) + 2*2 := by decide\n", .{seq.operations});
+    for (result.data, 0..) |v, j| {
+        try w.print("example : ({d}:ℤ) = 4 * (-{d} + {d} + {d}) := by decide\n", .{ v, j + 1, j + 3, j + 5 });
+    }
+    var optimized = try atg.accelerator.search(a, p, .{});
+    defer optimized.deinit();
+    try optimized.verify(a, p);
+    var small = try optimized.step.program.contract(a, false);
+    defer small.deinit();
+    try w.print("example : ({d}:ℕ) < {d} := by decide\n", .{ optimized.after, optimized.before });
+    try w.writeAll("example (T : ℕ) (pins : Fin T → Fin 4) : (∏ i, (if (pins i).val % 3 = 0 then (4:ℤ) else 0)) = ");
+    try w.print("2^({d}*T) * ∏ i, (![", .{optimized.step.exponent});
+    for (small.data, 0..) |v, i| {
+        if (i != 0) try w.writeAll(",");
+        try w.print("{d}", .{v});
+    }
+    try w.writeAll("] : Fin 4 → ℤ) (pins i) := by\n  apply replicate_exact (fun i : Fin 4 => if i.val % 3 = 0 then 4 else 0)\n  intro i\n  fin_cases i <;> decide\n");
+    try w.writeAll("#print axioms AtgCheck.replicate_exact\n#print axioms AtgCheck.replicate_budget\n");
+    try w.writeAll("#print axioms AtgCheck.bucket_exact\n#print axioms AtgCheck.bucket_bound\n");
+    try w.writeAll("#print axioms AtgCheck.eliminate_bit\n#print axioms AtgCheck.contraction_chain\n#print axioms AtgCheck.planner_bigO\n#print axioms AtgCheck.stream_exact\n#print axioms AtgCheck.terminal_work\n#print axioms AtgCheck.terminal_exact\n#print axioms AtgCheck.attained\n#print axioms AtgCheck.maximum_criterion\n#print axioms AtgCheck.euclidean_flat\n#print axioms AtgCheck.hilbert_modular\n#print axioms AtgCheck.next_dimension\n#print axioms AtgCheck.near_of_components\n#print axioms AtgCheck.separator_family\n");
+}
+
+fn checkedController(a: Allocator, w: *Writer) !void {
+    const samples = atg.accelerator.Samples{ .k = 1, .gap = 0.5, .flat_corners = .{ .n = 2, .data = &.{ 0, 1, 1, 0 } }, .samples = &.{.{ .n = 4, .data = &.{ 0, 1, 1, 2, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 1, 0 } }} };
+    const p = atg.program.Program{ .bits = 4, .pins = &.{ 2, 3 }, .gates = &.{ .pin(0, 0), .pin(1, 0), .pin(0, 0), .pin(1, 0), .equal(2, 3) } };
+    const c = atg.certified;
+    const terms = [_]c.Term{ .{ .program = p }, .{ .program = c.ones }, .{ .program = c.identity, .exponent = 1000 }, .{ .program = c.ones, .exponent = -1001 } };
+    const options = [_]atg.rewire.Options{ .{ .samples = samples, .sites = &.{ 0, 1, 1, 0, 2 } }, .{ .samples = samples, .sites = &.{} }, .{ .samples = samples, .sites = &.{0} }, .{ .samples = samples, .sites = &.{} } };
+    const b = try c.Budget.theorem(1, 1, 0, 0);
+    var r = try atg.controller.run(a, &terms, &options, b, 16);
+    defer r.deinit();
+    try atg.lean_export.report(a, w, &terms, &options, b, r);
+}
