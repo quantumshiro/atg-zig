@@ -154,11 +154,11 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem A.1 p.92 | Gaussian cut formula | [`code.Code.bounds`](../src/code.zig) | [`gaussian_identity`](../verify/AtgCheck/AppChambers.lean) | Computes deterministic Gaussian enclosures in any positive dimension. Lean proves the cut rank for every field and the equality of the cut and greedy integrals. |
-| Lemma A.2 p.93 | Segment extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`segment`](../verify/AtgCheck/AppSegment.lean) | Computes interval bounds for a segment. Lean proves both inequalities for every field, including positive characteristic. |
-| Corollary A.3 p.94 | Zonotope extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`segment_sum`](../verify/AtgCheck/Width.lean) | Computes a sum of segment widths in arbitrary positive dimension. Lean proves their additivity. |
+| Theorem A.1 p.92 | Gaussian cut formula | [`code.Code.bounds`](../src/code.zig) | [`gaussian_cut_formula`](../verify/AtgCheck/AppAbelian.lean) | Computes Gaussian enclosures in any positive dimension. Lean proves the full cut integral for finite abelian codes and their cosets on a Euclidean flat over any field. |
+| Lemma A.2 p.93 | Segment extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`segment_extrusion`](../verify/AtgCheck/AppAbelian.lean) | Computes interval bounds for a segment. Lean proves both inequalities over any field, including positive characteristic. |
+| Corollary A.3 p.94 | Zonotope extrusion | [`code.Code.extrudedBounds`](../src/code.zig) | [`zonotope_extrusion`](../verify/AtgCheck/AppAbelian.lean) | Computes a sum of segment widths. Lean proves the price formula for arbitrary repeated placements with the stated support function. |
 | Lemma A.4 p.94 | Successive digits | [`code.Digits.verify`](../src/code.zig) | [`digits`](../verify/AtgCheck/AppDigits.lean) | Verifies a complete system of digits. Lean proves independence, exact radix ratios and prefix decoding in every reading order. |
-| Proposition A.5 p.94 | Projection order | [`gaussian.codeBounds`](../src/gaussian.zig) | [`out_limit`](../verify/AtgCheck/AppChambers.lean) | Computes deterministic enclosures for the greedy integral. Lean proves both pole limits and the Gaussian threshold identity, including ties. |
+| Proposition A.5 p.94 | Projection order | [`gaussian.codeBounds`](../src/gaussian.zig) | [`projection_order_formula`](../verify/AtgCheck/AppAbelian.lean) | Computes deterministic enclosures for the greedy integral. Lean proves equality with the spectral price, including projection ties. |
 
 ## Appendix B
 
