@@ -63,6 +63,7 @@ pub const poincare = @import("poincare.zig");
 pub const mesh = @import("mesh.zig");
 pub const slots = @import("slots.zig");
 pub const shrink = @import("shrink.zig");
+pub const shrink_reports = @import("shrink_reports.zig");
 pub const restore = @import("restore.zig");
 pub const grid = @import("grid.zig");
 pub const histogram = @import("histogram.zig");

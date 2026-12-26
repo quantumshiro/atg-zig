@@ -20,7 +20,8 @@ fn sq(x: usize) u256 {
 fn cost(x: [2]usize) u256 {
     return 3 * sq(x[0]) + sq(x[1]);
 }
-fn sum4(w: []const usize) u256 {
+/// Four consecutive supplies in units of 31/80 of the squared norm.
+pub fn sum4(w: *const [4]usize) u256 {
     return 10 * sq(w[0]) + 20 * sq(w[1]) + 6 * sq(w[2]) + 5 * sq(w[3]);
 }
 fn fraction(x: u256) !Q {
@@ -174,7 +175,7 @@ pub const Row = struct {
         const f = try math.add(usize, r.high, r.low);
         if (f % b.m != 0 or sq(f -| b.m) > cost(v)) return error.InvalidCorrection;
         const max = try (try b.j.mul(try nat(cost(v)))).add(try b.c.mul(try nat(sq(b.m) + sq(f))));
-        if ((try fraction(sum4(r.supply[0..4]) + sum4(r.supply[4..]))).order(max) == .gt) return error.InvalidSupply;
+        if ((try fraction(sum4(r.supply[0..4]) + sum4(r.supply[4..8]))).order(max) == .gt) return error.InvalidSupply;
     }
 };
 
@@ -215,7 +216,7 @@ pub const Energy = struct {
         var corrections: u256 = 0;
         for (rows, p.widths) |r, v| {
             try r.check(v, b);
-            first += sum4(r.supply[4..]);
+            first += sum4(r.supply[4..8]);
             second += sum4(r.supply[0..4]);
             corrections += sq(r.high + r.low);
         }

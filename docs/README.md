@@ -19,6 +19,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Pack sparse inputs or lift a fixed sorter | [Graph advice and sorting](sorting.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Pack and replace six-point wire groups | [Rational grids, slots and energy](shrink.md) |
+| Compile histograms and digit reports over all graph blocks | [Six-point reports](shrink-reports.md) |
 | Derive a fixed-degree family from cube exclusion | [Poincaré graphs](poincare.md) |
 | Track the load of repeated wire substitutions | [Contributor lists and excess loads](dose.md) |
 | Mix lanes without enumerating every shear | [Short lists and Walsh bias](lanes.md) |

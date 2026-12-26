@@ -68,6 +68,8 @@ For degree `d` the packed bundle has `K/4` old AB wires and `3K/4` individual CD
 
 ## Compile and check a step
 
+For a single call that also checks the histogram and exponent reports, see [Six-point reports](shrink-reports.md).
+
 1. `shrink.Input.init` borrows an [energy layout](../src/energy.zig). It bundles old AB fields, divides them evenly and records the individual CD widths. `toDemand` and `toSource` move individual bit addresses in either direction.
 2. Use `Input.rounded` and the corresponding templates to choose a [histogram](../src/histogram.zig) per occurrence. `Row.fromHistogram` reads the resulting eight widths and both weighted counts. `Row.check` checks (10.2) at the selected scale. The caller supplies the term data. Widths alone cannot certify local maps or a tensor identity.
 3. [`shrink.compile`](../src/shrink.zig) takes a single layout, which can contain multiple disjoint components. It chooses one placement across that layout, assigns disjoint input and output slots and verifies the energy bound (10.3). `Wiring` borrows the supplied rows. `Wiring.expand` materializes individual arcs subject to a field limit.
