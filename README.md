@@ -16,6 +16,7 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 
 ## What works
 
+- **[Compare tensors](docs/comparison.md).** Check both errors at a finite power. Lean proves that the comparison in Definition 5.1 agrees with OpenAI’s order for dyadic tensors.
 - **[Compare placements](docs/hilbert.md).** Reconstruct Euclidean coordinates from squared distances and check whether two labeled configurations are isometric.
 - **[Plan a contraction](docs/wide.md).** Choose the order in which to sum out internal indices and bound the number of additions and multiplications.
 - **[Compress a circuit](docs/compression.md).** Search for shorter wiring that preserves every output. When errors are allowed, generate a certificate for the difference.
@@ -25,7 +26,7 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 
 - **General compression.** Derive wiring substitutions from the paper’s uniform cube exclusion hypothesis and prove a shrinkage rate for each stage.
 - **Larger circuits.** Use multiprecision throughout compression and implement task distribution and communication in the self-referential circuit.
-- **Proof coverage.** Prove the remaining direction of the [comparison equivalence](docs/comparison.md). Extend verification to rounding and memory operations in Zig.
+- **Proof coverage.** Extend verification to rounding and memory operations in Zig and to the stability estimate in Theorem 1.1.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.
 

@@ -44,6 +44,6 @@ The factorization stores a rational matrix L and positive rational weights w. Th
 
 [Gram.lean](../verify/AtgCheck/Gram.lean) connects the rational certificates to real Euclidean distance. The example in `zig build verify` includes a repeated label, recomputes the original and reduced squared distances in Lean and applies the general theorem. Changing a distance in `zig build verify-negative` invalidates both distance proofs.
 
-The selected price uses classical choice. This proof of the isometry property in Corollary 5.9 uses OpenAI’s `Price ℚ`. Applying it to the paper’s exact formulation also requires the comparison in Definition 5.1 to agree with the Lean relation. The reconstruction checks a finite input and supplies no numerical oracle for the chosen price.
+The selected price uses classical choice. This proof of the isometry property in Corollary 5.9 uses OpenAI’s `Price ℚ`. The [comparison equivalence](comparison.md) connects its finite-site modular monotonicity to Definition 5.1. The reconstruction checks a finite input and supplies no numerical oracle for the chosen price.
 
 [Documentation](README.md) · [Proof scope](verification.md)

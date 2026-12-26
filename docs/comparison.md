@@ -34,6 +34,15 @@ The bounds are sufficient. For example, the Zig generator expands a map with ent
 
 [PaperMaps.lean](../verify/AtgCheck/PaperMaps.lean) defines the local maps, height, power witnesses and quantifiers above. [Palette.lean](../verify/AtgCheck/Palette.lean) shows how to replace a word over a finite alphabet with a polynomial number of signed local restrictions. [OrderToPaper.lean](../verify/AtgCheck/OrderToPaper.lean) proves that OpenAI’s singleton `AsymptoticOrder` implies the comparison in Definition 5.1 for a dyadic supply. The proof also permits arbitrary rational targets.
 
-The reverse implication for unrestricted power-dependent local maps remains open here. The finite-family equivalence alone does not provide the fixed finite alphabet, grouping or spectator conditions in OpenAI’s comparison.
+[PaperToOrder.lean](../verify/AtgCheck/PaperToOrder.lean) proves the reverse implication and combines both directions in `AtgCheck.Paper.compare_iff`. It covers arbitrary finite nonempty sets of sites, including the paper’s case of two or more. The supply has a fixed dyadic height bound and the target may have arbitrary rational entries. Zero tensors are included. [DirectCopies.lean](../verify/AtgCheck/DirectCopies.lean) proves the same equivalence for the upstream relation `BelowMod` with explicit shared copy tags. It also proves that the height condition is exactly a reduced denominator $2^j$ with $j\le h$ and absolute value at most $2^h$.
+
+### Why a fixed alphabet suffices
+
+1. [SignedMaps](../verify/AtgCheck/SignedMaps.lean) expands a height-H map into at most $(2H+1)^{|S|}$ signed restrictions. Their entries are bounded independently of the scalar exponents. [Expansion](../verify/AtgCheck/Expansion.lean) groups arbitrary powers. [Push](../verify/AtgCheck/Push.lean) handles spectators, site maps and rational postcomposition with a common denominator.
+2. [DigitLayers](../verify/AtgCheck/DigitLayers.lean) groups all negative exponents with the small error into a single integral layer. Exponents above the precision join the divisible part. After division by $2^k$ its magnitude has a bound independent of the largest exponent.
+3. [Repeat](../verify/AtgCheck/Repeat.lean) expands products of those integral layers. Large total exponents already guarantee divisibility. For the other terms, opening the layers gives either enough small factors or only a few exceptional slots.
+4. [Sparse](../verify/AtgCheck/Sparse.lean) proves a count for words of restrictions with exceptional slots replaced by coordinate vectors. [BlockTicket](../verify/AtgCheck/BlockTicket.lean) makes the finite alphabet explicit and applies OpenAI’s `rate_multiples` to cover every sufficiently large power.
+
+This proof gives an equivalence of mathematical relations. It does not turn one finite witness into a decision procedure for the asymptotic order.
 
 [Documentation](README.md) · [Run Lean](../verify/README.md)

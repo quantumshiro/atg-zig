@@ -619,6 +619,8 @@ fn comparison(a: Allocator, w: *Writer) !void {
         \\  have eq := h counter cf (by intro i; fin_cases i <;> norm_num [dotProduct, counter, rows, Fin.sum_univ_two])
         \\  norm_num [dotProduct, counter, target, Fin.sum_univ_two] at eq
         \\#print axioms AtgCheck.Paper.of_order
+        \\#print axioms AtgCheck.Paper.compare_iff
+        \\#print axioms AtgCheck.Paper.belowMod_iff
         \\#print axioms AtgCheck.Comparison.uniform_iff
         \\end ShortTests
         \\namespace WideProduct

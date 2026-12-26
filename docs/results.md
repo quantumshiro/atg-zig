@@ -56,7 +56,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Definition 5.1 p.12 | Dyadic comparison | [`modular.Witness.checkWide`](../src/modular.zig) | [`of_order`](../verify/AtgCheck/OrderToPaper.lean) | Checks a power including both errors. OpenAI’s order implies this definition. The reverse implication for all maps remains open. |
+| Definition 5.1 p.12 | Dyadic comparison | [`modular.Witness.checkWide`](../src/modular.zig) | [`belowMod_iff`](../verify/AtgCheck/DirectCopies.lean) | Checks one power with both errors. Lean proves equivalence to OpenAI’s comparison for dyadic supplies and rational targets. |
 | Lemma 5.2 p.12 | Semiring preorder | [`restriction.Maps`](../src/restriction.zig) | [`uniform_iff`](../verify/AtgCheck/Comparison.lean) | Combines local restrictions. Lean compares controlled integral families. Full closure for arbitrary dyadic representatives remains open. |
 | Lemma 5.3 p.13 | Modular spectral comparison | [`comparison.Family.check`](../src/comparison.zig) | [`price_modular`](../verify/AtgCheck/Modular.lean) | Checks finite combinations. The Lean proof uses the upstream modular order. |
 | Lemma 5.4 p.14 | Even radices | [`restriction.EvenWitness.check`](../src/restriction.zig) | [`even_high`](../verify/AtgCheck/Trim.lean) | Tests denominator and congruence conditions and converts finite witnesses. |
@@ -65,7 +65,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Proposition 5.7 p.15 | Extension of modular spaces | [`metric.extendPlane`](../src/metric.zig) | [`hilbert_modular`](../verify/AtgCheck/Flats.lean) | Checks finite extensions. Lean gives compatible prices on real inner product spaces. |
 | Theorem 5.8 p.16 | Euclidean modular flats | [`hilbert.realize`](../src/hilbert.zig) | [`euclidean_flat`](../verify/AtgCheck/Flats.lean) | Reconstructs finite rational squared-distance tables. General existence uses OpenAI’s comparison. |
 | Corollary 5.9 p.16 | Invariant Hilbert-space functionals | [`hilbert.congruent`](../src/hilbert.zig) | [`isometry_invariant`](../verify/AtgCheck/Flats.lean) | Proves equal prices for all congruent finite placements in OpenAI’s model, across ambient dimensions. |
-| Lemma 5.10 p.17 | Wire templates | [`template.compile`](../src/template.zig) | [`colors`](../verify/AtgCheck/Palette.lean) | Expands dyadic maps into signed restrictions. Lean bounds the entry palette for words. |
+| Lemma 5.10 p.17 | Wire templates | [`template.compile`](../src/template.zig) | [`Maps.digitize`](../verify/AtgCheck/SignedMaps.lean) | Expands dyadic maps into signed restrictions. Lean proves the digit identity and polynomial overhead. |
 | Corollary 5.11 p.17 | Products of templates | [`modular.truncateProduct`](../src/modular.zig) | [`Placed.mul`](../verify/AtgCheck/Palette.lean) | Truncates finite products and composes local maps. |
 
 ## Section 6
@@ -73,7 +73,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Theorem 6.1 p.18 | High-precision lower bound | [`bounds.heightPenalty`](../src/bounds.zig) | [`robust_price`](../verify/AtgCheck/Published.lean) | Evaluates the denominator penalty. The upstream obstruction has additional assumptions. |
-| Lemma 6.2 p.19 | Subsequence comparison | [`precision.splitPower`](../src/precision.zig) | [`of_test`](../verify/AtgCheck/Comparison.lean) | Computes a finite return expansion and proves a short-test transfer. General repetition remains open. |
+| Lemma 6.2 p.19 | Subsequence comparison | [`precision.splitPower`](../src/precision.zig) | [`repeat_test`](../verify/AtgCheck/DigitLayers.lean) | Proves repetition for a supplied signed dictionary with both errors. The spectral hypothesis of the general lemma needs a separate reduction. |
 
 ## Section 7
 

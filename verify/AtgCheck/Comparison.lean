@@ -70,7 +70,7 @@ theorem of_test (hx : Fintype.card X ≤ 2^p) (hw : ∀ i x, Coeff q (w i x))
   apply pow2_zmono
   omega
 
-private lemma integral_near_zero {z : ℚ} (hz : Coeff h z) (hn : Near (h+1) z 0) :
+lemma integral_near_zero {z : ℚ} (hz : Coeff h z) (hn : Near (h+1) z 0) :
     z = 0 := by
   obtain ⟨t, rfl⟩ := hz.whole
   obtain ⟨a, ha⟩ := hn

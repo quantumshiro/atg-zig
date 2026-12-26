@@ -49,7 +49,7 @@ The runner checks the Lean version and, when Git metadata is available, the Math
 
 | Module | Result |
 |---|---|
-| [Comparison](../docs/comparison.md) | Quantitative bounds in both directions for a controlled dictionary. OpenAI’s comparison implies Definition 5.1 for dyadic supplies. |
+| [Comparison](../docs/comparison.md) | Quantitative bounds in both directions for a controlled dictionary. OpenAI’s comparison is equivalent to Definition 5.1 for dyadic supplies. |
 | [Compression](AtgCheck/Compression.lean) | Finite elimination, stage composition, bijective terminal sums, quadratic local work and bucket operation bounds. |
 | [Existence](AtgCheck/Existence.lean) | Attained planar maxima, simultaneous shared-index prices and integer separators for all sufficiently large degrees. |
 | [Modular](AtgCheck/Modular.lean) | Vanishing below zero, normalization on finite subsets and modularity. |
@@ -84,7 +84,7 @@ Each recovered entry also yields a witness for OpenAI’s [Near](vendor/openai/O
 
 OpenAI’s [specification](vendor/openai/OAI/NumberTheory/HeckeWeil/Flats/Spec.lean) and [proof](vendor/openai/OAI/NumberTheory/HeckeWeil/Flats/Proof.lean) supply a price on rational tensors reproducing Euclidean distances in every natural dimension d. The theorem `hilbert_modular` gives one price per real inner product space. All finite configurations pull back from that price. Neither separability nor completeness is required. The choice `selectPrice` is noncomputable.
 
-[IsModRates](vendor/openai/OAI/NumberTheory/Transcendence/TensorRate/Modular.lean) requires each finite subsystem to have either zero price or a positive multiple of the logarithm of a modular spectral point. It uses [AsymptoticOrder](vendor/openai/OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Basic.lean). The theorem `isometry_invariant` proves the conclusion of Corollary 5.9 under these definitions. Equality of labeled distances implies equality of the two pulled-back prices. [OrderToPaper.lean](AtgCheck/OrderToPaper.lean) proves the implication to Definition 5.1. The converse remains open.
+[IsModRates](vendor/openai/OAI/NumberTheory/Transcendence/TensorRate/Modular.lean) requires each finite subsystem to have either zero price or a positive multiple of the logarithm of a modular spectral point. It uses [AsymptoticOrder](vendor/openai/OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Basic.lean). The theorem `isometry_invariant` proves the conclusion of Corollary 5.9 under these definitions. Equality of labeled distances implies equality of the two pulled-back prices. [DirectCopies.lean](AtgCheck/DirectCopies.lean) proves the equivalence to Definition 5.1 on specified bases. See [the proof outline](../docs/comparison.md#formal-comparison).
 
 ## Nonzero errors and self-reference
 
