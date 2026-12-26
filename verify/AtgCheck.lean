@@ -54,6 +54,7 @@ import AtgCheck.ReportInteger
 import AtgCheck.ProbeReplay
 import AtgCheck.Feedback
 import AtgCheck.HistogramSummary
+import AtgCheck.TaskContract
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

@@ -29,6 +29,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Check cut widths and total traffic over several rounds | [Communication and size thresholds](rounds.md) |
 | Restore ternary tables after local sums | [Common levels and sparse gaps](planes.md) |
 | Compile replicated gates into bounded tasks | [Messages, dictionaries and signed paths](tasks.md) |
+| Verify the exterior sum after substitution | [Graph blocks and path counts](task-sum.md) |
 | Select and check chains of distance probes | [Local distance probes](probes.md) |
 | Route fields through a port graph | [Port routing and symbolic sizes](ports.md) |
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |

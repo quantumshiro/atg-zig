@@ -338,7 +338,14 @@ pub const Plan = struct {
     /// the active shared bits. Padding contributes one possible value.
     /// Outputs follow the base, leg, group and low-bit order.
     pub fn contractWide(p: Plan, a: A, d: tree.Dictionary, unsigned: bool, max_work: u128) !wide.Tensor {
-        var fuel = max_work;
+        var remaining = max_work;
+        return p.contractWideBudget(a, d, unsigned, &remaining);
+    }
+
+    /// Charge dictionary reads and variable elimination to one shared
+    /// budget. A failed call leaves it unchanged.
+    pub fn contractWideBudget(p: Plan, a: A, d: tree.Dictionary, unsigned: bool, remaining: *u128) !wide.Tensor {
+        var fuel = remaining.*;
         var arena = std.heap.ArenaAllocator.init(a);
         defer arena.deinit();
         const mem = arena.allocator();
@@ -369,7 +376,9 @@ pub const Plan = struct {
             f.* = .{ .variables = ids, .data = data };
         }
         const network = net.Network(i128){ .dims = dims, .outputs = outputs, .factors = factors };
-        return network.contractWide(a, fuel);
+        const result = try network.contractWideBudget(a, &fuel);
+        remaining.* = fuel;
+        return result;
     }
 
     /// Reference evaluator for one external assignment. It visits
