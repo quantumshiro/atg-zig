@@ -43,9 +43,9 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (10.1) p.40 | [energy](../src/energy.zig) `six.evaluate` | Checks squared distances exactly. [Lean](../verify/AtgCheck/SixPoint.lean) proves the six-point inequality for every CAT(0) space. |
 | (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | [One common grid](shrink.md) gives finite candidates and a uniform width bound with both corrections. |
 | (10.3) p.42 | [shrink](shrink.md) `shrink.compile`, [port restoration](ports.md) `restore.compile` | Packs the slots, selects a common placement and verifies each energy term. Lean proves the global loss for arbitrary balanced groups. |
-| (10.4) p.43 | `energy.Layout.loads`, `Loads.stats` | Aggregates loads before and after placement. A uniform bound across rounds remains unproved. |
+| (10.4) p.43 | [Load tracing](dose.md) `dose.inspect` | Tracks actual contributors. Lean bounds the peak, mean, root mean square and excess loads using the arity and reuse count. |
 | (10.5) p.44 | [lanes](../src/lanes.zig) `choose` | Checks total, mean and mean-square load conditions. |
-| (10.6) p.44 | `lanes.Transform` | Affine transforms and shears over binary fields. Tests character averages on small families. |
+| (10.6) p.44 | [Small-bias lists](lanes.md) `lanes.bias.Advice.init` | Constructs a shared list. Lean proves the length, integer bias test, field projection and two-row correlation bound. |
 | (10.7) p.46 | `lanes.Plan.fields`, `pipeline.Advice.order` | Computes groups, exceptions, cuts and block order. Global asymptotic bounds remain unproved. |
 | (10.8) p.47 | `energy.Loads.tail`, `lanes.Plan.fields` | Aggregates heavy loads. No asymptotic length estimate across all rounds. |
 | (11.1) p.51 | [ram](../src/ram.zig) `Machine.execute`, `verify`, [routing](../src/routing.zig) `memoryTrace` | Checks bounded instructions and memory traces. No general RAM compiler at the paper’s size bound. |

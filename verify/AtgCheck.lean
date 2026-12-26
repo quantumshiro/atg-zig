@@ -9,6 +9,7 @@ import AtgCheck.Dosage
 import AtgCheck.LoadTail
 import AtgCheck.RoutePass
 import AtgCheck.AppSpan
+import AtgCheck.PackedBias
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

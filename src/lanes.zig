@@ -4,6 +4,7 @@ const std = @import("std");
 const math = std.math;
 const energy = @import("energy.zig");
 const Allocator = std.mem.Allocator;
+pub const bias = @import("bias.zig");
 const U = u256;
 fn mul(x: U, y: U) !U {
     return math.mul(U, x, y);
@@ -101,15 +102,14 @@ pub const Transform = struct {
     }
 };
 
-/// D and R from (10.5). The exhaustive finite shear family used here is
-/// larger than the small-bias list in (10.6), so no search-time claim follows.
+/// D and R from (10.5). The common shear list is built once per search.
 pub const Parameters = struct {
     reference: u128,
     d: usize,
     r: usize,
     high: usize,
 };
-pub const Report = struct { exceptional_count: usize, centered_times_h2: U, tested: usize };
+pub const Report = struct { exceptional_count: usize, centered_times_h2: U, tested: usize, shear_count: usize = 0, shear_peak: usize = 0 };
 pub const Plan = struct {
     allocator: Allocator,
     group_sizes: []usize,
@@ -205,13 +205,14 @@ pub fn choose(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters) !
     const max_centered = try mul(try mul(8 * @as(U, h), h), squares);
     const slices = try a.alloc(U, p.r);
     defer a.free(slices);
-    const shear_count = if (low == 1) 1 else @max(low, p.high);
+    var advice = try bias.Advice.init(a, if (low == 1) 1 else @max(low, p.high), p.r);
+    defer advice.deinit();
     var tested: usize = 0;
     for (1..p.high) |alpha| for (0..p.high) |beta| {
-        next: for (0..shear_count) |c| {
+        next: for (0..advice.count()) |index| {
             tr.multiplier = alpha;
             tr.offset = beta;
-            tr.shear = c;
+            tr.shear = try advice.get(index);
             tested = try math.add(usize, tested, 1);
             var bad: usize = 0;
             var centered: U = 0;
@@ -241,7 +242,7 @@ pub fn choose(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters) !
                     break;
                 };
             }
-            return .{ .allocator = a, .group_sizes = sizes, .exceptional = exceptional, .transform = tr, .report = .{ .exceptional_count = bad, .centered_times_h2 = centered, .tested = tested } };
+            return .{ .allocator = a, .group_sizes = sizes, .exceptional = exceptional, .transform = tr, .report = .{ .exceptional_count = bad, .centered_times_h2 = centered, .tested = tested, .shear_count = advice.count(), .shear_peak = advice.peak } };
         }
     };
     return error.NoTransform;
@@ -286,4 +287,34 @@ test "common deterministic choice and transport all fields including cut argumen
     }
     try std.testing.expectEqual(46, total);
     try std.testing.expectError(error.MeanTooHigh, choose(a, g, 1, .{ .reference = 1, .d = 2, .r = 4, .high = 4 }));
+}
+
+test "a short shear list works for every nonzero high difference and low character" {
+    const t = std.testing;
+    const a = t.allocator;
+    for ([_]usize{ 2, 256 }) |low| {
+        const high = 512 / low;
+        var plan = try bias.Advice.init(a, 256, 2);
+        defer plan.deinit();
+        var tr = try Transform.init(high, low, 1, 0, 0);
+        for (1..high) |g| for (1..low) |u| {
+            var sum: i64 = 0;
+            for (0..plan.count()) |i| {
+                tr.shear = try plan.get(i);
+                const y = try tr.old(g * low) % low;
+                sum += if (@popCount(y & u) % 2 == 0) @as(i64, 1) else -1;
+            }
+            try t.expect(2 * @abs(sum) <= plan.count());
+        };
+        const w = [_]usize{1} ** 512;
+        const graph = energy.Layout{ .bases = 2, .lanes = 512, .arcs = &.{
+            .{ .from = 0, .to = 1, .shift = 17, .widths = &w }, .{ .from = 1, .to = 0, .shift = 59, .widths = &w },
+        } };
+        var chosen = try choose(a, graph, 1, .{ .reference = 3072, .r = 2, .d = 1, .high = high });
+        defer chosen.deinit();
+        try t.expectEqual(plan.count(), chosen.report.shear_count);
+        try t.expectEqual(plan.peak, chosen.report.shear_peak);
+        try t.expect(chosen.report.shear_count < 256);
+        try t.expectEqual(1, chosen.report.tested);
+    }
 }

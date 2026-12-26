@@ -105,7 +105,7 @@ pub const equations = [_]Display{
     display("10.3", 42, "shrink.compile"),
     display("10.4", 43, "dose.inspect"),
     display("10.5", 44, "lanes.choose"),
-    display("10.6", 44, "lanes.Transform.displacement"),
+    display("10.6", 44, "lanes.bias.Advice.init"),
     display("10.7", 46, "lanes.Plan.fields"),
     display("10.8", 47, "energy.Loads.tail"),
     display("11.1", 51, "ram.Machine.execute"),

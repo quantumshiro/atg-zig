@@ -248,11 +248,12 @@ for case in cases:
             split_line = body[:body.index(check_floor)].count("\n") + 1
             lines.append(body[:body.index(inside)].count("\n") + 1)
             sys.path.insert(0, str(ROOT.parent / "tools"))
+            import lanes_mutations
             import poincare_mutations
             import appendix_mutations
             import transfer_mutations
             diagnostics = {}
-            for suite in (appendix_mutations, transfer_mutations, poincare_mutations):
+            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations):
                 mutant, tests = suite.alter(body, mutant)
                 if diagnostics.keys() & tests.keys() or mutant.count("\n") != body.count("\n"):
                     sys.exit(f"Overlapping diagnostics or changed line numbering in {suite.__name__}")
