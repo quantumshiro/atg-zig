@@ -177,6 +177,12 @@ for case in cases:
                 sys.exit("Missing denominator selector certificate.")
             mutant = mutant.replace(digits, digits.replace(":= 3", ":= 2"))
             lines.append(body[:body.index(selected)].count("\n") + 1)
+            weight = "def signedWeight : ℤ := -1"
+            residual = "theorem residual : (5/8:ℚ) * signedWeight"
+            if body.count(weight) != 1 or body.count(residual) != 1:
+                sys.exit("Missing signed interpolation witness.")
+            mutant = mutant.replace(weight, weight.replace("-1", "1"))
+            lines.append(body[:body.index(residual)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -192,4 +198,4 @@ for case in cases:
             if not re.search(rf"Mutant\.lean:{routing_line}:\d+: error: .*decide", rejection.stdout):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the reused wire in the path certificate")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary and denominator selector.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector and exterior sign.")

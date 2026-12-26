@@ -1,5 +1,6 @@
 //! §7.1. Signed exterior maps in the ordered subset bases and finite
 //! endpoint interpolation. Logs here are measured in bits per unit length.
+pub const grid = @import("interpolate.zig");
 const std = @import("std");
 const math = std.math;
 const Allocator = std.mem.Allocator;

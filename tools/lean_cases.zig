@@ -27,6 +27,7 @@ pub fn main(init: std.process.Init) !void {
     try repetition(a, w);
     try liftCertificate(a, w);
     try highProfile(a, w);
+    try motionCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -859,4 +860,39 @@ fn highProfile(a: Allocator, w: *Writer) !void {
         \\end HighProfileCheck
         \\
     );
+}
+
+fn motionCertificate(a: Allocator, w: *Writer) !void {
+    const grid = atg.movement.grid;
+    const g = try grid.Grid.init(2);
+    const choices = [_]grid.Choice{
+        .{ .finish = &.{false}, .weight = try Q.init(1, 2), .cost = Q.zero },
+        .{ .finish = &.{true}, .weight = try Q.init(1, 2), .cost = Q.zero },
+    };
+    var p = try grid.Plan.init(a, g, &.{16}, &.{Q.one}, &choices, Q.one);
+    defer p.deinit();
+    const u = [_]usize{ 0, 2, 3, 4, 5, 6, 7, 8 };
+    const v = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 8 };
+    const first = [_]usize{ 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14 };
+    const tags = [_]grid.Register{ .{ .left = &first, .right = &first }, .{ .left = &u, .right = &v }, .{ .left = &.{1}, .right = &.{1} } };
+    var row = try p.row(a, &.{1}, &tags, 2);
+    defer row.deinit();
+    const middle = try g.cut(1);
+    try w.writeAll("\nnamespace MotionCheck\nopen AtgCheck.Motion\n");
+    for ([_][]const usize{ &u, &v }, [_][]const u8{ "u", "v" }) |set, name| {
+        try w.print("def {s} : Blade {d} {d} := ⟨{{", .{ name, middle.size, middle.degree });
+        for (set, 0..) |val, i| {
+            if (i > 0) try w.writeAll(",");
+            try w.print("{d}", .{val});
+        }
+        try w.writeAll("},Finset.mem_powersetCard.mpr ⟨Finset.subset_univ _, by decide +kernel⟩⟩\n");
+    }
+    try w.print("def signedWeight : ℤ := {d}\n", .{row.weights[0]});
+    try w.print("theorem first : down 1 {d} u v = signedWeight := by\n  rw [down_eq]\n  decide +kernel\n", .{row.input[0]});
+    try w.print("theorem second : up 1 {d} u v = {d} := by\n  rw [up_eq]\n  decide +kernel\n", .{ row.input[0], row.weights[1] });
+    try w.print("theorem residual : (5/8:ℚ) * signedWeight + {d} = 3/8 := by norm_num [signedWeight]\n", .{row.weights[1]});
+    const s = try grid.Schedule.choose(3, Q.int(4), Q.int(3), Q.int(5), try Q.init(1, 4));
+    try w.print("theorem gridBudget (n : ℕ) (hn : {d} ≤ n) : (4*(n:ℝ)/{d} + 3) * (({d}+1)*11) ≤ n/4 := by\n", .{ s.min_scale, s.blockBits(), s.m });
+    try w.print("  linarith [(show ({d}:ℝ) ≤ n by exact_mod_cast hn)]\n", .{s.min_scale});
+    try w.writeAll("#print axioms AtgCheck.Motion.tools\n#print axioms AtgCheck.Motion.anticommutator\n#print axioms AtgCheck.Motion.Gate.grid\nend MotionCheck\n");
 }

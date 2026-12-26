@@ -10,6 +10,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Verify dyadic approximations | [Comparison and short tests](comparison.md) |
 | Compute the integer profile for Theorem 6.1 | [High-precision lower bounds](high-precision.md) |
 | Lift a high-precision approximation | [Subsequences and integral test rows](lifting.md) |
+| Move tensor indices between placements | [Signed interpolation](movement.md) |
 | Build signed wire substitutions | [Wire templates and products](templates.md) |
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
