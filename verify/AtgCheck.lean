@@ -28,6 +28,7 @@ import AtgCheck.S16Theorem
 import AtgCheck.RouteBridge
 import AtgCheck.AppScoredRates
 import AtgCheck.RepackBound
+import AtgCheck.AppScoredMinkowski
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
