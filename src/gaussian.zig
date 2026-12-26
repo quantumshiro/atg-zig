@@ -147,6 +147,44 @@ fn linearValue(a: Allocator, order: []const usize, u: []const f64, ctx: anytype,
     }
 }
 
+/// Jensen and clipped-grid bounds for a code's symmetrized Lovász
+/// extension. The logarithm of projection size must be submodular and
+/// the rank formula must hold. An arbitrary tensor need not satisfy
+/// those hypotheses. Evaluation counts cover both grids, plus d
+/// one-dimensional projections for the tail estimate.
+pub fn codeBounds(comptime d: usize, a: Allocator, points: []const [d]f64, ctx: anytype, options: grid.Options) !grid.Bounds {
+    if (points.len == 0) return error.EmptySet;
+    try geom.Euclidean(d).validate(points);
+    if (d > options.max_evaluations) return error.OperationBudgetExceeded;
+    const order = try a.alloc(usize, points.len);
+    defer a.free(order);
+    const u = try a.alloc(f64, points.len);
+    defer a.free(u);
+    const Oracle = struct {
+        allocator: Allocator,
+        xs: []const [d]f64,
+        code: @TypeOf(ctx),
+        indices: []usize,
+        heights: []f64,
+
+        pub fn support(h: @This(), g: [d]f64) !f64 {
+            return directional(d, h.allocator, h.xs, g, h.indices, h.heights, h.code, .cut);
+        }
+    };
+    const h = Oracle{ .allocator = a, .xs = points, .code = ctx, .indices = order, .heights = u };
+    var spans: [d]f64 = undefined;
+    for (&spans, 0..) |*v, i| {
+        var e: [d]f64 = @splat(0);
+        e[i] = 1;
+        v.* = try finite(2 * try h.support(e));
+    }
+    var budget = options;
+    budget.max_evaluations -= d;
+    var result = try grid.supportBounds(d, a, spans, h, budget);
+    result.evaluations += d;
+    return result;
+}
+
 /// Rule .cut uses ctx.logRank(allocator,left) in bits. Rule .greedy uses
 /// ctx.logProjection(allocator,prefix) = log₂ |π_prefix C| (A.4).
 pub fn planar(a: Allocator, points: []const Point, ctx: anytype, comptime rule: Rule) !f64 {

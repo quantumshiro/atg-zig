@@ -52,8 +52,7 @@ fn size(limit: usize, count: usize, d: usize) !usize {
     return prod;
 }
 
-fn integral(comptime d: usize, points: []const [d]f64, active: []const usize, nodes: []const Node, count: usize) !f64 {
-    const E = geom.Euclidean(d);
+fn integral(comptime d: usize, oracle: anytype, active: []const usize, nodes: []const Node, count: usize) !f64 {
     var sum: f64 = 0;
     var compensation: f64 = 0;
     for (0..count) |idx| {
@@ -66,10 +65,7 @@ fn integral(comptime d: usize, points: []const [d]f64, active: []const usize, no
             g[j] = node.position;
             weight *= node.weight;
         }
-        var best: f64 = 0;
-        for (points[1..]) |v| {
-            best = @max(best, try finite(E.dot(g, E.sub(v, points[0]))));
-        }
+        const best = try finite(try oracle.support(g));
         const y = weight * best - compensation;
         const next = sum + y;
         compensation = (next - sum) - y;
@@ -84,13 +80,9 @@ fn integral(comptime d: usize, points: []const [d]f64, active: []const usize, no
 /// E[(G-clip)₊]. The grid excludes axes constant on the point set.
 pub fn width(comptime d: usize, a: Allocator, points: []const [d]f64, options: Options) !Bounds {
     if (points.len == 0) return error.EmptySet;
-    const m = options.half_intervals;
-    const c = options.clip;
-    if (m == 0 or !(c > 0 and c <= 6)) return error.InvalidParameter;
-    try geom.Euclidean(d).validate(points);
-    var axes: [d]usize = undefined;
-    var active: usize = 0;
-    var span: f64 = 0;
+    const E = geom.Euclidean(d);
+    try E.validate(points);
+    var ranges: [d]f64 = undefined;
     for (0..d) |i| {
         var lo = points[0][i];
         var hi = lo;
@@ -98,8 +90,37 @@ pub fn width(comptime d: usize, a: Allocator, points: []const [d]f64, options: O
             lo = @min(lo, p[i]);
             hi = @max(hi, p[i]);
         }
-        if (lo == hi) continue;
-        span = try finite(span + (hi - lo));
+        ranges[i] = try finite(hi - lo);
+    }
+    const Cloud = struct {
+        xs: []const [d]f64,
+
+        pub fn support(h: @This(), g: [d]f64) !f64 {
+            var best: f64 = 0;
+            for (h.xs[1..]) |v| {
+                best = @max(best, try finite(E.dot(g, E.sub(v, h.xs[0]))));
+            }
+            return best;
+        }
+    };
+    return supportBounds(d, a, ranges, Cloud{ .xs = points }, options);
+}
+
+/// Integrate an implicit support function with the same quadrature as width().
+/// The caller supplies h(g) through oracle.support(g) and the coordinate
+/// widths h(e_i) + h(-e_i). Coordinates of zero width have zero mean.
+pub fn supportBounds(comptime d: usize, a: Allocator, ranges: [d]f64, oracle: anytype, options: Options) !Bounds {
+    const m = options.half_intervals;
+    const c = options.clip;
+    if (m == 0 or !(c > 0 and c <= 6)) return error.InvalidParameter;
+    if (d == 0) return .{ .lower = 0, .upper = 0, .tail = 0, .evaluations = 0, .active_dimensions = 0 };
+    var axes: [d]usize = undefined;
+    var active: usize = 0;
+    var span: f64 = 0;
+    for (ranges, 0..) |v, i| {
+        if (v == 0) continue;
+        if (v < 0) return error.InvalidParameter;
+        span = try finite(span + v);
         axes[active] = i;
         active += 1;
     }
@@ -144,8 +165,8 @@ pub fn width(comptime d: usize, a: Allocator, points: []const [d]f64, options: O
     upper[0].weight += tail_prob;
     upper[count - 2].weight += tail_prob;
     const tail = try finite(scale * span * (density(clip) - clip * tail_prob));
-    const lo = try integral(d, points, axes[0..active], lower, nl);
-    const hi = try finite(try integral(d, points, axes[0..active], upper, nu) + tail);
+    const lo = try integral(d, oracle, axes[0..active], lower, nl);
+    const hi = try finite(try integral(d, oracle, axes[0..active], upper, nu) + tail);
     if (hi + 64 * math.floatEps(f64) * @max(hi, lo) < lo) return error.NumericalResolution;
     return .{ .lower = lo, .upper = @max(lo, hi), .tail = tail, .evaluations = nl + nu, .active_dimensions = active };
 }

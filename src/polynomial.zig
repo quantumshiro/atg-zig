@@ -301,3 +301,124 @@ test "integral families combine like terms before measuring certificate size" {
     try f.addValues(.{ -1, 1 }, &.{ 3, 2 });
     try std.testing.expectError(error.NegativeDegree, f.powerTruncated(a, 3, .{ 1, 2 }));
 }
+
+/// Change scalars of an integral family, retaining the exact exponents.
+pub fn fromIntegers(comptime K: type, comptime n: usize, a: Allocator, f: Family(i128, n)) !Family(K, n) {
+    var out = try Family(K, n).init(a, f.dims);
+    errdefer out.deinit();
+    var value = try Tensor(K).init(a, f.dims);
+    defer value.deinit();
+    for (f.terms.items) |term| {
+        for (value.data, term.value.data) |*dst, x| dst.* = try alg.Ops(K).fromInt(x);
+        try out.addTerm(term.exp, value);
+    }
+    return out;
+}
+
+/// Finite universal test for the cut version of Definition 16.1.
+/// A minor of order r+1 has total degree at most (r+1)*d. Vanishing on
+/// the full grid {0,...,(r+1)*d}^n forces it to vanish identically.
+/// S16Minors.lean proves the implication from rational tests to ℂ.
+pub fn CutCertificate(comptime n: usize) type {
+    const Q = alg.Rational;
+    const G = @import("number_field.zig").NumberField(&.{ 1, 0 });
+    return struct {
+        const Self = @This();
+        /// All arguments are borrowed. The result contains no references.
+        phi: Family(i128, n),
+        parameters: [n]G,
+        value: Tensor(G),
+        left: []const usize,
+        max_rank: usize,
+
+        pub const Verified = struct {
+            size: Size,
+            largest_parameter_squared: Q,
+            grid_points: usize,
+            /// Null when the bound follows directly from the dimensions.
+            largest_grid_rank: ?usize,
+        };
+
+        pub fn verify(self: Self, a: Allocator, max_points: usize) !Verified {
+            const size = try certificateSize(n, self.phi);
+            var largest = Q.zero;
+            for (self.parameters) |z| {
+                const square = try z.norm();
+                if (square.order(largest) == .gt) largest = square;
+            }
+            var p = try fromIntegers(G, n, a, self.phi);
+            defer p.deinit();
+            var at_z = try p.evaluate(a, self.parameters);
+            defer at_z.deinit();
+            if (!at_z.eql(self.value)) return error.WrongAssignment;
+            var m = try at_z.flatten(a, self.left);
+            defer m.deinit();
+            var result = Verified{ .size = size, .largest_parameter_squared = largest, .grid_points = 0, .largest_grid_rank = null };
+            if (self.max_rank >= @min(m.rows, m.cols)) return result;
+            const d = math.cast(usize, size.total_degree) orelse return error.Overflow;
+            const width = try math.add(usize, try math.mul(usize, self.max_rank + 1, d), 1);
+            const count = try math.powi(usize, width, n);
+            if (count > max_points) return error.SampleLimit;
+            var rational = try fromIntegers(Q, n, a, self.phi);
+            defer rational.deinit();
+            var highest: usize = 0;
+            for (0..count) |i| {
+                var x: [n]Q = undefined;
+                var k = i;
+                for (&x) |*v| {
+                    v.* = Q.int(@intCast(k % width));
+                    k /= width;
+                }
+                var sample = try rational.evaluate(a, x);
+                defer sample.deinit();
+                const r = try sample.cutRank(a, self.left);
+                if (r > self.max_rank) return error.NotUniversal;
+                highest = @max(highest, r);
+            }
+            result.grid_points = count;
+            result.largest_grid_rank = highest;
+            return result;
+        }
+    };
+}
+
+test "one rank bound valid on every assignment, and one valid only at the chosen point" {
+    const a = std.testing.allocator;
+    const G = @import("number_field.zig").NumberField(&.{ 1, 0 });
+    var p = try Family(i128, 2).init(a, &.{ 2, 2 });
+    defer p.deinit();
+    try p.addValues(.{ 0, 0 }, &.{ 1, 0, 0, 0 });
+    try p.addValues(.{ 0, 1 }, &.{ 0, 1, 0, 0 });
+    try p.addValues(.{ 1, 0 }, &.{ 0, 0, 1, 0 });
+    try p.addValues(.{ 1, 1 }, &.{ 0, 0, 0, 1 });
+    var v = try Tensor(G).fromSlice(a, &.{ 2, 2 }, &.{ G.one, G.generator, G.zero, G.zero });
+    defer v.deinit();
+    var c = CutCertificate(2){ .phi = p, .parameters = .{ G.zero, G.generator }, .value = v, .left = &.{0}, .max_rank = 1 };
+    const r = try c.verify(a, 25);
+    try std.testing.expectEqual(25, r.grid_points);
+    try std.testing.expectEqual(1, r.largest_grid_rank.?);
+    try std.testing.expectEqual(alg.Rational.one, r.largest_parameter_squared);
+    try std.testing.expectError(error.SampleLimit, c.verify(a, 24));
+    c.max_rank = 2;
+    try std.testing.expectEqual(null, (try c.verify(a, 0)).largest_grid_rank);
+    c.max_rank = 1;
+    c.parameters[1] = G.one;
+    try std.testing.expectError(error.WrongAssignment, c.verify(a, 25));
+    c.parameters[1] = G.generator;
+    try p.addValues(.{ 1, 1 }, &.{ 0, 0, 0, -1 });
+    c.phi = p;
+    try std.testing.expectError(error.NotUniversal, c.verify(a, 25));
+}
+
+test "constant and zero cut certificates" {
+    const a = std.testing.allocator;
+    const G = @import("number_field.zig").NumberField(&.{ 1, 0 });
+    var p = try Family(i128, 0).init(a, &.{1});
+    defer p.deinit();
+    var v = try Tensor(G).init(a, &.{1});
+    defer v.deinit();
+    const c = CutCertificate(0){ .phi = p, .parameters = .{}, .value = v, .left = &.{}, .max_rank = 0 };
+    const result = try c.verify(a, 1);
+    try std.testing.expectEqual(1, result.grid_points);
+    try std.testing.expectEqual(0, result.largest_grid_rank.?);
+}

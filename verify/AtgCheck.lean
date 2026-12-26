@@ -41,7 +41,11 @@ import AtgCheck.Trim
 import AtgCheck.Copy
 import AtgCheck.S16Covering
 import AtgCheck.S16Perturb
-import AtgCheck.S16Interpolation
+import AtgCheck.S16Minors
+import AtgCheck.AppChambers
+import AtgCheck.AppFork
+import AtgCheck.AppCharacters
+import AtgCheck.AppEndpoint
 import AtgCheck.ReadableBlocks
 import AtgCheck.BundleCut
 import AtgCheck.Minor
