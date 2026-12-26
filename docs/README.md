@@ -8,6 +8,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Compute widths and per-copy lower bounds | [Geometry and stability](width.md) |
 | Compare labeled point configurations | [Isometric placements and tensor prices](hilbert.md) |
 | Verify dyadic approximations | [Comparison and short tests](comparison.md) |
+| Build signed wire substitutions | [Wire templates and products](templates.md) |
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |

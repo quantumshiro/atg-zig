@@ -51,6 +51,7 @@ The runner checks the Lean version and, when Git metadata is available, the Math
 |---|---|
 | [Spectral](AtgCheck/Spectral.lean) | Compactness, strict ordinary comparison with one uniform constant, and extension under field embeddings. |
 | [Modular laws](AtgCheck/ModularLaws.lean) | All fields of OpenAI’s ModularLaws, including reflection, extension and spectral separation. |
+| [Wire templates](../docs/templates.md) | Separate precision bounds from the finite spectral menu and both tail bounds for arbitrary products. |
 | [Solid](AtgCheck/Solid.lean) and [CubeGap](AtgCheck/CubeGap.lean) | Isometry of a filled cube, an ordinary-distance gap under exclusion and its exact squared comparison. |
 | [Spatial laws](AtgCheck/SpatialLaws.lean) | CAT(0), joint convexity, stability under ultralimits, segment insertion, complete extension and the three-point bound. |
 | [Flatten](AtgCheck/Flatten.lean) and [EvenRadix](AtgCheck/EvenRadix.lean) | Monotonicity of every bipartition rank and conversion of even-radix comparisons. |

@@ -65,8 +65,8 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Proposition 5.7 p.15 | Extension of modular spaces | [`cube.Box.violation`](../src/cube.zig) | [`exclusion`](../verify/AtgCheck/CubeGap.lean) | Finds a pair violating an ordinary-distance tolerance on a finite table. Lean proves complete extension, the modular line and a uniform gap under the missing-flat hypothesis. |
 | Theorem 5.8 p.16 | Euclidean modular flats | [`hilbert.realize`](../src/hilbert.zig) | [`euclidean_flat`](../verify/AtgCheck/Flats.lean) | Reconstructs finite rational squared-distance tables. General existence uses OpenAI’s comparison. |
 | Corollary 5.9 p.16 | Invariant Hilbert-space functionals | [`hilbert.congruent`](../src/hilbert.zig) | [`isometry_invariant`](../verify/AtgCheck/Flats.lean) | Proves equal prices for all congruent finite placements in OpenAI’s model, across ambient dimensions. |
-| Lemma 5.10 p.17 | Wire templates | [`template.compile`](../src/template.zig) | [`Maps.digitize`](../verify/AtgCheck/SignedMaps.lean) | Expands dyadic maps into signed restrictions. Lean proves the digit identity and polynomial overhead. |
-| Corollary 5.11 p.17 | Products of templates | [`modular.truncateProduct`](../src/modular.zig) | [`Placed.mul`](../verify/AtgCheck/Palette.lean) | Truncates finite products and composes local maps. |
+| Lemma 5.10 p.17 | Wire templates | [`template.search.solve`](../src/template.zig) | [`bundles`](../verify/AtgCheck/WireTemplates.lean) | Solves for dyadic coefficients on supplied signed restrictions. Lean proves existence at all large widths under the spectral condition with one constant for both precision windows. |
+| Corollary 5.11 p.17 | Products of templates | [`template.batch.truncate`](../src/template.zig) | [`Batch.product`](../verify/AtgCheck/TemplateProduct.lean) | Accumulates reachable width pairs with sparse multiprecision coefficients. Lean proves both tail estimates, including the ceiling in the high exponent. |
 
 ## Section 6
 

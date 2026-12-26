@@ -21,6 +21,7 @@ pub fn main(init: std.process.Init) !void {
     try widths(a, w);
     try congruence(a, w);
     try solid(w);
+    try wireWindow(a, w);
     try comparison(a, w);
     try repetition(a, w);
     try divisibility(w);
@@ -704,7 +705,56 @@ fn solid(w: *Writer) !void {
         \\#print axioms AtgCheck.Box.exclusion
         \\#print axioms AtgCheck.Box.gap_iff
         \\#print axioms AtgCheck.Box.cube
+        \\#print axioms AtgCheck.Templates.bundles
+        \\#print axioms AtgCheck.Templates.Batch.product
         \\end FilledBox
         \\
     );
+}
+
+fn wireWindow(a: Allocator, w: *Writer) !void {
+    const S = atg.template.search;
+    const I = atg.Matrix(i64);
+    var d = try atg.Tensor(i64).fromSlice(a, &.{ 2, 1 }, &.{ 1, 0 });
+    defer d.deinit();
+    const wire = atg.Target{ .sites = 2, .labels = &.{.{ .dim = 32, .sites = &.{ 0, 1 } }} };
+    var supply = try wire.dense(i64, a);
+    defer supply.deinit();
+    var left = try I.init(a, 2, 32);
+    defer left.deinit();
+    var right = try I.init(a, 1, 32);
+    defer right.deinit();
+    @memset(left.row(0)[0..3], 1);
+    @memset(left.row(1)[0..24], 1);
+    @memset(right.data, 1);
+    const rows = [_]S.Row{.{ .source = supply, .width = 1, .local = &.{ left, right } }};
+    const b = atg.template.Budget{ .width = 3, .low = 1, .high = 1, .extra = 2, .selector_bits = 3 };
+    var p = try S.solve(a, d, &rows, b, .{});
+    defer p.deinit();
+    try p.verify(a, d, &rows, b);
+    var dict = try S.evaluateRows(a, d, &rows, b.width);
+    defer dict.deinit();
+    try w.writeAll("\nnamespace TemplateCheck\nopen OAI.NumberTheory.HeckeWeil.Flats Templates\n");
+    try w.writeAll("def scalar : ℚ := 0");
+    for (p.terms) |t| {
+        if (t.row != 0) return error.InvalidIndex;
+        try w.print(" + ({d}:ℚ)*2^({d}:ℤ)", .{ t.sign, t.exponent });
+    }
+    try w.writeAll("\n");
+    for (d.data, 0..) |v, i| {
+        var t = try p.at(a, dict, i);
+        defer t.deinit(a);
+        try w.print("def Z{d} : ℚ := ", .{i});
+        try dy(w, try t.z.toDyadic());
+        try w.print("\ndef G{d} : ℚ := ", .{i});
+        const hi = try t.high.toDyadic();
+        try dy(w, hi);
+        try w.print("\ndef L{d} : ℚ := ", .{i});
+        const lo = try t.low.toDyadic();
+        try dy(w, lo);
+        try w.print("\nexample : Z{d} = scalar * {d} := by norm_num [Z{d},scalar]\n", .{ i, dict.get(i, 0), i });
+        try w.print("theorem output{d} : Entry 1 1 2 3 ({d}) Z{d} G{d} L{d} := by\n", .{ i, v, i, i, i });
+        try w.print("  refine ⟨?_,?_,?_,⟨{d},?_⟩,⟨{d},?_⟩⟩ <;> norm_num [Z{d},G{d},L{d}]\n", .{ hi.m, lo.m * (@as(i128, 1) << @intCast(lo.exp + 9)), i, i, i });
+    }
+    try w.writeAll("end TemplateCheck\n");
 }

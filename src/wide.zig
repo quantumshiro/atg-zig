@@ -247,10 +247,14 @@ pub const Sum = struct {
     }
     pub fn small(s: Sum, a: A, level: i64) !bool {
         if (level < 0) return error.InvalidPrecision;
+        return s.atMostPower(a, -level);
+    }
+    /// Exact comparison |s| ≤ 2^exponent for any signed exponent.
+    pub fn atMostPower(s: Sum, a: A, exponent: i64) !bool {
         var delta = Sum{};
         defer delta.deinit(a);
         try delta.append(a, s, s.signum() < 0);
-        try delta.unit(a, -level, -1);
+        try delta.unit(a, exponent, -1);
         return delta.signum() <= 0;
     }
     pub fn eql(s: Sum, a: A, t: Sum) !bool {

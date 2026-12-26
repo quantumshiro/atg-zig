@@ -11,6 +11,15 @@ const Matrix = @import("matrix.zig").Matrix;
 const Tensor = @import("tensor.zig").Tensor;
 const layout = @import("layout.zig");
 
+pub const search = @import("template_search.zig");
+pub const batch = @import("template_batch.zig");
+
+/// The explicit sufficient constant proved by Templates.wire. p and q
+/// bound the base-2 logs of the target and largest alternative entry counts.
+pub fn margin(p: u32, q: u32) !u32 {
+    return math.cast(u32, 3 * @as(u64, p) + q + 6) orelse error.Overflow;
+}
+
 pub const Budget = struct {
     width: u32,
     low: u32,
@@ -24,9 +33,9 @@ pub const Budget = struct {
         if (b.width == 0 or b.low == 0 or b.high == 0 or b.selector_bits > b.width) return error.InvalidParameter;
         const l = @as(u64, b.low) * b.width;
         const h = @as(u64, b.high) * b.width;
-        const margin = @as(u64, b.extra) * b.width;
-        if (margin > math.maxInt(i32) or @max(h, l) > math.maxInt(i32) - margin) return error.Overflow;
-        return .{ .bottom = -@as(i32, @intCast(l + margin)), .low = @intCast(l), .high = @intCast(h), .top = @intCast(h + margin), .error_bits = @intCast(margin) };
+        const headroom = @as(u64, b.extra) * b.width;
+        if (headroom > math.maxInt(i32) or @max(h, l) > math.maxInt(i32) - headroom) return error.Overflow;
+        return .{ .bottom = -@as(i32, @intCast(l + headroom)), .low = @intCast(l), .high = @intCast(h), .top = @intCast(h + headroom), .error_bits = @intCast(headroom) };
     }
 };
 
@@ -139,11 +148,12 @@ const Accumulator = struct {
 /// Supply one common tensor or one per alternative. Each map's rows
 /// are the dimensions of the already powered demand X^m.
 pub fn compile(a: Allocator, demand: Tensor(i64), supplies: []const Tensor(i64), maps: Maps(D), budget: Budget) !Result {
-    if (supplies.len != 1 and supplies.len != maps.terms.len) return error.InvalidShape;
+    if (maps.terms.len == 0 or (supplies.len != 1 and supplies.len != maps.terms.len)) return error.InvalidShape;
     const bounds = try budget.range();
-    for (supplies, 0..) |s, i| {
-        if (s.dims.len != demand.dims.len) return error.InvalidShape;
-        for (maps.terms[i], s.dims, demand.dims) |m, c, r| {
+    for (maps.terms, 0..) |term, i| {
+        const s = supplies[if (supplies.len == 1) 0 else i];
+        if (s.dims.len != demand.dims.len or term.len != demand.dims.len) return error.InvalidShape;
+        for (term, s.dims, demand.dims) |m, c, r| {
             if (m.cols != c or m.rows != r) return error.InvalidShape;
         }
     }
@@ -189,4 +199,9 @@ fn example(a: Allocator) !void {
 }
 test "wire template emits separate bounded output corrections and cleans up every allocation" {
     try std.testing.checkAllAllocationFailures(std.testing.allocator, example, .{});
+}
+
+test {
+    std.testing.refAllDecls(search);
+    std.testing.refAllDecls(batch);
 }
