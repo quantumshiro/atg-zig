@@ -1,0 +1,201 @@
+//! Index to the December 9, 2026 preprint. The same number may denote
+//! a theorem and an equation. Look them up in separate namespaces.
+const std = @import("std");
+
+pub const Result = struct {
+    id: []const u8,
+    kind: []const u8,
+    page: u8,
+    topic: []const u8,
+    zig: []const u8,
+    /// A related formal result, possibly with different hypotheses.
+    lean: ?[]const u8,
+    scope: []const u8,
+};
+
+pub const Display = struct {
+    id: []const u8,
+    page: u8,
+    zig: []const u8,
+};
+
+fn statement(id: []const u8, kind: []const u8, page: u8, topic: []const u8, zig: []const u8, lean: ?[]const u8, scope: []const u8) Result {
+    return .{ .id = id, .kind = kind, .page = page, .topic = topic, .zig = zig, .lean = lean, .scope = scope };
+}
+
+fn display(id: []const u8, page: u8, zig: []const u8) Display {
+    return .{ .id = id, .page = page, .zig = zig };
+}
+
+// Edit the rows here, then run python3 tools/check_coverage.py --write.
+pub const results = [_]Result{
+    statement("1.1", "Theorem", 2, "Planar prices and stability", "bounds.Budget.traceBound", "Published.shared_threshold", "Computes (1.1). Lean fixes the price of shared targets. The general stability inequality is a hypothesis."),
+    statement("1.2", "Corollary", 3, "Lower bound per copy", "bounds.PerCopy.compute", "PerCopy.lower", "Evaluates the losses without tensor powers. Lean derives both limit statements from the finite bounds."),
+    statement("2.1", "Theorem", 6, "Rank with two errors", "rank_proof.inspect", "Blocks.two_error_bound", "Checks a finite rational certificate. Lean proves the matrix inequality for general finite complex matrices."),
+    statement("3.1", "Proposition", 8, "Spectral order and scalar extension", "spectral.Profile.validate", "Modular.finite_modular", "Checks necessary conditions on finite profiles. The Lean link addresses the modular normalization."),
+    statement("3.2", "Lemma", 9, "Joint convexity", "metric.checkSegment", "Universal.convex_flat", "Tests a finite segment. Lean gives joint convexity for a price realizing Euclidean distance."),
+    statement("3.3", "Proposition", 9, "Spectral geometry", "metric.quotient", "Flats.selected_distance", "Constructs a finite metric quotient. The linked theorem realizes the Euclidean metric."),
+    statement("3.4", "Theorem", 9, "Squared midpoint inequality", "metric.comparison", "Published.flat_laws", "Checks inequalities on supplied distances. The Lean link assembles upstream flat laws."),
+    statement("4.1", "Corollary", 9, "Readable labels and blocks", "copy.Label.extend", "Published.readable_bound", "Constructs copies and evaluates finite block estimates. Lean supplies the copying bound."),
+    statement("4.2", "Theorem", 10, "Flat diagonal law", "gaussian.spatialWidth", "Width.convex_diagonal_law", "Angular integration through dimension three. Lean covers convex Euclidean regions in every finite dimension."),
+    statement("4.3", "Lemma", 11, "Three-point upper bound", "metric.diversity", "Width.selected_width", "Uses the triangle bound. Lean identifies widths on Euclidean flats."),
+    statement("5.1", "Definition", 12, "Dyadic comparison", "modular.Witness.checkWide", "OrderToPaper.of_order", "Checks a power including both errors. OpenAI’s order implies this definition. The reverse implication for all maps remains open."),
+    statement("5.2", "Lemma", 12, "Semiring preorder", "restriction.Maps", "Comparison.uniform_iff", "Combines local restrictions. Lean compares controlled integral families. Full closure for arbitrary dyadic representatives remains open."),
+    statement("5.3", "Lemma", 13, "Modular spectral comparison", "comparison.Family.check", "Modular.price_modular", "Checks finite combinations. The Lean proof uses the upstream modular order."),
+    statement("5.4", "Lemma", 14, "Even radices", "restriction.EvenWitness.check", "Trim.even_high", "Tests denominator and congruence conditions and converts finite witnesses."),
+    statement("5.5", "Lemma", 14, "Insertion on a segment", "metric.checkSegment", "Universal.convex_flat", "Checks the distance conditions. Extension preserving arbitrary old prices is a separate question."),
+    statement("5.6", "Lemma", 15, "Filling a cube", "metric.fillCube", "Flats.euclidean_flat", "Constructs finite cube configurations and checks distances."),
+    statement("5.7", "Proposition", 15, "Extension of modular spaces", "metric.extendPlane", "Flats.hilbert_modular", "Checks finite extensions. Lean gives compatible prices on real inner product spaces."),
+    statement("5.8", "Theorem", 16, "Euclidean modular flats", "hilbert.realize", "Flats.euclidean_flat", "Reconstructs finite rational squared-distance tables. General existence uses OpenAI’s comparison."),
+    statement("5.9", "Corollary", 16, "Invariant Hilbert-space functionals", "hilbert.congruent", "Flats.isometry_invariant", "Proves equal prices for all congruent finite placements in OpenAI’s model, across ambient dimensions."),
+    statement("5.10", "Lemma", 17, "Wire templates", "template.compile", "Palette.colors", "Expands dyadic maps into signed restrictions. Lean bounds the entry palette for words."),
+    statement("5.11", "Corollary", 17, "Products of templates", "modular.truncateProduct", "Palette.Placed.mul", "Truncates finite products and composes local maps."),
+    statement("6.1", "Theorem", 18, "High-precision lower bound", "bounds.heightPenalty", "Published.robust_price", "Evaluates the denominator penalty. The upstream obstruction has additional assumptions."),
+    statement("6.2", "Lemma", 19, "Subsequence comparison", "precision.splitPower", "Comparison.of_test", "Computes a finite return expansion and proves a short-test transfer. General repetition remains open."),
+    statement("7.1", "Lemma", 23, "Boundary flux", "gaussian.flux", "Copy.copy_iff", "Integrates planar flux and verifies incoming words. Lean checks the consistency condition."),
+    statement("8.1", "Theorem", 27, "Modular approximation", "bounds.Budget.geometric", "PerCopy.finite", "Evaluates geometric and entropy losses given the theorem inputs. Lean derives a bound assuming (1.1)."),
+    statement("8.2", "Lemma", 27, "Tests by auxiliary wires", "spectral.Profile.probe", "Existence.attained", "Constructs finite probes. Lean proves attainment in the planar model."),
+    statement("8.3", "Theorem", 31, "Correlation", "bounds.correlationLower", "Published.noisy_price", "Computes correlation bounds. The upstream noisy theorem retains its own assumptions."),
+    statement("8.4", "Corollary", 32, "One averaged functional", "symmetry.average", "FrameSelection.approximate", "Averages given actions. The Lean link supplies a finite frame selection argument."),
+    statement("8.5", "Corollary", 33, "Opposite terminals", "bounds.oppositeLower", "Width.selected_product", "Computes the endpoint bound and verifies shared-product weights."),
+    statement("9.1", "Theorem", 35, "Conditional acceleration", "accelerator.conditional", "Compression.replicate_exact", "Runs conditional finite constructions. No universal speedup or general extraction from cube exclusion."),
+    statement("9.2", "Lemma", 37, "Substitution at fixed precision", "program.evaluateWide", "Certified.split", "Evaluates descriptors and verifies both tails at the chosen exponent."),
+    statement("10.1", "Lemma", 39, "Precision compression", "rewire.generate", "Compression.contraction_chain", "Searches finite wiring candidates. No uniform derivation from cube exclusion."),
+    statement("10.2", "Lemma", 50, "Sparse compaction", "routing.compact", "Compression.planner_bigO", "Executes finite compaction. The Lean complexity result concerns contraction planning."),
+    statement("10.3", "Lemma", 50, "Lifting a sorter", "routing.sort", "Compression.terminal_exact", "Executes finite sorting and checks permutations. No general sorting complexity proof."),
+    statement("11.1", "Lemma", 51, "One compression step", "stage.Block.compile", "Compression.stage_count", "Compiles a finite stage with the supplied layout and accounting."),
+    statement("12.1", "Theorem", 55, "Probe-induced distance changes", "potential.discrepancy", "Finite.hinge_divergence", "Tests the scalar potential inequalities and probe constraints on finite input."),
+    statement("13.1", "Lemma", 57, "Tagged routing layer", "routing.Route.init", "Compression.terminal_count", "Constructs and checks supplied finite routes. Does not establish the asymptotic capacity bound."),
+    statement("14.1", "Lemma", 65, "Descent to smaller stages", "descent.distribute", "Replay.stage_sum", "Allocates finite records and checks composition of errors for any number of supplied stages."),
+    statement("16.1", "Definition", 76, "Polynomial certificate", "polynomial.certificateSize", "Transfer.lift_sum", "Computes finite size data. A general polynomial certificate remains an input."),
+    statement("16.2", "Lemma", 77, "Modular obstruction", "radix.truncate", "Transfer.trace_divBy", "Checks finite Laurent truncations and rational divisibility."),
+    statement("16.3", "Lemma", 78, "Covering", "transfer.covering", "Transfer.local_to_integral", "Evaluates the covering inequality and checks local data. General covering is an existence statement."),
+    statement("16.4", "Theorem", 79, "Archimedean transfer", "transfer.Limits.init", "Transfer.corrected_trace", "Computes finite transfer thresholds and verifies a corrected trace."),
+    statement("16.5", "Theorem", 81, "Transfer on a flattening", "bounds.rankLower", "Blocks.two_error_bound", "Computes the finite rank estimate. Additional arithmetic hypotheses are supplied."),
+    statement("16.6", "Lemma", 82, "Positive-measure interpolation", "polynomial.Family", "Transfer.lift_sum", "Interpolates given samples. Selecting points from arbitrary measurable sets remains open."),
+    statement("16.7", "Theorem", 82, "Transfer at a finite prime", "transfer.localFieldCorrection", "Transfer.trace_multiple", "Computes corrections in a specified field and checks the integral trace condition."),
+    statement("16.8", "Corollary", 85, "Finite-place flattening", "rank_proof.inspect", "Transfer.trace_multiple", "Combines finite-place and rank checks on supplied data."),
+    statement("16.9", "Corollary", 85, "Transfer on a line", "transfer.selectedPower", "Transfer.corrected_trace", "Evaluates the selected embedding at finite powers."),
+    statement("17.1", "Lemma", 87, "Two-phase circuit bound", "circuit.inspectEncoded", "Replay.slice_paths", "Checks typed stages, paths and correction budgets. The full asymptotic spectral conclusion remains open."),
+    statement("A.1", "Theorem", 92, "Gaussian cut formula", "code.Code.spatialValue", "Width.selected_width", "Computes cut integrals in two and three dimensions. Lean gives the shared-label special case."),
+    statement("A.2", "Lemma", 93, "Segment extrusion", "code.Code.extrudedValue", "Width.segment_sum", "Evaluates the segment expression. The general code limit is a separate result."),
+    statement("A.3", "Corollary", 94, "Zonotope extrusion", "code.Code.extrudedValue", "Width.segment_sum", "Combines segment widths. Lean proves their additive mean width."),
+    statement("A.4", "Lemma", 94, "Successive digits", "code.Code.digits", null, "Computes and decodes coset digits for a specified coordinate order."),
+    statement("A.5", "Proposition", 94, "Projection order", "gaussian.spatial", null, "Integrates the greedy formula and compares it with cut-rank evaluation."),
+    statement("B.1", "Theorem", 97, "Scored exterior powers", "exterior.finiteMaximum", null, "Enumerates finite maxima and estimates the integral for supplied scores."),
+    statement("B.2", "Lemma", 98, "Finite-length error", "exterior.finiteGap", null, "Evaluates the finite gap and uses it to bound the limit."),
+    statement("B.3", "Lemma", 99, "Spans and common inputs", "exterior.substitute", null, "Computes minors and spanning substitutions. General submodularity remains open."),
+    statement("B.4", "Lemma", 100, "Common segments", "exterior.Bases.scoredLine", null, "Computes the one-dimensional integral with scores."),
+    statement("B.5", "Lemma", 100, "Scalar formula", "exterior.rankOnePair", null, "Computes the rank-one pair specialization in natural logarithms."),
+    statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", null, "Estimates higher-dimensional integrals. General lifting remains open."),
+};
+
+pub const equations = [_]Display{
+    display("1.1", 3, "bounds.audit"),
+    display("3.1", 8, "geometry.Plane.transport"),
+    display("3.2", 9, "bounds.sumUpper"),
+    display("4.1", 9, "copy.Label.extend"),
+    display("4.2", 9, "bounds.blocksLower"),
+    display("4.3", 10, "gaussian.spatialWidth"),
+    display("6.1", 18, "bounds.heightPenalty"),
+    display("8.1", 33, "bounds.Budget.lower"),
+    display("9.1", 36, "program.evaluateWide"),
+    display("10.1", 40, "energy.Metric.energy"),
+    display("10.2", 41, "histogram.Histogram.energyBound"),
+    display("10.3", 42, "energy.widthEnergy"),
+    display("10.4", 43, "energy.Layout.loads"),
+    display("10.5", 44, "lanes.choose"),
+    display("10.6", 44, "lanes.Transform.displacement"),
+    display("10.7", 46, "lanes.Plan.fields"),
+    display("10.8", 47, "energy.Loads.tail"),
+    display("11.1", 51, "ram.Machine.execute"),
+    display("11.2", 51, "routing.compact"),
+    display("11.3", 53, "descent.distribute"),
+    display("12.1", 55, "potential.Parameters.divergence"),
+    display("13.1", 57, "stage.Stage.evaluate"),
+    display("13.2", 61, "potential.chains"),
+    display("15.1", 70, "rails.recover"),
+    display("15.2", 72, "pipeline.run"),
+    display("16.1", 75, "shared.Target.prices"),
+    display("16.2", 76, "bounds.directSum"),
+    display("16.3", 77, "radix.truncate"),
+    display("16.4", 78, "number_field.NumberField"),
+    display("16.5", 79, "transfer.Limits.init"),
+    display("16.6", 80, "transfer.correctedPower"),
+    display("16.7", 80, "transfer.selectedPower"),
+    display("16.8", 82, "polynomial.Family"),
+    display("16.9", 82, "polynomial.Family"),
+    display("16.10", 83, "transfer.Transfer"),
+    display("16.11", 83, "transfer.localFieldCorrection"),
+    display("16.12", 83, "transfer.correctionIdeal"),
+    display("17.1", 86, "circuit.audit"),
+    display("17.2", 86, "routes.Plan.evaluate"),
+    display("17.3", 87, "circuit.inspect"),
+    display("17.4", 87, "circuit.inspect"),
+    display("17.5", 88, "routes.Plan.evaluate"),
+    display("17.6", 89, "routes.Plan.evaluate"),
+    display("17.7", 90, "degeneration.Split.choose"),
+    display("17.8", 90, "degeneration.Split.encode"),
+    display("17.9", 90, "circuit.checkFollower"),
+    display("A.1", 92, "code.Code.spatialValue"),
+    display("A.2", 93, "code.Code.extrudedValue"),
+    display("A.3", 93, "code.Code.extrudedValue"),
+    display("A.4", 94, "code.Code.digits"),
+    display("A.5", 95, "gaussian.projectionChambers"),
+    display("A.6", 96, "code.Code.projectionSize"),
+    display("A.7", 96, "code.Code.cutRank"),
+    display("B.1", 97, "exterior.finiteMaximum"),
+    display("B.2", 97, "exterior.finiteGap"),
+    display("B.3", 99, "exterior.substitute"),
+    display("B.4", 100, "exterior.rankOnePair"),
+};
+
+pub fn result(id: []const u8) ?Result {
+    for (results) |item| if (std.mem.eql(u8, item.id, id)) return item;
+    return null;
+}
+
+pub fn equation(id: []const u8) ?Display {
+    for (equations) |item| if (std.mem.eql(u8, item.id, id)) return item;
+    return null;
+}
+
+fn Resolve(comptime owner: type, comptime path: []const u8) type {
+    if (std.mem.indexOfScalar(u8, path, '.')) |i| return Resolve(@field(owner, path[0..i]), path[i + 1 ..]);
+    return struct {
+        const value = @field(owner, path);
+    };
+}
+
+fn ResultApi(comptime id: []const u8) type {
+    @setEvalBranchQuota(20000);
+    const entry = result(id) orelse @compileError("Unknown paper statement " ++ id);
+    return Resolve(@import("root.zig"), entry.zig);
+}
+
+fn EquationApi(comptime id: []const u8) type {
+    @setEvalBranchQuota(20000);
+    const entry = equation(id) orelse @compileError("Unknown paper equation " ++ id);
+    return Resolve(@import("root.zig"), entry.zig);
+}
+
+/// Return the public function or type associated with a numbered statement.
+/// Read result(id).?.scope for the precise relationship to the paper.
+pub fn api(comptime id: []const u8) @TypeOf(ResultApi(id).value) {
+    return ResultApi(id).value;
+}
+
+/// Return the primary public symbol for a numbered display.
+pub fn equationApi(comptime id: []const u8) @TypeOf(EquationApi(id).value) {
+    return EquationApi(id).value;
+}
+
+test "every numbered statement and display resolves through the public API" {
+    @setEvalBranchQuota(400000);
+    inline for (results) |item| _ = api(item.id);
+    inline for (equations) |item| _ = equationApi(item.id);
+    try std.testing.expect(result("15.1") == null);
+    try std.testing.expectEqualStrings("rails.recover", equation("15.1").?.zig);
+    try std.testing.expectEqualStrings("Definition", result("5.1").?.kind);
+    try std.testing.expect(equation("5.1") == null);
+}

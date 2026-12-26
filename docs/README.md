@@ -11,6 +11,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
+| Look up a theorem, lemma or definition | [Results by number](results.md) |
 | Find the code for a paper equation | [Paper-to-code reference](coverage.md) |
 | Check a proof | [Verification scope](verification.md) · [Run Lean](../verify/README.md) |
 

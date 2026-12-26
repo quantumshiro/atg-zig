@@ -1,6 +1,7 @@
 //! Arithmetic tensor geometry. Logarithms are base two unless otherwise stated.
 const std = @import("std");
 pub const algebra = @import("algebra.zig");
+pub const paper = @import("paper.zig");
 pub const Matrix = @import("matrix.zig").Matrix;
 pub const Tensor = @import("tensor.zig").Tensor;
 pub const layout = @import("layout.zig");

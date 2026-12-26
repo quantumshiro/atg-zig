@@ -12,7 +12,7 @@ zig build demo
 
 Look for `kept 1/4 terms`. The example keeps one term and records the other three in an error certificate. This counts terms. We have not measured the end-to-end speedup.
 
-[Use atg-zig in another project](docs/getting-started.md#use-atg-zig-in-another-project) · [Browse the documentation](docs/README.md)
+[Use atg-zig in another project](docs/getting-started.md#use-atg-zig-in-another-project) · [Find a theorem](docs/results.md) · [Browse the documentation](docs/README.md)
 
 ## What works
 

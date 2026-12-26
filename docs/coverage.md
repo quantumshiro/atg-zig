@@ -2,7 +2,7 @@
 
 Find a numbered display in *Arithmetic tensor geometry* (`paper-1.pdf`, December 9, 2026, 104 pages). Each page number marks the first PDF page where the equation label starts a line. Sections without numbered displays use theorem or lemma numbers. References to equations in other works are excluded.
 
-Start at [src/root.zig](../src/root.zig) for public modules. Source files include tests with concrete examples. Integers, rationals and dyadics are exact within their representation limits. Real-valued computations generally use `f64`. The tables distinguish finite computations from assumptions about limits and constants.
+See also the [index of named results](results.md). Start at [src/root.zig](../src/root.zig) for public modules. Source files include tests with concrete examples. Integers, rationals and dyadics are exact within their representation limits. Real-valued computations generally use `f64`. The tables distinguish finite computations from assumptions about limits and constants.
 
 ## Sections 1–4. Shared indices and distances
 
@@ -29,7 +29,7 @@ Start at [src/root.zig](../src/root.zig) for public modules. Source files includ
 | (6.1) p.18 | `bounds.heightPenalty`, [precision](../src/precision.zig) `RankOne`, `Expansion` | Evaluates height penalties and finite power expansions. Does not estimate lower-order terms. |
 | Lemma 7.1 | [boundary](../src/boundary.zig) `Plan`, `gaussian.flux`, `copy.consistentMap`, [movement](../src/movement.zig) `transfer` | Boundary decoding, flux, copy consistency and transport. |
 | (8.1) p.33 | `bounds.Budget.lower`, `geometric`, `traceBound` | Computes a lower bound from errors and geometry given a functional and its values. |
-| Lemma 8.2–Corollary 8.5 | [box](../src/box.zig) `Box`, `spectral.probe`, `bounds.correlationLower`, `oppositeLower` | Finite lattice boundaries, probe tensors, correlation bounds and opposite-endpoint bounds. |
+| Lemma 8.2–Corollary 8.5 | [box](../src/box.zig) `Box`, `spectral.Profile.probe`, `bounds.correlationLower`, `oppositeLower` | Finite lattice boundaries, probe tensors, correlation bounds and opposite-endpoint bounds. |
 
 ## Sections 9–15. Compression and recovery
 
