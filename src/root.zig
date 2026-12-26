@@ -59,6 +59,7 @@ pub const Circuit = circuit.Circuit;
 pub const degeneration = @import("degeneration.zig");
 pub const routes = @import("routes.zig");
 pub const energy = @import("energy.zig");
+pub const poincare = @import("poincare.zig");
 pub const mesh = @import("mesh.zig");
 pub const slots = @import("slots.zig");
 pub const shrink = @import("shrink.zig");

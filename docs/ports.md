@@ -77,6 +77,6 @@ For a complete cycle `mesh.Cycle.init(k,g)` uses 14,000,000 shrink phases follow
 
 `energy.six.evaluate` takes a symmetric rational table of squared distances in A, B, C, D, M, N order. It reports both energies and two margins. [SixPoint](../verify/AtgCheck/SixPoint.lean) proves (10.1) with $J=31/16$ for all CAT(0) spaces and wire distances of prices over fields embedded in the complex numbers. It also proves the stronger coefficient $9/25$ in place of $1/3$ on AB. Taking the point at $6/11$ on CD and a second point at $11/36$ of the way to that point suffices for the two CAT comparisons.
 
-The word graph implements the alternative used in OpenAI’s proof. The paper’s fixed-degree family with a uniform squared-distance Poincaré constant and its full six-point slot assignment remain separate requirements.
+The word graph implements the alternative used in OpenAI’s proof. The [fixed-degree construction](poincare.md) proves the uniform squared-distance inequality required in Section 10. The [six-point compiler](shrink.md) packs the corresponding demand groups.
 
 [Acceleration guarantees](acceleration.md) · [Documentation](README.md)

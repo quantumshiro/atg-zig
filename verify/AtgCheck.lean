@@ -3,6 +3,7 @@ import AtgCheck.CircuitPolynomial
 import AtgCheck.AppPacked
 import AtgCheck.S16Framework
 import AtgCheck.RouteCertificate
+import AtgCheck.PortSizes
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
