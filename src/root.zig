@@ -70,6 +70,7 @@ pub const dose = @import("dose.zig");
 pub const lanes = @import("lanes.zig");
 pub const repack = @import("repack.zig");
 pub const halving = @import("halving.zig");
+pub const planes = @import("planes.zig");
 pub const rounds = @import("rounds.zig");
 pub const potential = @import("potential.zig");
 pub const stage = @import("stage.zig");
