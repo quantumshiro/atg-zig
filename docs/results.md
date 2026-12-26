@@ -135,7 +135,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Definition 16.1 p.76 | Polynomial certificate | [`polynomial.CutCertificate`](../src/polynomial.zig) | [`Certificate`](../verify/AtgCheck/S16Certificate.lean) | Lean specifies the general polynomial certificate. Zig verifies polynomial cut rank on a finite grid. S16Minors.universal proves that this suffices for all complex assignments. |
-| Lemma 16.2 p.77 | Modular obstruction | [`radix.Recovery.init`](../src/radix.zig) | [`forbidden`](../verify/AtgCheck/S16Framework.lean) | Reconstructs Gaussian Laurent coefficients and bounds the exact tail. Lean proves the finite obstruction for cuts and Euclidean systems under explicit precision and size conditions. |
+| Lemma 16.2 p.77 | Modular obstruction | [`radix.Recovery.init`](../src/radix.zig) | [`obstruction`](../verify/AtgCheck/S16Modular.lean) | Reconstructs Gaussian Laurent coefficients with tail bounds. Lean proves the modular obstruction along unbounded parameter sequences, with one threshold for all sufficiently large powers. |
 | Lemma 16.3 p.78 | Covering | [`transfer.local.Problem`](../src/transfer.zig) | [`covering`](../verify/AtgCheck/S16Covering.lean) | Lean proves the exact weighted covering threshold at all places of any number field. Zig searches the trace-dual coefficient box with rational root enclosures and explicit resource limits. |
 | Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Computes finite transfer thresholds and verifies a corrected trace. |
 | Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Computes the finite rank estimate. Additional arithmetic hypotheses are supplied. |
@@ -165,7 +165,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Theorem B.1 p.97 | Scored exterior powers | [`exterior.finiteMaximum`](../src/exterior.zig) | — | Enumerates finite maxima and estimates the integral for supplied scores. |
-| Lemma B.2 p.98 | Finite-length error | [`exterior.finiteGap`](../src/exterior.zig) | — | Evaluates the finite gap and uses it to bound the limit. |
+| Lemma B.2 p.98 | Finite-length error | [`exterior.finiteGap`](../src/exterior.zig) | [`finite_length`](../verify/AtgCheck/AppBlockLimit.lean) | Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors. |
 | Lemma B.3 p.99 | Spans and common inputs | [`exterior.substitute`](../src/exterior.zig) | — | Computes minors and spanning substitutions. General submodularity remains open. |
 | Lemma B.4 p.100 | Common segments | [`exterior.Bases.scoredLine`](../src/exterior.zig) | — | Computes the one-dimensional integral with scores. |
 | Lemma B.5 p.100 | Scalar formula | [`exterior.rankOnePair`](../src/exterior.zig) | — | Computes the rank-one pair specialization in natural logarithms. |

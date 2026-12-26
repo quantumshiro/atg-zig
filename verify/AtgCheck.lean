@@ -1,9 +1,10 @@
 import AtgCheck.S16Obstruction
 import AtgCheck.CircuitPolynomial
 import AtgCheck.AppPacked
-import AtgCheck.S16Framework
 import AtgCheck.RouteCertificate
 import AtgCheck.PortSizes
+import AtgCheck.S16Modular
+import AtgCheck.AppBlockLimit
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
