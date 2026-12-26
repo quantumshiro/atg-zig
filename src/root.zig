@@ -68,6 +68,7 @@ pub const grid = @import("grid.zig");
 pub const histogram = @import("histogram.zig");
 pub const dose = @import("dose.zig");
 pub const lanes = @import("lanes.zig");
+pub const repack = @import("repack.zig");
 pub const potential = @import("potential.zig");
 pub const stage = @import("stage.zig");
 pub const descent = @import("descent.zig");

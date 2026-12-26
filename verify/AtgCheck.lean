@@ -21,6 +21,9 @@ import AtgCheck.Displace
 import AtgCheck.S16PrimeObstruction
 import AtgCheck.S16PrimeSpecialize
 import AtgCheck.AppLogistic
+import AtgCheck.RouteComplexity
+import AtgCheck.PaddedWires
+import AtgCheck.ReplicaLoad
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
