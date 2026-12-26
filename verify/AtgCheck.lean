@@ -1,3 +1,6 @@
+import OAI.NumberTheory.Transcendence.Schanuel.ExteriorCost.Occupation
+import OAI.NumberTheory.Transcendence.TensorRate.Copy.Correlation
+import OAI.NumberTheory.Transcendence.TensorRate.MinimalPrice
 import AtgCheck.Width
 import AtgCheck.PerCopy
 import AtgCheck.OrderToPaper

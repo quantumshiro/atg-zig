@@ -1582,6 +1582,18 @@
       "    (finite_base K none).subset fun w hw => of_not_not fun h => hw (ite_eq_right h)\n"
     ]
   ],
+  "OAI/NumberTheory/Transcendence/PeriodBounds/SurfaceEnergy/HeatFlow/Barycenter.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      395,
+      "  refine hf.bary_rel (hf.map hg.lipschitz) (fun x y => g x = y)\n",
+      "  refine hf.bary_rel (hf.map hg.lipschitzWith) (fun x y => g x = y)\n"
+    ]
+  ],
   "OAI/NumberTheory/Transcendence/PeriodRelations/Score/Basic.lean": [
     [
       2,
@@ -1594,6 +1606,28 @@
       "    simpa using Finset.prod_le_prod₀ (s := Finset.univ)\n"
     ]
   ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/Score/Bounds.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      152,
+      "  have hxy : f x = y := by_contra fun hn => h (if_neg hn)\n",
+      "  have hxy : f x = y := by_contra fun hn => h (ite_eq_right hn)\n"
+    ],
+    [
+      245,
+      "    by_contra fun hn => piece_ne hx i (by rw [hF, if_neg hn])\n",
+      "    by_contra fun hn => piece_ne hx i (by rw [hF, ite_eq_right hn])\n"
+    ],
+    [
+      281,
+      "    have hi : g y = i := by_contra fun hn => hg (if_neg hn)\n",
+      "    have hi : g y = i := by_contra fun hn => hg (ite_eq_right hn)\n"
+    ]
+  ],
   "OAI/NumberTheory/Transcendence/PeriodRelations/Score/Sectors.lean": [
     [
       2,
@@ -1604,6 +1638,23 @@
       94,
       "  have he : sect L x = q := by_contra fun h => hx (if_neg h)\n",
       "  have he : sect L x = q := by_contra fun h => hx (ite_eq_right h)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/PeriodRelations/Score/TensorProduct.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      61,
+      "      exact Finset.prod_le_prod (fun i _ => mul_nonneg (v.nonneg ..) (Real.exp_pos _).le)\n",
+      "      exact Finset.prod_le_prod₀ (fun i _ => mul_nonneg (v.nonneg ..) (Real.exp_pos _).le)\n"
+    ],
+    [
+      100,
+      "  simpa using Finset.prod_le_prod (s := Finset.univ)\n",
+      "  simpa using Finset.prod_le_prod₀ (s := Finset.univ)\n"
     ]
   ],
   "OAI/NumberTheory/Transcendence/PeriodRelations/TensorCost/Copy.lean": [
@@ -1723,6 +1774,131 @@
       60,
       "    exact if_pos (k s)\n",
       "    exact ite_eq_left (k s)\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/ExteriorCost/Limit.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      526,
+      "          rw [if_pos rfl, first_val hd, pow_one, mul_div_cancel_right₀ _ hμ.ne']\n",
+      "          rw [ite_eq_left rfl, first_val hd, pow_one, mul_div_cancel_right₀ _ hμ.ne']\n"
+    ],
+    [
+      528,
+      "        rw [if_neg e, zero_add]\n",
+      "        rw [ite_eq_right e, zero_add]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/ExteriorCost/Midpoint.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      74,
+      "  · rw [((sheetEquiv_active P).mpr h).twist_eq, wedgeTensor, if_pos h, ← sign_add]\n",
+      "  · rw [((sheetEquiv_active P).mpr h).twist_eq, wedgeTensor, ite_eq_left h, ← sign_add]\n"
+    ],
+    [
+      79,
+      "  · rw [wedgeTensor, if_neg h,zero_mul]\n",
+      "  · rw [wedgeTensor, ite_eq_right h,zero_mul]\n"
+    ],
+    [
+      293,
+      "    rw [wedgeTensor,wedgeTensor,if_pos hx, if_pos hy]\n",
+      "    rw [wedgeTensor,wedgeTensor,ite_eq_left hx, ite_eq_left hy]\n"
+    ],
+    [
+      298,
+      "    rw [Finset.prod_eq_zero (Finset.mem_univ i) (if_neg hi)]\n",
+      "    rw [Finset.prod_eq_zero (Finset.mem_univ i) (ite_eq_right hi)]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/ExteriorCost/Occupation.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      270,
+      "    replace h := of_not_not (fun hn => h (if_neg hn))\n",
+      "    replace h := of_not_not (fun hn => h (ite_eq_right hn))\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/ExteriorCost/Wedge.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      64,
+      "@[simp] lemma blade_self (i : I) : blade i i = 1 := if_pos rfl\n",
+      "@[simp] lemma blade_self (i : I) : blade i i = 1 := ite_eq_left rfl\n"
+    ],
+    [
+      66,
+      "@[simp] lemma blade_other {i j : I} (h : j ≠ i) : blade i j = 0 := if_neg h\n",
+      "@[simp] lemma blade_other {i j : I} (h : j ≠ i) : blade i j = 0 := ite_eq_right h\n"
+    ],
+    [
+      440,
+      "  · rw [putSign, putSign, if_pos h.flip, if_pos h, sign_flip h (hu x hu') (hv y hv')]\n",
+      "  · rw [putSign, putSign, ite_eq_left h.flip, ite_eq_left h, sign_flip h (hu x hu') (hv y hv')]\n"
+    ],
+    [
+      500,
+      "  · rw [if_pos h, count, Finset.sum_eq_single_of_mem i h]\n",
+      "  · rw [ite_eq_left h, count, Finset.sum_eq_single_of_mem i h]\n"
+    ],
+    [
+      538,
+      "  have m : Merge (blade i) (blade j) z := by by_contra hm; exact hs (if_neg hm)\n",
+      "  have m : Merge (blade i) (blade j) z := by by_contra hm; exact hs (ite_eq_right hm)\n"
+    ],
+    [
+      570,
+      "  exact ⟨fun _ => hlt.le, by rw [hz, if_neg hlt.ne]⟩\n",
+      "  exact ⟨fun _ => hlt.le, by rw [hz, ite_eq_right hlt.ne]⟩\n"
+    ],
+    [
+      583,
+      "    rw [e, if_pos hj, if_neg (Finset.disjoint_left.mp d hi), zero_add]\n",
+      "    rw [e, ite_eq_left hj, ite_eq_right (Finset.disjoint_left.mp d hi), zero_add]\n"
+    ],
+    [
+      586,
+      "    rw [e, if_neg (Finset.disjoint_left.mp hAV hi), if_neg (Finset.disjoint_left.mp hBV hj)]\n",
+      "    rw [e, ite_eq_right (Finset.disjoint_left.mp hAV hi), ite_eq_right (Finset.disjoint_left.mp hBV hj)]\n"
+    ],
+    [
+      642,
+      "      (Finset.mem_univ a) (if_neg ha)]\n",
+      "      (Finset.mem_univ a) (ite_eq_right ha)]\n"
+    ],
+    [
+      708,
+      "    rw [if_neg, mul_zero]\n",
+      "    rw [ite_eq_right, mul_zero]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/Schanuel/Presentation/Site.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      141,
+      "  · rw [Cap.support, dif_pos (hs.image _)]\n",
+      "  · rw [Cap.support, dite_eq_left (hs.image _)]\n"
     ]
   ],
   "OAI/NumberTheory/Transcendence/Schanuel/TensorHeight/FiniteGeneration.lean": [
@@ -3189,6 +3365,82 @@
       "  rw [Y_apply, ite_eq_left]\n"
     ]
   ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Copy/Correlation.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      116,
+      "      rw [if_pos]\n",
+      "      rw [ite_eq_left]\n"
+    ],
+    [
+      120,
+      "      rw [if_neg]\n",
+      "      rw [ite_eq_right]\n"
+    ],
+    [
+      137,
+      "    rw [show b.Y K = clip hs univ from funext fun _ => (if_pos (fun _ => mem_univ _)).symm,\n",
+      "    rw [show b.Y K = clip hs univ from funext fun _ => (ite_eq_left (fun _ => mem_univ _)).symm,\n"
+    ],
+    [
+      168,
+      "    rw [clip,if_pos, Bundle.Y_apply,Bundle.Y_apply]\n",
+      "    rw [clip,ite_eq_left, Bundle.Y_apply,Bundle.Y_apply]\n"
+    ],
+    [
+      174,
+      "    rw [clipped,if_neg]\n",
+      "    rw [clipped,ite_eq_right]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Copy/Divisibility.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      236,
+      "    · rw [wire,if_neg hij.ne,zero_sub]\n",
+      "    · rw [wire,ite_eq_right hij.ne,zero_sub]\n"
+    ],
+    [
+      241,
+      "    · rw [wire,if_pos rfl,ramp]\n",
+      "    · rw [wire,ite_eq_left rfl,ramp]\n"
+    ],
+    [
+      243,
+      "    · rw [wire,if_neg hji.ne',zero_sub]\n",
+      "    · rw [wire,ite_eq_right hji.ne',zero_sub]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Copy/GradedSum.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      134,
+      "      exact Finset.prod_le_prod\n",
+      "      exact Finset.prod_le_prod₀\n"
+    ],
+    [
+      280,
+      "        rw [keep,e₁,e₂,if_pos ⟨h₁,h₂⟩]\n",
+      "        rw [keep,e₁,e₂,ite_eq_left ⟨h₁,h₂⟩]\n"
+    ],
+    [
+      293,
+      "        if_neg fun hi => good ⟨i,i.2,hi⟩\n",
+      "        ite_eq_right fun hi => good ⟨i,i.2,hi⟩\n"
+    ]
+  ],
   "OAI/NumberTheory/Transcendence/TensorRate/Copy/Readings.lean": [
     [
       2,
@@ -3199,6 +3451,23 @@
       98,
       "      rw [if_neg,zero_mul]\n",
       "      rw [ite_eq_right,zero_mul]\n"
+    ]
+  ],
+  "OAI/NumberTheory/Transcendence/TensorRate/Copy/SignedAverages.lean": [
+    [
+      2,
+      "-- ATG port to Mathlib v4.33.0. See verify/compatibility.json.\n",
+      ""
+    ],
+    [
+      168,
+      "      rw [b.Y_apply,if_pos (show b.Agree i.val from i.prop),mul_one]\n",
+      "      rw [b.Y_apply,ite_eq_left (show b.Agree i.val from i.prop),mul_one]\n"
+    ],
+    [
+      170,
+      "      rw [b.Y_apply,if_neg (show ¬ b.Agree i.val from i.prop),mul_zero]\n",
+      "      rw [b.Y_apply,ite_eq_right (show ¬ b.Agree i.val from i.prop),mul_zero]\n"
     ]
   ],
   "OAI/NumberTheory/Transcendence/TensorRate/Crossing.lean": [

@@ -32,7 +32,7 @@ The runner checks the Lean version and, when Git metadata is available, the Math
 
 ## Sources and versions
 
-- The project includes 606 Lean modules from [OpenAI’s repository](https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory), including HeckeWeil and Transcendence. See `vendor/openai` and the [Apache 2.0 license](vendor/openai/LICENSE).
+- The project includes 630 Lean modules from [OpenAI’s repository](https://github.com/openai/math/tree/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/OAI/NumberTheory), including HeckeWeil and Transcendence. See `vendor/openai` and the [Apache 2.0 license](vendor/openai/LICENSE).
 - Upstream pins [Lean 4.34.1](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/lean-toolchain) and [Mathlib](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/lake-manifest.json) revision `d13f23b723b8a846827a245b89c10fc7d3f11612`. This project adapts those sources for Lean 4.33.0 and Mathlib `db584cd6d46c92f209a44c0f1c829460d327499d`.
 - Run `python3 verify/vendor_check.py` to check provenance. [vendor_check.py](vendor_check.py) reverses the [compatibility edits](compatibility.json) and compares each original file with the [SHA-256 manifest](upstream.sha256). Modified files have a header comment.
 - [OpenAI’s scope statement](https://github.com/openai/math/blob/25d68c071b4859f800ddbe07a3d51f37830104d2/lean/docs/382.md) explains that the public Comparator statement excludes the general tensor estimate. This project uses relevant definitions and intermediate results and checks its own claims separately.
