@@ -1,6 +1,7 @@
 //! Convex potential for local distance probes (§12–13). The first n
 //! coordinates are data distances. Remaining coordinates are tile-major
 //! signed distances, ordered +e₁, -e₁, +e₂, -e₂, ... for each tile.
+pub const probes = @import("probe.zig");
 const std = @import("std");
 const math = std.math;
 const finite = @import("algebra.zig").Ops(f64).check;
@@ -40,8 +41,8 @@ pub const Parameters = struct {
     pub fn chainLength(p: Parameters) !usize {
         return std.math.cast(usize, try math.mul(u256, 32 * @as(u256, p.k), @as(u256, 1) << @intCast(2 * p.w))) orelse error.Overflow;
     }
-    pub fn padding(p: Parameters, probes: usize) f64 {
-        return math.pow(f64, p.t, p.p0) * real(probes) / real(p.n);
+    pub fn padding(p: Parameters, probe_count: usize) f64 {
+        return math.pow(f64, p.t, p.p0) * real(probe_count) / real(p.n);
     }
     pub fn j(p: Parameters, s: f64) !f64 {
         try scale(s);
@@ -95,9 +96,9 @@ pub const Parameters = struct {
         }
         return finite(total / real(p.n));
     }
-    pub fn margin(p: Parameters, s: f64, x: []const f64, y: []const f64, probes: usize) !f64 {
+    pub fn margin(p: Parameters, s: f64, x: []const f64, y: []const f64, probe_count: usize) !f64 {
         try scale(s);
-        return s / 2 * try p.divergence(y, x) - p.padding(probes);
+        return s / 2 * try p.divergence(y, x) - p.padding(probe_count);
     }
 
     pub fn maximizer(p: Parameters, i: usize, z: f64, s: f64) !f64 {
@@ -208,6 +209,10 @@ pub fn chains(a: std.mem.Allocator, marks: []const ?usize, joins: []const []cons
         }
     }
     return result.toOwnedSlice(a);
+}
+
+test {
+    _ = probes;
 }
 
 test "normalized gradient, hinges on both sides, maximum and scaling" {

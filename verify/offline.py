@@ -260,13 +260,14 @@ for case in cases:
             import tasks_mutations
             import zig_mutations
             import load_mutations
+            import probe_mutations
             import repack_mutations
             import lanes_mutations
             import poincare_mutations
             import appendix_mutations
             import transfer_mutations
             diagnostics = {}
-            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations, circuit_mutations, halving_mutations, rounds_mutations, planes_mutations, task_tree_mutations, tasks_mutations, zig_mutations, load_mutations, repack_mutations):
+            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations, circuit_mutations, halving_mutations, rounds_mutations, planes_mutations, task_tree_mutations, tasks_mutations, zig_mutations, load_mutations, probe_mutations, repack_mutations):
                 mutant, tests = suite.alter(body, mutant)
                 if diagnostics.keys() & tests.keys() or mutant.count("\n") != body.count("\n"):
                     sys.exit(f"Overlapping diagnostics or changed line numbering in {suite.__name__}")

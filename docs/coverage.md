@@ -51,7 +51,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (11.1) p.51 | [ram](../src/ram.zig) `Machine.execute`, `verify`, [routing](../src/routing.zig) `memoryTrace` | Checks bounded instructions and memory traces. No general RAM compiler at the paper’s size bound. |
 | (11.2) p.51 | [compaction and sorting](sorting.md), [stage](../src/stage.zig) `Block.compile` | Uniform compaction and sorting bounds. The circuit for the tag checks has separate accounting. |
 | (11.3) p.53 | [descent](../src/descent.zig) `schedule`, `distribute` | Allocates task loads and computes stage sizes. No asymptotic runtime estimate. |
-| (12.1) p.55 | [potential](../src/potential.zig) `Parameters.divergence`, `marks`, `discrepancy` | Computes finite divergence and marks. Lean proves the positive lower limit under the hypotheses on the flat, layouts, discrepancy and initial excess. |
+| (12.1) p.55 | [Local probes](probes.md) `potential.probes.Experiment.measure` | Builds the layout and checks the exact grid margin, signed marks and disjoint chains. Lean proves the positive lower limit for the constructed family under the flat and distance hypotheses. |
 | (13.1) p.57 | `stage.Stage.evaluate`, `pipeline.run` | Permutes tagged blocks, sums weighted terms and applies two corrections after cutting. |
 | (13.2) p.61 | `potential.chains`, `descent.Record.classify` | Totals and classifies supplied paths. Does not decide the existence of an optimal path. |
 | Lemma 14.1 | `descent.schedule`, `Precision`, `Grid`, `pipeline.run` | Checks heights, delays, catalyst allocation and connections between supplied stages. |

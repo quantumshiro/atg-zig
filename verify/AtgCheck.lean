@@ -51,6 +51,7 @@ import AtgCheck.FeedbackTransfer
 import AtgCheck.ZigCore
 import AtgCheck.TaskRelay
 import AtgCheck.ReportInteger
+import AtgCheck.ProbeReplay
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

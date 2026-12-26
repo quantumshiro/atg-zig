@@ -116,7 +116,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 12.1 p.55 | Probe-induced distance changes | [`potential.discrepancy`](../src/potential.zig) | [`distance_changes`](../verify/AtgCheck/ProbeTheorem.lean) | Derives the positive lower limit from exclusion of the next flat and the distance hypotheses. ProbeAlgorithm proves it for the constructed greedy layout on all permutation sequences and bounds its control work. |
+| Theorem 12.1 p.55 | Probe-induced distance changes | [`potential.probes.Experiment.measure`](../src/potential.zig) | [`distance_changes`](../verify/AtgCheck/ProbeTheorem.lean) | Proves the positive lower limit under exclusion of the next flat. ProbeAlgorithm covers the constructed layout, greedy packing and control work. ProbeReplay relates the exact grid arithmetic to the real margin. |
 
 ## Section 13
 
