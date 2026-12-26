@@ -1,11 +1,21 @@
-//! Finite computations in §16. These routines evaluate specified witnesses.
-//! The quantifiers over J, B and all assignments in the paper are external.
+//! Finite computations in §16. The general transfer theorems over
+//! sequences of instances are proved in AtgCheck.S16Theorem.
 const std = @import("std");
 const math = std.math;
 const alg = @import("algebra.zig");
 const nf = @import("number_field.zig");
 pub const local = @import("local_cover.zig");
 pub const samples = @import("interpolation_grid.zig");
+pub const Chart = @import("transfer_chart.zig").Chart;
+pub const Multiplier = @import("transfer_multiplier.zig").Multiplier;
+pub const PrimeTransfer = @import("transfer_prime.zig").PrimeTransfer;
+pub const ArchTransfer = @import("transfer_arch.zig").ArchTransfer;
+pub const Menu = @import("transfer_menu.zig").Menu;
+pub const levelForBits = @import("transfer_multiplier.zig").levelForBits;
+pub const coveringRadius = @import("transfer_multiplier.zig").coveringRadius;
+test {
+    std.testing.refAllDecls(@This());
+}
 const Family = @import("polynomial.zig").Family;
 const Tensor = @import("tensor.zig").Tensor;
 const Allocator = std.mem.Allocator;

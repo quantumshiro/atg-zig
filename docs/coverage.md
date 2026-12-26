@@ -119,16 +119,16 @@ The [finite compression](finite-acceleration.md) path uses [certified](../src/ce
 | (16.4) p.78 | [number_field](../src/number_field.zig) `Order.size`, [ideal](../src/ideal.zig) `Place` | Computes common denominator ideals, valuations and embeddings. Assumes irreducibility and a supplied integral basis. |
 | (16.5) p.79 | `transfer.Limits.init` | Computes finite error budgets under an external polynomial growth assumption. |
 | (16.6) p.80 | `transfer.correctedPower` | Sums coefficients through a given degree. |
-| (16.7) p.80 | `transfer.selectedPower`, `Limits.selected_error_log` | Approximation at a selected embedding and its theoretical error exponent. |
-| (16.8) p.82 | [polynomial](../src/polynomial.zig) `Family.evaluate`, `reduce` | Reduces modulo algebraic relations and evaluates at supplied charts and points. |
-| (16.9) p.82 | `Family.interpolate`, `Family.weights` | Interpolates at supplied nodes. Node selection from arbitrary sets of positive measure and uniform estimates remain open. |
-| (16.10) p.83 | `Transfer.trace`, `archimedean`, `correctedTrace` | Computes traces and residuals. |
-| (16.11) p.83 | `Family.power`, `reduce`, `localFieldCorrection` | Reduces numerators of powers and applies scalar corrections to monomials. |
-| (16.12) p.83 | `correctionIdeal`, `ideal.finiteCoset`, `ideal.search` | Checks congruences exactly. Complex checks use numerical tests in a finite window with a specified radius. |
+| (16.7) p.80 | `transfer.ArchTransfer`, `Limits.selected_error_log` | Encloses the selected sum and residual by rational disks and computes the log error bound. |
+| (16.8) p.82 | `transfer.Chart` | Reduces polynomials on a supplied monic chart, checks the denominator and recovers coefficients from all sheets. |
+| (16.9) p.82 | `transfer.samples.Grid` | Selects samples from finite candidates. [Lean](../verify/AtgCheck/S16Interpolation.lean) proves existence and uniform multiplier bounds over sets of positive measure. |
+| (16.10) p.83 | `transfer.PrimeTransfer`, `transfer.Multiplier` | Forms the corrected trace, checks divisibility and computes the rational residual. |
+| (16.11) p.83 | `transfer.Chart`, `transfer.PrimeTransfer` | Clears powers of the denominator, reduces powers along the defining equation and lifts local coefficients. |
+| (16.12) p.83 | `number_field.NumberField` with `Order.size` | Computes the joint size of supplied coefficients. [Lean](../verify/AtgCheck/S16Theorem.lean) bounds the coefficient growth along the family. |
 | (17.1) p.86 | [circuit](../src/circuit.zig) `target`, `Presentation.evaluate`, `paths`, `audit` | Compares matrix products and independent path sums entrywise. Checks the target separately. |
 | (17.2) p.86 | [routes](../src/routes.zig) `Plan.evaluate` | Evaluates specified output positions, spacing, two clusters and η². |
-| (17.3) p.87 | `memory_ok` from `circuit.inspect` | Checks the first three finite inequalities. Omits lower-order terms and prime factor growth. |
-| (17.4) p.87 | `outputs_ok` from `circuit.inspect` | Checks both output conditions with the supplied constant c. |
+| (17.3) p.87 | `circuit.scale.inspect`, `circuit.inspectComplete` | Checks memory, read and factor bounds. [Lean](../verify/AtgCheck/RouteComplexity.lean) also handles asymptotic growth. |
+| (17.4) p.87 | `circuit.scale.inspect`, `circuit.inspectComplete` | Checks the output conditions and gain at the supplied scale. See [circuit checks](circuit.md). |
 | (17.5) p.88 | `routes.Result.target_excess` | Separates target weight from excess over chord length. |
 | (17.6) p.89 | `routes.Result.gap`, `gap_after_corrections` from `circuit.inspect` | Numerically evaluates supplied routes and UV corrections. Exceptional columns incur a separate cost. |
 | (17.7) p.90 | [degeneration](../src/degeneration.zig) `Split.choose`, `detourBits` | Splits digits with a supplied factor sequence. |
