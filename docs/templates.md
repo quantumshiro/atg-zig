@@ -2,6 +2,39 @@
 
 The input of Lemma 5.10 is a demand X and a finite menu of supplies. The hypothesis compares X with the largest supply **at each modular point**. The maximizing supply may depend on that point. The conclusion allows the ordinary terms to choose different products of supplies.
 
+## Find a product of binary wires
+
+Each pair in a bundle is an equality wire with a single bit. In this example the demand uses both links in a chain. Each alternative supplies just one link twice. Neither works alone. Choosing one of each realizes two copies of the demand.
+
+```zig
+const atg = @import("atg");
+const std = @import("std");
+
+test "two alternatives supply two copies" {
+    const a = std.testing.allocator;
+    const routes = atg.wire_plan;
+    const spec = routes.Problem{
+        .sites = 3,
+        .demand = &.{ .{ 0, 1 }, .{ 1, 2 } },
+        .alternatives = &.{
+            &.{ .{ 1, 0 }, .{ 0, 1 } },
+            &.{ .{ 2, 1 }, .{ 2, 1 } },
+        },
+    };
+    try std.testing.expectError(error.NoDisjointRouting, routes.find(a, spec, 1, .{}));
+    var plan = try routes.find(a, spec, 2, .{});
+    defer plan.deinit();
+    try plan.verify(a, spec);
+    var dense = try plan.dense(a, spec, 1000);
+    defer dense.deinit();
+    try dense.verify(a);
+}
+```
+
+[`wire_plan.find`](../src/wire_plan.zig) searches multisets of alternatives at a fixed power. It backtracks across paths, allowing repeated sites and requiring distinct supply edges. A failed search rules out only this routing method at the chosen power. State and size limits return separate errors. The symbolic plan can be checked even if the dense tensor is too large to build. For small examples, `dense.row()` gives a row for the solver below.
+
+`wire_plan.emitLean(allocator, writer, spec, plan, serial)` emits declarations for a file importing `AtgCheck.WirePlan`. Use a different serial number for each plan. [WirePlan](../verify/AtgCheck/WirePlan.lean) proves that any accepted path list gives an exact restriction over every field and hence the menu inequality at every ordinary point. The kernel checks edge multiplicities, path endpoints and unused edges. This certificate concerns ordinary restriction. Lemma 5.10 below has a modular hypothesis.
+
 ## Construct a finite template
 
 Use [`template.search.solve`](../src/template_search.zig) with a demand, signed restrictions and an explicit precision budget. Each `Row` borrows its source tensor and one signed local matrix per site. Rows may have different source dimensions. The supplied product width is checked against the allowed total. The caller supplies the correspondence between each source tensor and the product it represents.

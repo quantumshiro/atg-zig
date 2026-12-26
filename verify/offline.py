@@ -154,6 +154,17 @@ for case in cases:
                 sys.exit("Missing rectangle certificate.")
             mutant = mutant.replace(box, box.replace("145:", "144:"))
             lines.append(body[:body.index(final)].count("\n") + 1)
+            term = "def G1 : ℚ := ((-1:ℚ)*2^(3:ℤ))"
+            step = "theorem output1 : Entry 1 1 2 3 (0) Z1 G1 L1 := by"
+            if body.count(term) != 1 or body.count(step) != 1:
+                sys.exit("Missing high term of the template.")
+            mutant = mutant.replace(term, term.replace("3:ℤ", "2:ℤ"))
+            lines.append(body[:body.index(step)].count("\n") + 1)
+            spare = "def spare : Bundle Site := [(1,2),(4,4)]"
+            if body.count(spare) != 1:
+                sys.exit("Missing spare edges in the path example.")
+            mutant = mutant.replace(spare, spare.replace("(1,2)", "(0,1)"))
+            routing_line = body[:body.index("  decide +kernel", body.index(spare))].count("\n") + 1
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -166,4 +177,7 @@ for case in cases:
                 if not re.search(match, rejection.stdout):
                     print(rejection.stdout, end="")
                     sys.exit(f"Lean did not reject the false equation on line {line}")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision and interpolated distance.")
+            if not re.search(rf"Mutant\.lean:{routing_line}:\d+: error: .*decide", rejection.stdout):
+                print(rejection.stdout, end="")
+                sys.exit("Lean did not reject the reused wire in the path certificate")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction and wire multiplicity.")

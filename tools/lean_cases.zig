@@ -22,6 +22,7 @@ pub fn main(init: std.process.Init) !void {
     try congruence(a, w);
     try solid(w);
     try wireWindow(a, w);
+    try routeCertificate(a, w);
     try comparison(a, w);
     try repetition(a, w);
     try divisibility(w);
@@ -757,4 +758,20 @@ fn wireWindow(a: Allocator, w: *Writer) !void {
         try w.print("  refine ⟨?_,?_,?_,⟨{d},?_⟩,⟨{d},?_⟩⟩ <;> norm_num [Z{d},G{d},L{d}]\n", .{ hi.m, lo.m * (@as(i128, 1) << @intCast(lo.exp + 9)), i, i, i });
     }
     try w.writeAll("end TemplateCheck\n");
+}
+
+fn routeCertificate(a: Allocator, w: *Writer) !void {
+    const r = atg.wire_plan;
+    const spec = r.Problem{ .sites = 5, .demand = &.{ .{ 0, 2 }, .{ 1, 3 }, .{ 1, 1 } }, .alternatives = &.{
+        &.{ .{ 0, 1 }, .{ 1, 2 }, .{ 0, 4 }, .{ 4, 2 }, .{ 0, 3 }, .{ 4, 4 } },
+    } };
+    var paths = try r.find(a, spec, 1, .{});
+    defer paths.deinit();
+    try r.emitLean(a, w, spec, paths, 1);
+    const pair = r.Problem{ .sites = 3, .demand = &.{ .{ 0, 1 }, .{ 1, 2 } }, .alternatives = &.{
+        &.{ .{ 1, 0 }, .{ 0, 1 } }, &.{ .{ 2, 1 }, .{ 2, 1 } },
+    } };
+    var p = try r.find(a, pair, 2, .{});
+    defer p.deinit();
+    try r.emitLean(a, w, pair, p, 2);
 }

@@ -29,6 +29,7 @@ pub const modular = @import("modular.zig");
 pub const comparison = @import("comparison.zig");
 pub const repetition = @import("repetition.zig");
 pub const template = @import("template.zig");
+pub const wire_plan = @import("wire_plan.zig");
 pub const restriction = @import("restriction.zig");
 pub const Maps = restriction.Maps;
 pub const box = @import("box.zig");
