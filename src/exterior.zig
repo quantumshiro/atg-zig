@@ -1,5 +1,21 @@
 //! Appendix B. Determinant tensors and scored column matroids.
 //! All scores and spectral values in this module use natural logarithms.
+pub const logistic = @import("exterior_logistic.zig");
+pub const greedy = @import("exterior_greedy.zig");
+pub const blocks = @import("exterior_blocks.zig");
+pub const line = @import("exterior_line.zig");
+pub const support = @import("exterior_support.zig");
+pub const switching = @import("exterior_switching.zig");
+
+test {
+    _ = logistic;
+    _ = greedy;
+    _ = blocks;
+    _ = line;
+    _ = support;
+    _ = switching;
+}
+
 const std = @import("std");
 const alg = @import("algebra.zig");
 const comb = @import("combinatorics.zig");
@@ -199,45 +215,9 @@ pub const Bases = struct {
     /// Exact piecewise-linear integration in dimension one. Each change of
     /// slope at z contributes its jump times log(1 + exp(-|z|)) above h(0).
     pub fn scoredLine(b: Bases, a: Allocator, xs: []const f64, scores: []const f64) !f64 {
-        if (xs.len != b.columns or scores.len != b.columns) return error.InvalidShape;
-        for (xs) |x| _ = try finite(x);
-        const Line = struct {
-            m: f64,
-            t: f64,
-            start: f64,
-            fn less(_: void, x: @This(), y: @This()) bool {
-                return x.m < y.m or (x.m == y.m and x.t > y.t);
-            }
-        };
-        var total = try b.maximum(scores);
-        const lines = try a.alloc(Line, b.count());
-        defer a.free(lines);
-        for (lines, 0..) |*l, i| {
-            l.* = .{ .m = 0, .t = 0, .start = -math.inf(f64) };
-            for (b.basis(i)) |j| {
-                l.m += xs[j];
-                l.t += scores[j];
-            }
-            _ = try finite(l.m);
-            _ = try finite(l.t);
-        }
-        std.mem.sort(Line, lines, {}, Line.less);
-        var n: usize = 0;
-        for (lines) |line| {
-            if (n > 0 and line.m == lines[n - 1].m) continue;
-            var start: f64 = -math.inf(f64);
-            while (n > 0) {
-                const tail = lines[n - 1];
-                start = try finite((tail.t - line.t) / (line.m - tail.m));
-                if (n == 1 or start > tail.start) break;
-                n -= 1;
-            }
-            lines[n] = line;
-            lines[n].start = start;
-            n += 1;
-        }
-        for (1..n) |i| total += (lines[i].m - lines[i - 1].m) * math.log1p(@exp(-@abs(lines[i].start)));
-        return finite(total);
+        var hull = try line.Envelope.init(a, b, xs, scores);
+        defer hull.deinit();
+        return hull.integral();
     }
 
     /// Gaussian scale mixture from p.101 with the omitted exponential tail
@@ -254,21 +234,12 @@ pub const Bases = struct {
         }
         const w = try a.alloc(f64, b.columns);
         defer a.free(w);
-        const factors = try a.alloc(f64, terms);
-        defer a.free(factors);
-        var tail: f64 = math.pi * math.pi / 6.0;
-        for (factors, 1..) |*s, i| {
-            const j: f64 = @floatFromInt(i);
-            s.* = 1 / (j * j);
-            tail -= s.*;
-        }
+        var noise = try logistic.Noise.init(a, terms);
+        defer noise.deinit();
         var rng = std.Random.DefaultPrng.init(seed);
         var stats = gauss.Moments{};
         for (0..pairs) |_| {
-            var scale: f64 = @max(tail, 0);
-            for (factors) |s| scale += s * rng.random().floatExp(f64);
-            var z: E.V = undefined;
-            for (&z) |*u| u.* = @sqrt(2 * scale) * rng.random().floatNorm(f64);
+            const z = try noise.draw(d, rng.random());
             var pair: f64 = 0;
             for ([_]f64{ 1, -1 }) |sign| {
                 for (w, points, scores) |*v, p, t| v.* = t + sign * E.dot(E.sub(p, points[0]), z);
@@ -279,9 +250,8 @@ pub const Bases = struct {
         // For S = sum ξ_j/j², |√(2S) - √(2S')| ≤ |S-S'| / √(2ξ₁).
         // E ξ₁^(-1/2) = √π. Var(tail) ≤ 1/(3 terms³). The max-basis
         // support function has Lipschitz constant at most rank * radius.
-        const m: f64 = @floatFromInt(terms);
-        const bias = @as(f64, @floatFromInt(b.rank)) * radius * @sqrt(math.pi * @as(f64, @floatFromInt(d)) / (6 * m * m * m));
-        return .{ .estimate = try stats.estimate(), .tail_bias_bound = try finite(bias) };
+        const bounds = try logistic.ErrorBounds.init(b.rank, d, radius, terms);
+        return .{ .estimate = try stats.estimate(), .tail_bias_bound = bounds.bias, .trial_stddev_bound = bounds.trial_stddev };
     }
 };
 
@@ -289,6 +259,16 @@ pub const LogisticEstimate = struct {
     estimate: gauss.Estimate,
     /// Bound in real arithmetic independent of statistical standard error.
     tail_bias_bound: f64,
+    /// A priori bound on one pair's standard deviation.
+    trial_stddev_bound: f64 = math.inf(f64),
+
+    /// Failure probability at most alpha in the ideal independent model.
+    /// This includes truncation bias and does not rely on the observed stderr.
+    pub fn confidence(self: LogisticEstimate, alpha: f64) !struct { lower: f64, upper: f64 } {
+        const bounds = logistic.ErrorBounds{ .bias = self.tail_bias_bound, .trial_stddev = self.trial_stddev_bound };
+        const r = try bounds.confidenceRadius(self.estimate.samples, alpha);
+        return .{ .lower = try finite(self.estimate.value - r), .upper = try finite(self.estimate.value + r) };
+    }
 };
 pub fn finiteGap(columns: usize, width: f64, n: usize) !f64 {
     if (n == 0 or columns == 0 or try finite(width) < 0) return error.InvalidParameter;
@@ -301,12 +281,12 @@ pub fn score(degrees: []const usize, scores: []const f64) !f64 {
     return finite(total);
 }
 pub const TwoPoint = struct { limit: f64, maximum: f64, second_degree: usize };
-/// Two nonzero columns of rank one (B.4), including the finite optimizer.
+/// Two nonzero columns of rank one (B.5), including the finite optimizer.
 pub fn rankOnePair(distance: f64, t1: f64, t2: f64, n: usize) !TwoPoint {
     if (n == 0 or try finite(distance) < 0) return error.InvalidParameter;
     _ = try finite(t1);
     _ = try finite(t2);
-    const limit = if (distance == 0) @max(t1, t2) else @max(t1, t2) + distance * math.log1p(@exp(-@abs(t1 - t2) / distance));
+    const limit = try logistic.pair(distance, t1, t2);
     var best = -math.inf(f64);
     var arg: usize = 0;
     var log_choose: f64 = 0;
@@ -371,6 +351,9 @@ test "B.1 shared noise, exact line integral and B.2 finite gap" {
     try std.testing.expectEqual(6, try tensor.cutRank(a, &.{0}));
     const sim = try b.scored(2, a, xs, &.{ 0, 0 }, 4096, 64, 777);
     try std.testing.expectApproxEqAbs(@as(f64, math.ln2), sim.estimate.value, 5 * sim.estimate.stderr + sim.tail_bias_bound);
+    const interval = try sim.confidence(0.01);
+    try std.testing.expect(interval.lower <= math.ln2 and math.ln2 <= interval.upper);
+    try std.testing.expectError(error.InvalidParameter, sim.confidence(1));
 }
 
 test "B.6 exclude the dependent high-weight pair, including a negative second weight" {

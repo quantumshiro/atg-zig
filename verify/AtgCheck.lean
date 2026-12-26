@@ -37,6 +37,7 @@ import AtgCheck.StageDescentSplice
 import AtgCheck.AppScoredBodyConfidence
 import AtgCheck.StageDescentBenes
 import AtgCheck.RoundLimits
+import AtgCheck.AppScoredLineBasis
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
