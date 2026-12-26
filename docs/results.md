@@ -148,7 +148,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`both`](../verify/AtgCheck/RouteComplexity.lean) | Evaluates finite circuits. Lean derives the large-scale certificate for both circuit families from the original matrices under the size, rank, spacing, factor, norm and scarcity assumptions, including the degree, height and inverse gap. |
+| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`both`](../verify/AtgCheck/RouteComplexity.lean) | Checks finite circuits and dyadic size certificates. Lean derives the large-scale bound for both circuit families from the original matrices under the size, rank, spacing, factor, norm and scarcity hypotheses, including degree, height and inverse gap. |
 
 ## Appendix A
 

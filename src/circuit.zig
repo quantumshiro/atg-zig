@@ -16,6 +16,11 @@ fn matrixShape(m: anytype) !void {
 
 pub const routed = @import("circuit_router.zig");
 pub const polynomial = @import("circuit_poly.zig");
+pub const scale = @import("circuit_scale.zig");
+
+test {
+    _ = scale;
+}
 
 pub const Phase = enum { A, B };
 
