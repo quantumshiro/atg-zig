@@ -49,6 +49,10 @@ The runner checks the Lean version and, when Git metadata is available, the Math
 
 | Module | Result |
 |---|---|
+| [Spectral](AtgCheck/Spectral.lean) | Compactness, strict ordinary comparison with one uniform constant, and extension under field embeddings. |
+| [Modular laws](AtgCheck/ModularLaws.lean) | All fields of OpenAI’s ModularLaws, including reflection, extension and spectral separation. |
+| [Spatial laws](AtgCheck/SpatialLaws.lean) | CAT(0), joint convexity, stability under ultralimits, segment insertion, complete extension and the three-point bound. |
+| [Flatten](AtgCheck/Flatten.lean) and [EvenRadix](AtgCheck/EvenRadix.lean) | Monotonicity of every bipartition rank and conversion of even-radix comparisons. |
 | [Comparison](../docs/comparison.md) | Quantitative bounds in both directions for a controlled dictionary. OpenAI’s comparison is equivalent to Definition 5.1 for dyadic supplies. |
 | [Compression](AtgCheck/Compression.lean) | Finite elimination, stage composition, bijective terminal sums, quadratic local work and bucket operation bounds. |
 | [Existence](AtgCheck/Existence.lean) | Attained planar maxima, simultaneous shared-index prices and integer separators for all sufficiently large degrees. |

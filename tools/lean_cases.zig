@@ -619,6 +619,13 @@ fn comparison(a: Allocator, w: *Writer) !void {
         \\    · exact ⟨⟨-1, by norm_num [counter]⟩, by norm_num [counter]⟩
         \\  have eq := h counter cf (by intro i; fin_cases i <;> norm_num [dotProduct, counter, rows, Fin.sum_univ_two])
         \\  norm_num [dotProduct, counter, target, Fin.sum_univ_two] at eq
+        \\#print axioms AtgCheck.Ordinary.spectral
+        \\#print axioms AtgCheck.MenuPoint.laws
+        \\#print axioms AtgCheck.MenuPoint.paper_spectral
+        \\#print axioms AtgCheck.Cut.comparison
+        \\#print axioms AtgCheck.Paper.RadixCompare.dyadic
+        \\#print axioms AtgCheck.Spatial.extension
+        \\#print axioms AtgCheck.Spatial.insertion
         \\#print axioms AtgCheck.Paper.of_order
         \\#print axioms AtgCheck.Paper.compare_iff
         \\#print axioms AtgCheck.Paper.belowMod_iff

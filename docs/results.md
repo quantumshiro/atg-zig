@@ -39,10 +39,10 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Proposition 3.1 p.8 | Spectral order and scalar extension | [`spectral.Profile.validate`](../src/spectral.zig) | [`finite_modular`](../verify/AtgCheck/Modular.lean) | Checks necessary conditions on finite profiles. The Lean link addresses the modular normalization. |
-| Lemma 3.2 p.9 | Joint convexity | [`metric.checkSegment`](../src/metric.zig) | [`convex_flat`](../verify/AtgCheck/Universal.lean) | Tests a finite segment. Lean gives joint convexity for a price realizing Euclidean distance. |
-| Proposition 3.3 p.9 | Spectral geometry | [`metric.quotient`](../src/metric.zig) | [`selected_distance`](../verify/AtgCheck/Flats.lean) | Constructs a finite metric quotient. The linked theorem realizes the Euclidean metric. |
-| Theorem 3.4 p.9 | Squared midpoint inequality | [`metric.comparison`](../src/metric.zig) | [`flat_laws`](../verify/AtgCheck/Published.lean) | Checks inequalities on supplied distances. The Lean link assembles upstream flat laws. |
+| Proposition 3.1 p.8 | Spectral order and scalar extension | [`spectral.Profile.validate`](../src/spectral.zig) | [`spectral`](../verify/AtgCheck/Spectral.lean) | Tests finite profiles. Lean proves compactness, strict comparison with one copy bound for every power and invariance under field extensions. |
+| Lemma 3.2 p.9 | Joint convexity | [`metric.checkSegment`](../src/metric.zig) | [`joint`](../verify/AtgCheck/SpatialLaws.lean) | Tests a finite segment. Lean proves joint convexity on arbitrary spectral spaces. |
+| Proposition 3.3 p.9 | Spectral geometry | [`metric.quotient`](../src/metric.zig) | [`stability`](../verify/AtgCheck/SpatialLaws.lean) | Forms a metric quotient. Lean proves stability under rescaling, completion and pointed ultralimits, with a complete geodesic extension. |
+| Theorem 3.4 p.9 | Squared midpoint inequality | [`metric.comparison`](../src/metric.zig) | [`cat`](../verify/AtgCheck/SpatialLaws.lean) | Checks the squared inequality on finite data. Lean proves CAT(0) comparison on geodesic spectral spaces. |
 
 ## Section 4
 
@@ -50,19 +50,19 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 |---|---|---|---|---|
 | Corollary 4.1 p.9 | Readable labels and blocks | [`copy.Label.extend`](../src/copy.zig) | [`readable_bound`](../verify/AtgCheck/Published.lean) | Constructs copies and evaluates finite block estimates. Lean supplies the copying bound. |
 | Theorem 4.2 p.10 | Flat diagonal law | [`gaussian.spatialWidth`](../src/gaussian.zig) | [`convex_diagonal_law`](../verify/AtgCheck/Width.lean) | Angular integration through dimension three. Lean covers convex Euclidean regions in every finite dimension. |
-| Lemma 4.3 p.11 | Three-point upper bound | [`metric.diversity`](../src/metric.zig) | [`selected_width`](../verify/AtgCheck/Width.lean) | Uses the triangle bound. Lean identifies widths on Euclidean flats. |
+| Lemma 4.3 p.11 | Three-point upper bound | [`metric.diversity`](../src/metric.zig) | [`triangle`](../verify/AtgCheck/SpatialLaws.lean) | Computes a finite diversity. Lean proves the perimeter bound for any triple in a spectral space. |
 
 ## Section 5
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
 | Definition 5.1 p.12 | Dyadic comparison | [`modular.Witness.checkWide`](../src/modular.zig) | [`belowMod_iff`](../verify/AtgCheck/DirectCopies.lean) | Checks one power with both errors. Lean proves equivalence to OpenAI’s comparison for dyadic supplies and rational targets. |
-| Lemma 5.2 p.12 | Semiring preorder | [`restriction.Maps`](../src/restriction.zig) | [`uniform_iff`](../verify/AtgCheck/Comparison.lean) | Combines local restrictions. Lean compares controlled integral families. Full closure for arbitrary dyadic representatives remains open. |
-| Lemma 5.3 p.13 | Modular spectral comparison | [`comparison.Family.check`](../src/comparison.zig) | [`price_modular`](../verify/AtgCheck/Modular.lean) | Checks finite combinations. The Lean proof uses the upstream modular order. |
-| Lemma 5.4 p.14 | Even radices | [`restriction.EvenWitness.check`](../src/restriction.zig) | [`even_high`](../verify/AtgCheck/Trim.lean) | Tests denominator and congruence conditions and converts finite witnesses. |
-| Lemma 5.5 p.14 | Insertion on a segment | [`metric.checkSegment`](../src/metric.zig) | [`convex_flat`](../verify/AtgCheck/Universal.lean) | Checks the distance conditions. Extension preserving arbitrary old prices is a separate question. |
+| Lemma 5.2 p.12 | Semiring preorder | [`restriction.Maps`](../src/restriction.zig) | [`comparison`](../verify/AtgCheck/Flatten.lean) | Composes local restrictions. Lean proves the modular semiring laws and rank monotonicity across every bipartition. |
+| Lemma 5.3 p.13 | Modular spectral comparison | [`comparison.Family.check`](../src/comparison.zig) | [`paper_spectral`](../verify/AtgCheck/ModularLaws.lean) | Checks finite combinations. Lean proves equivalence with simultaneous modular spectral inequalities for a dyadic supply. |
+| Lemma 5.4 p.14 | Even radices | [`restriction.EvenWitness.check`](../src/restriction.zig) | [`RadixCompare.dyadic`](../verify/AtgCheck/EvenRadix.lean) | Checks individual witnesses. Lean converts comparisons for every even radix to dyadic comparisons. |
+| Lemma 5.5 p.14 | Insertion on a segment | [`metric.checkSegment`](../src/metric.zig) | [`insertion`](../verify/AtgCheck/SpatialLaws.lean) | Checks the distance conditions. Lean inserts a site at any parameter on a segment while preserving all existing tensor evaluations. |
 | Lemma 5.6 p.15 | Filling a cube | [`metric.fillCube`](../src/metric.zig) | [`euclidean_flat`](../verify/AtgCheck/Flats.lean) | Constructs finite cube configurations and checks distances. |
-| Proposition 5.7 p.15 | Extension of modular spaces | [`metric.extendPlane`](../src/metric.zig) | [`hilbert_modular`](../verify/AtgCheck/Flats.lean) | Checks finite extensions. Lean gives compatible prices on real inner product spaces. |
+| Proposition 5.7 p.15 | Extension of modular spaces | [`metric.extendPlane`](../src/metric.zig) | [`extension`](../verify/AtgCheck/SpatialLaws.lean) | Checks finite extensions. Lean gives a complete geodesic CAT(0) extension preserving all modular prices. |
 | Theorem 5.8 p.16 | Euclidean modular flats | [`hilbert.realize`](../src/hilbert.zig) | [`euclidean_flat`](../verify/AtgCheck/Flats.lean) | Reconstructs finite rational squared-distance tables. General existence uses OpenAI’s comparison. |
 | Corollary 5.9 p.16 | Invariant Hilbert-space functionals | [`hilbert.congruent`](../src/hilbert.zig) | [`isometry_invariant`](../verify/AtgCheck/Flats.lean) | Proves equal prices for all congruent finite placements in OpenAI’s model, across ambient dimensions. |
 | Lemma 5.10 p.17 | Wire templates | [`template.compile`](../src/template.zig) | [`Maps.digitize`](../verify/AtgCheck/SignedMaps.lean) | Expands dyadic maps into signed restrictions. Lean proves the digit identity and polynomial overhead. |
