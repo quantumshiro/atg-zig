@@ -68,6 +68,8 @@ Set `ATG_LEAN_JOBS=1` to compile one module at a time on a memory-constrained ma
 | [Sequence prices](AtgCheck/SequencePrice.lean) and [sums of restrictions](AtgCheck/WireSums.lean) | Both lower limits in Corollary 1.2 from the tensor decompositions. |
 | [Published](AtgCheck/Published.lean) | Assembles upstream results on planar shared indices and copying. Robustness retains upstream assumptions. |
 | [Transfer](AtgCheck/Transfer.lean) | Derives integrality and trace divisibility from congruences at all finite places in §16. |
+| [Port routing](../docs/ports.md) | Six-point comparison in any CAT(0) space, load and energy comparison, explicit word mesh dimensions and preservation of contractions. |
+| [Conditional acceleration](../docs/acceleration.md) | Quantitative cycle, recursive compression, correction heights, prices, both errors at 1000E and diagonal application to the worker product. |
 | [Weighted substitution](../docs/substitution.md) | Lemma 9.2 for arbitrary weighted paths, with separate ceilings for both rates and a linear bound on retained exponents. |
 | [Replay](AtgCheck/Replay.lean) | Sums errors and proves divisibility across finite stages in §§9–15. Expands arbitrary-length matrix products with projections into paths in §17. |
 | [Minor](AtgCheck/Minor.lean) | Rowwise determinant expansion, divisibility for arbitrary sizes and rank bounds using odd parts. |

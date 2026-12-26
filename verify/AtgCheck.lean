@@ -1,3 +1,6 @@
+import AtgCheck.SixPoint
+import AtgCheck.PortFields
+import AtgCheck.CertifiedSpeed
 import AtgCheck.SubstitutionDigits
 import AtgCheck.WireSums
 import AtgCheck.Coordinate

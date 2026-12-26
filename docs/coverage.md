@@ -38,11 +38,11 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 
 | Paper reference | Zig entry points | What the implementation checks |
 |---|---|---|
-| (9.1) p.36 | [program](../src/program.zig) `evaluate`, [rails](../src/rails.zig) `recover` | Splits differences using an exponent window. [accelerator](../src/accelerator.zig) constructs exact single-descriptor cases. |
+| (9.1) p.36 | [program](../src/program.zig) `evaluate`, [rails](../src/rails.zig) `recover` | Splits differences and verifies finite corrections. The [conditional proof](acceleration.md) obtains a common denominator, price bound and both errors for OpenAI’s workers. |
 | Lemma 9.2 | [substitution](substitution.md) `wide.evaluate` | Checks signed contractions separately from unsigned paths. Lean proves the two error bounds and linear exponent bound. |
-| (10.1) p.40 | [energy](../src/energy.zig) `Metric.energy`, `six` | Six-point demand and supply. [Lean](../verify/AtgCheck/Finite.lean) proves the single-coordinate inequality. |
+| (10.1) p.40 | [energy](../src/energy.zig) `six.evaluate` | Checks squared distances exactly. [Lean](../verify/AtgCheck/SixPoint.lean) proves the six-point inequality for every CAT(0) space. |
 | (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | Evaluates rounding and width energy on finite inputs. |
-| (10.3) p.42 | `energy.widthEnergy`, `six.shrink`, `Split.squares` | Computes sums of squares and shrinkage factors. Does not derive hidden asymptotic constants. |
+| (10.3) p.42 | `energy.widthEnergy`, `six.shrink`, [port restoration](ports.md) `restore.compile` | Computes sums of squares and shrinkage factors. Verifies the placement of each field on the port graph. |
 | (10.4) p.43 | `energy.Layout.loads`, `Loads.stats` | Aggregates loads before and after placement. A uniform bound across rounds remains unproved. |
 | (10.5) p.44 | [lanes](../src/lanes.zig) `choose` | Checks total, mean and mean-square load conditions. |
 | (10.6) p.44 | `lanes.Transform` | Affine transforms and shears over binary fields. Tests character averages on small families. |
@@ -55,6 +55,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (13.1) p.57 | `stage.Stage.evaluate`, `pipeline.run` | Permutes tagged blocks, sums weighted terms and applies two corrections after cutting. |
 | (13.2) p.61 | `potential.chains`, `descent.Record.classify` | Totals and classifies supplied paths. Does not decide the existence of an optimal path. |
 | Lemma 14.1 | `descent.schedule`, `Precision`, `Grid`, `pipeline.run` | Checks heights, delays, catalyst allocation and connections between supplied stages. |
+| Self-application | [controller](../src/controller.zig) `run`, [acceleration](acceleration.md) | Lean applies OpenAI’s diagonal controller to the same conditional worker and compressed machine. |
 | (15.1) p.70 | `rails.recover` | Checks divisibility and small errors for Z − Ẑ − C. |
 | (15.2) p.72 | `rails.recover`, `pipeline.run` | Checks F − Ẑ, subtracts the two errors and recovers every identity entry. |
 

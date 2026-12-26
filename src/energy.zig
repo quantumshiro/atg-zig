@@ -84,6 +84,34 @@ pub const six = struct {
     pub const demand = [_]Edge{ edge(0, 1, 1, 3), edge(2, 3, 1, 1) };
     pub const supply = [_]Edge{ edge(0, 2, 8, 31), edge(0, 4, 4, 31), edge(2, 4, 40, 93), edge(3, 5, 16, 31), edge(1, 2, 8, 31), edge(1, 5, 4, 31), edge(2, 5, 40, 93), edge(3, 4, 16, 31) };
     pub const J = Q.init(31, 16) catch unreachable;
+    pub const Evaluation = struct {
+        requested: Q,
+        supplied: Q,
+        /// J times supplied energy minus demand energy at coefficient 1/3.
+        margin: Q,
+        /// The same difference at the stronger AB coefficient 9/25.
+        strengthened: Q,
+    };
+
+    /// Squared distances in A,B,C,D,M,N order. This checks one inequality
+    /// on a symmetric nonnegative table. Whether it embeds into a CAT(0)
+    /// space is separate.
+    pub fn evaluate(table: @import("matrix.zig").Matrix(Q)) !Evaluation {
+        if (table.rows != 6 or table.cols != 6 or table.data.len != 36) return error.InvalidShape;
+        for (table.data, 0..) |q, i| {
+            const row = i / 6;
+            const col = i % 6;
+            if (q.num < 0 or q.den <= 0 or !(try Q.init(q.num, q.den)).eql(q) or
+                (row == col and q.num != 0) or !table.get(col, row).eql(q)) return error.InvalidDistance;
+        }
+        var a = Q.zero;
+        var b = Q.zero;
+        for (demand) |e| a = try a.add(try e.mass.mul(table.get(e.u, e.v)));
+        for (supply) |e| b = try b.add(try e.mass.mul(table.get(e.u, e.v)));
+        const margin = try (try J.mul(b)).sub(a);
+        return .{ .requested = a, .supplied = b, .margin = margin, .strengthened = try margin.sub(try table.get(0, 1).mul(try Q.init(2, 75))) };
+    }
+
     pub const Placement = struct {
         choice: u2,
         retained: Q,
@@ -286,4 +314,23 @@ test "load statistics include both endpoints and translate the incoming lane" {
     try std.testing.expectEqual(24, loads.stats().sum);
     try std.testing.expectEqual(6, loads.stats().mean_max);
     try std.testing.expectEqual(4, loads.tail(6));
+}
+
+test "six-point bound with sharp AB coefficient in the Euclidean plane" {
+    const coords = [_][2]i128{ .{ 2, 25 }, .{ 2, -25 }, .{ 0, 0 }, .{ 12, 0 }, .{ 6, 3 }, .{ 6, -3 } };
+    var table = try @import("matrix.zig").Matrix(Q).init(std.testing.allocator, 6, 6);
+    defer table.deinit();
+    for (coords, 0..) |p, i| for (coords, 0..) |q, j| {
+        const x = p[0] - q[0];
+        const y = p[1] - q[1];
+        table.set(i, j, Q.int(x * x + y * y));
+    };
+    const value = try six.evaluate(table);
+    try std.testing.expect(value.requested.eql(try Q.init(2932, 3)));
+    try std.testing.expect(value.margin.eql(try Q.init(200, 3)));
+    try std.testing.expect(value.strengthened.eql(Q.zero));
+    table.set(0, 1, Q.int(2800));
+    try std.testing.expectError(error.InvalidDistance, six.evaluate(table));
+    table.set(1, 0, Q.int(2800));
+    try std.testing.expect((try six.evaluate(table)).margin.num < 0);
 }

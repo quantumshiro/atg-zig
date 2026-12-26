@@ -95,14 +95,14 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 9.1 p.35 | Conditional acceleration | [`accelerator.conditional`](../src/accelerator.zig) | [`replicate_exact`](../verify/AtgCheck/Compression.lean) | Runs conditional finite constructions. No universal speedup or general extraction from cube exclusion. |
+| Theorem 9.1 p.35 | Conditional acceleration | [`accelerator.conditional`](../src/accelerator.zig) | [`Certified.split`](../verify/AtgCheck/CertifiedSpeed.lean) | Finds finite replacements. Lean proves the OpenAI worker version with a common denominator, price savings and both errors at 1000E. Its scale and input interface differ from the paper’s. |
 | Lemma 9.2 p.37 | Substitution at fixed precision | [`substitution.wide.evaluate`](../src/substitution.zig) | [`substitution`](../verify/AtgCheck/SubstitutionSum.lean) | Contracts signed programs with weighted template rows. Lean proves both error estimates for arbitrary finite path sums and a linear exponent bound for template expansions. |
 
 ## Section 10
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 10.1 p.39 | Precision compression | [`rewire.generate`](../src/rewire.zig) | [`contraction_chain`](../verify/AtgCheck/Compression.lean) | Searches finite wiring candidates. No uniform derivation from cube exclusion. |
+| Lemma 10.1 p.39 | Precision compression | [`restore.compile`](../src/restore.zig) | [`compressed`](../verify/AtgCheck/GeometricCycle.lean) | Constructs an explicit word mesh from a squared cube gap and restores finite port layouts. Lean proves OpenAI’s recursive compression bound. The fixed-degree squared-distance construction is separate. |
 | Lemma 10.2 p.50 | Sparse compaction | [`routing.compact`](../src/routing.zig) | [`planner_bigO`](../verify/AtgCheck/Compression.lean) | Executes finite compaction. The Lean complexity result concerns contraction planning. |
 | Lemma 10.3 p.50 | Lifting a sorter | [`routing.sort`](../src/routing.zig) | [`terminal_exact`](../verify/AtgCheck/Compression.lean) | Executes finite sorting and checks permutations. No general sorting complexity proof. |
 
@@ -128,7 +128,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`stage_sum`](../verify/AtgCheck/Replay.lean) | Allocates finite records and checks composition of errors for any number of supplied stages. |
+| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`partial_sum`](../verify/AtgCheck/Acceleration.lean) | Schedules finite stages. Lean proves a single denominator bound and error reserve at every stage of the OpenAI recursion. |
 
 ## Section 16
 

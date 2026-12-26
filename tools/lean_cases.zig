@@ -31,6 +31,7 @@ pub fn main(init: std.process.Init) !void {
     try fluxCertificate(a, w);
     try tileCertificate(a, w);
     try substitutionCertificate(a, w);
+    try portCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -1059,6 +1060,74 @@ fn substitutionCertificate(a: Allocator, w: *Writer) !void {
         \\#print axioms AtgCheck.Substitution.exponent
         \\#print axioms AtgCheck.Substitution.from_template
         \\end SubstitutionCheck
+        \\
+    );
+}
+
+fn portCertificate(a: Allocator, w: *Writer) !void {
+    const coords = [_][2]i128{ .{ 2, 25 }, .{ 2, -25 }, .{ 0, 0 }, .{ 12, 0 }, .{ 6, 3 }, .{ 6, -3 } };
+    var table = try atg.Matrix(Q).init(a, 6, 6);
+    defer table.deinit();
+    for (coords, 0..) |x, i| for (coords, 0..) |y, j| {
+        const u = x[0] - y[0];
+        const v = x[1] - y[1];
+        table.set(i, j, Q.int(u * u + v * v));
+    };
+    const energy = try atg.energy.six.evaluate(table);
+    try w.writeAll("\nnamespace PortCheck\nopen AtgCheck\n");
+    inline for (.{ "demand", "supply", "margin", "strong" }, .{ energy.requested, energy.supplied, energy.margin, energy.strengthened }) |name, value| {
+        try w.print("def {s} : ℚ := ", .{name});
+        try rat(w, value);
+        try w.writeAll("\n");
+    }
+    try w.writeAll(
+        \\theorem six : demand = 50^2/3 + 12^2 ∧
+        \\    supply = 2*(8/31*629 + 4/31*500 + 40/93*45 + 16/31*45) ∧
+        \\    31/16*supply = demand+margin ∧ strong = margin - 2/75*50^2 ∧ strong = 0 := by
+        \\  norm_num [demand,supply,margin,strong]
+        \\
+    );
+    const s = try atg.mesh.Schedule.init(3, 3, 3);
+    try w.print("theorem schedule : Mesh.period 3 3 = {d} ∧ Mesh.depth 3 3 6 = {d} ∧ Mesh.pad 3 3 6 = {d} := by decide +kernel\n", .{ s.period, s.depth, s.padding });
+    const graph = try (try atg.mesh.Shape.init(1, 1)).graph();
+    const gamma = try graph.gamma();
+    try w.print("def traffic : ℕ := {d}\n", .{graph.congestion()});
+    try w.print("theorem capacity : (2:ℕ) * traffic * {d} = {d} * {d} := by norm_num [traffic]\n", .{ graph.degree, gamma.num, graph.vertices });
+    try w.writeAll("def steps : Fin 8 → ℕ := ![");
+    for (0..graph.degree) |i| try w.print("{s}{d}", .{ if (i == 0) "" else ",", try graph.shift(i) });
+    try w.writeAll("]\ntheorem directions : ∀ i, 0 < steps i ∧ steps i < 16 ∧ (steps i < 4 ∨ steps i % 4 = 0) := by decide +kernel\n");
+    const ws = [_]usize{ 1, 1 };
+    const arcs = [_]atg.energy.Arc{
+        .{ .from = 0, .to = 1, .shift = 1, .widths = &ws },
+        .{ .from = 1, .to = 0, .shift = 0, .widths = &ws },
+        .{ .from = 0, .to = 1, .shift = 1, .widths = &ws },
+        .{ .from = 1, .to = 0, .shift = 1, .widths = &ws },
+    };
+    const old = atg.energy.Layout{ .bases = 2, .lanes = 2, .arcs = &arcs };
+    var plan = try atg.restore.compile(a, old, .{});
+    defer plan.deinit();
+    const map = try plan.bitMap(a, old, 16);
+    defer a.free(map);
+    if (map.len != 16) return error.InvalidCertificate;
+    try w.writeAll("def origin : Fin 16 → Fin 8 := ![");
+    for (map, 0..) |v, i| try w.print("{s}{d}", .{ if (i == 0) "" else ",", v });
+    try w.writeAll("]\ndef pick : Fin 8 → Fin 16 := ![");
+    for (0..8) |i| try w.print("{s}{d}", .{ if (i == 0) "" else ",", std.mem.indexOfScalar(usize, map, i) orelse return error.InvalidCertificate });
+    try w.writeAll(
+        \\]
+        \\theorem inverse : ∀ i, origin (pick i) = i := by decide +kernel
+        \\def wires : Ports.Assignment (Fin 8) (Fin 16) := ⟨origin,pick,inverse⟩
+        \\theorem full {C : Type} [Fintype C] (F : (Fin 8 → C) → ℚ) :
+        \\    (∑ y : Fin 16 → C, if wires.agrees y then F (y ∘ wires.first) else 0) =
+        \\      ∑ x, F x := wires.contraction F
+        \\#print axioms AtgCheck.Six.price
+        \\#print axioms AtgCheck.Mesh.construct
+        \\#print axioms AtgCheck.Ports.Routes.comparison
+        \\#print axioms AtgCheck.Ports.restore
+        \\#print axioms AtgCheck.Cycle.compressed
+        \\#print axioms AtgCheck.Acceleration.Certified.split
+        \\#print axioms AtgCheck.Acceleration.self_application
+        \\end PortCheck
         \\
     );
 }

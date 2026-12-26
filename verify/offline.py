@@ -212,6 +212,16 @@ for case in cases:
                 sys.exit("Missing weighted substitution certificate.")
             mutant = mutant.replace(rate, rate.replace("307", "306"))
             lines.append(body[:body.index(hi_rate)].count("\n") + 1)
+            traffic = "def traffic : ℕ := 4"
+            congestion = "theorem capacity : (2:ℕ) * traffic"
+            port_map = "def origin : Fin 16 → Fin 8 := ![0,1,"
+            inverse_port = "theorem inverse : ∀ i, origin (pick i)"
+            if any(body.count(t) != 1 for t in (traffic, congestion, port_map, inverse_port)):
+                sys.exit("Missing route capacity or restoration certificate.")
+            mutant = mutant.replace(traffic, traffic.replace(":= 4", ":= 3"))
+            lines.append(body[:body.index(congestion)].count("\n") + 1)
+            mutant = mutant.replace(port_map, port_map.replace("![0,1,", "![1,1,"))
+            port_line = body[:body.index(inverse_port)].count("\n") + 1
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -232,4 +242,6 @@ for case in cases:
                 sys.exit("Lean did not reject the wrong inverse for the signed support")
             if not re.search(rf"Mutant\.lean:{parity_line}:\d+: error: .*decide", rejection.stdout):
                 sys.exit("Lean did not reject the wrong tile symbol")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion and substitution rate.")
+            if not re.search(rf"Mutant\.lean:{port_line}:\d+: error: .*decide", rejection.stdout):
+                sys.exit("Lean did not reject the misdirected port bit")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity and port bit.")
