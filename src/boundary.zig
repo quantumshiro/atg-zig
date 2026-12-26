@@ -9,6 +9,7 @@ const geometry = @import("geometry.zig");
 const Plane = geometry.Plane;
 const Point = geometry.Point;
 const gaussian = @import("gaussian.zig");
+const flux_search = @import("flux.zig");
 const layout = @import("layout.zig");
 const Tensor = @import("tensor.zig").Tensor;
 const finite = alg.Ops(f64).check;
@@ -61,6 +62,27 @@ pub const Plan = struct {
     /// Independent lookup table for the incoming word at each pole.
     decoder: []usize,
     flux: f64,
+
+    /// Find the maximum-flux rule and compile its planar signed decoder.
+    /// Only adjacent hull vertices can exchange places as the maximizer.
+    pub fn optimal(a: Allocator, b: Tensor(i64), xs: []const Point, limits: flux_search.Limits) !Plan {
+        var poly = try flux_search.optimize(2, a, b, xs, limits);
+        defer poly.deinit();
+        const hull = try geometry.hull(a, poly.vectors);
+        defer a.free(hull);
+        const n = if (hull.len > 2) hull.len else hull.len - 1;
+        const normals = try a.alloc(Point, n);
+        defer a.free(normals);
+        for (normals, 0..) |*v, j| {
+            v.* = Plane.sub(poly.vectors[hull[j]], poly.vectors[hull[(j + 1) % hull.len]]);
+        }
+        const sectors = try gaussian.chambers(a, normals);
+        defer a.free(sectors);
+        const inputs = try a.alloc([]const usize, sectors.len);
+        defer a.free(inputs);
+        for (sectors, inputs) |sector, *legs| legs.* = (try poly.incoming(sector.direction)).legs;
+        return init(a, b, xs, normals, inputs);
+    }
 
     pub fn deinit(self: *Plan) void {
         const a = self.allocator;
@@ -224,4 +246,25 @@ test "incoming checksum readers decode even parity and reject non-determining in
     defer y.deinit();
     for (y.data, 0..) |v, i| try std.testing.expectEqual(@as(i64, @intFromBool(i % 85 == 0)), v);
     try std.testing.expectError(error.NotDetermining, Plan.init(a, b, points, &.{}, &.{ &.{0}, &.{ 1, 2 } }));
+}
+
+test "automatic decoder attains the width of the determining-set polytope" {
+    const a = std.testing.allocator;
+    var b = try Tensor(i64).fromSlice(a, &.{ 2, 2, 2 }, &.{ 1, 0, 0, -1, 0, 1, 1, 0 });
+    defer b.deinit();
+    const sites = [_]Point{ .{ 0, 0 }, .{ 1, 0 }, .{ 0, 1 } };
+    var p = try Plan.optimal(a, b, &sites, .{});
+    defer p.deinit();
+    try std.testing.expectApproxEqAbs(1.0 + @sqrt(0.5), p.flux, 1e-12);
+    const out = try a.alloc(usize, p.poles.len);
+    defer a.free(out);
+    var k: usize = 0;
+    for (b.data, 0..) |v, i| {
+        if (v == 0) continue;
+        var c: [3]usize = undefined;
+        try layout.decode(b.dims, i, &c);
+        try std.testing.expectEqual(v, try p.decodeInto(&c, out));
+        for (out) |j| try std.testing.expectEqual(k, j);
+        k += 1;
+    }
 }

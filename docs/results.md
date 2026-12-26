@@ -79,7 +79,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 7.1 p.23 | Boundary flux | [`gaussian.flux`](../src/gaussian.zig) | [`copy_iff`](../verify/AtgCheck/Copy.lean) | Integrates planar flux and verifies incoming words. Lean checks the consistency condition. |
+| Lemma 7.1 p.23 | Boundary flux | [`flux.optimize`](../src/flux.zig) | [`flux`](../verify/AtgCheck/FluxBound.lean) | Finds the optimal determining sets. Lean proves the general boundary bound in both error modes, including uniform thresholds for variable walls and leg sets. |
 
 ## Section 8
 

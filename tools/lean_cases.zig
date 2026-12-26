@@ -28,6 +28,7 @@ pub fn main(init: std.process.Init) !void {
     try liftCertificate(a, w);
     try highProfile(a, w);
     try motionCertificate(a, w);
+    try fluxCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -895,4 +896,51 @@ fn motionCertificate(a: Allocator, w: *Writer) !void {
     try w.print("theorem gridBudget (n : ℕ) (hn : {d} ≤ n) : (4*(n:ℝ)/{d} + 3) * (({d}+1)*11) ≤ n/4 := by\n", .{ s.min_scale, s.blockBits(), s.m });
     try w.print("  linarith [(show ({d}:ℝ) ≤ n by exact_mod_cast hn)]\n", .{s.min_scale});
     try w.writeAll("#print axioms AtgCheck.Motion.tools\n#print axioms AtgCheck.Motion.anticommutator\n#print axioms AtgCheck.Motion.Gate.grid\nend MotionCheck\n");
+}
+
+fn fluxCertificate(a: Allocator, w: *Writer) !void {
+    var b = try atg.Tensor(i64).fromSlice(a, &.{ 2, 2, 2 }, &.{ 1, 0, 0, -1, 0, 1, 1, 0 });
+    defer b.deinit();
+    var p = try atg.flux.optimize(2, a, b, &.{ .{ 0, 0 }, .{ 1, 0 }, .{ 0, 1 } }, .{});
+    defer p.deinit();
+    const c = p.catalog;
+    if (c.choices.len != 3 or c.symbols.len != 4) return error.BadDecoder;
+    try w.writeAll("\nnamespace FluxCheck\n");
+    try w.writeAll("def symbols : Fin 4 → ℕ := ![");
+    for (c.symbols, 0..) |s, j| {
+        if (j > 0) try w.writeAll(",");
+        try w.print("{d}", .{s.index});
+    }
+    try w.writeAll("]\ndef signs : Fin 4 → ℤ := ![");
+    for (c.symbols, 0..) |s, j| {
+        if (j > 0) try w.writeAll(",");
+        try w.print("{d}", .{s.sign});
+    }
+    try w.writeAll("]\ndef keys : Fin 3 → Fin 2 → Fin 3 := ![");
+    for (c.choices, 0..) |entry, i| {
+        if (i > 0) try w.writeAll(",");
+        try natVec(w, entry.legs);
+    }
+    try w.writeAll("]\ndef decoder : Fin 3 → Fin 4 → Fin 4 := ![");
+    for (c.choices, 0..) |entry, i| {
+        if (i > 0) try w.writeAll(",");
+        try natVec(w, entry.inverse);
+    }
+    try w.writeAll("]\n");
+    try w.writeAll(
+        \\def bit (s : Fin 4) (j : Fin 3) := (symbols s / 2^(2-j.val)) % 2
+        \\def key (i : Fin 3) (s : Fin 4) : Fin 4 :=
+        \\  ⟨2 * bit s (keys i 0) + bit s (keys i 1), by unfold bit; omega⟩
+        \\theorem allPairs : ∀ a b : Fin 3, a < b → ∃ i, keys i 0 = a ∧ keys i 1 = b := by decide +kernel
+        \\theorem left : ∀ i s, decoder i (key i s) = s := by decide +kernel
+        \\theorem right : ∀ i s, key i (decoder i s) = s := by decide +kernel
+        \\theorem signed : ∀ s, signs s = if symbols s = 3 then -1 else 1 := by decide +kernel
+        \\theorem even : ∀ s, (bit s 0 + bit s 1 + bit s 2) % 2 = 0 := by decide +kernel
+        \\theorem correction : signs (decoder 2 3) * (-1) = 1 := by decide +kernel
+        \\#print axioms AtgCheck.Flux.flux
+        \\#print axioms AtgCheck.Flux.optimum
+        \\#print axioms AtgCheck.Flux.Plot.discrete
+        \\end FluxCheck
+        \\
+    );
 }

@@ -20,6 +20,7 @@ pub const rank_proof = @import("rank_proof.zig");
 pub const symmetry = @import("symmetry.zig");
 pub const copy = @import("copy.zig");
 pub const movement = @import("movement.zig");
+pub const flux = @import("flux.zig");
 pub const boundary = @import("boundary.zig");
 pub const gaussian = @import("gaussian.zig");
 pub const code = @import("code.zig");

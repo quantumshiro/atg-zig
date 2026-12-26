@@ -183,6 +183,12 @@ for case in cases:
                 sys.exit("Missing signed interpolation witness.")
             mutant = mutant.replace(weight, weight.replace("-1", "1"))
             lines.append(body[:body.index(residual)].count("\n") + 1)
+            decoder = "def decoder : Fin 3 → Fin 4 → Fin 4 := ![![0,1,2,3],![0,1,3,2],![0,2,3,1]]"
+            corrected = "theorem correction : signs (decoder 2 3)"
+            if body.count(decoder) != 1 or body.count(corrected) != 1:
+                sys.exit("Missing boundary decoder.")
+            mutant = mutant.replace(decoder, decoder.replace("0,2,3,1", "0,2,1,3"))
+            decoder_line = body[:body.index(corrected)].count("\n") + 1
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -198,4 +204,7 @@ for case in cases:
             if not re.search(rf"Mutant\.lean:{routing_line}:\d+: error: .*decide", rejection.stdout):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the reused wire in the path certificate")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector and exterior sign.")
+            if not re.search(rf"Mutant.lean:{decoder_line}:\d+: error: .*decide", rejection.stdout):
+                print(rejection.stdout, end="")
+                sys.exit("Lean did not reject the wrong inverse for the signed support")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign and boundary decoder.")

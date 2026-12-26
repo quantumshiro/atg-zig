@@ -28,7 +28,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | Lemma 5.10, Corollary 5.11 | [template](templates.md) `search.solve`, `compile`, `batch.truncate` | Constructs signed terms and combines corrections. Lean proves both general statements, including the fixed margin and separate precision bounds. |
 | (6.1) p.18 | `bounds.heightPenalty`, [precision](../src/precision.zig) `RankOne`, `Expansion` | Evaluates height penalties and finite power expansions. [Integer profiles](high-precision.md) implement the subdivision in the Lean proof of both asymptotic bounds. |
 | Lemma 6.2 | [Lifting](lifting.md) `lift.Schedule.budget`, `lift.bank.build` | Builds integral restrictions and both error checks. Lean proves the two limit statements and OpenAI’s non-strict version. |
-| Lemma 7.1 | [boundary](../src/boundary.zig) `Plan`, `gaussian.flux`, `copy.consistentMap`, [movement](movement.md) `grid.Plan` | Boundary decoding, flux, copy consistency and signed interpolation. Lean proves the general movement, copying and error bounds. |
+| Lemma 7.1 | [Boundary flux](flux.md) `flux.optimize`, `boundary.Plan.optimal`, [movement](movement.md) `grid.Plan` | Computes all determining sets, integrates the maximum and compiles planar decoders. Lean proves the general boundary bound for variable walls and inputs. |
 | (8.1) p.33 | `bounds.Budget.lower`, `geometric`, `traceBound` | Computes a lower bound from errors and geometry given a functional and its values. |
 | Lemma 8.2–Corollary 8.5 | [box](../src/box.zig) `Box`, `spectral.Profile.probe`, `bounds.correlationLower`, `oppositeLower` | Finite lattice boundaries, probe tensors, correlation bounds and opposite-endpoint bounds. Lean proves the simultaneous probe theorem. |
 
