@@ -56,8 +56,8 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (13.2) p.61 | `potential.chains`, `descent.Record.classify` | Totals and classifies supplied paths. Does not decide the existence of an optimal path. |
 | Lemma 14.1 | `descent.schedule`, `Precision`, `Grid`, `pipeline.run` | Checks heights, delays, catalyst allocation and connections between supplied stages. |
 | Self-application | [controller](../src/controller.zig) `run`, [acceleration](acceleration.md) | Lean applies OpenAI’s diagonal controller to the same conditional worker and compressed machine. |
-| (15.1) p.70 | [`rails.recoverWide`](rail-replay.md) | Checks divisibility and small errors for Z − Ẑ − C. |
-| (15.2) p.72 | [`rails.recoverWide`, `pipeline.runWide`](rail-replay.md) | Checks F − Ẑ, subtracts the two errors and recovers every identity entry. |
+| (15.1) p.70 | [`rails.recoverWide`](rail-replay.md) | Checks divisibility and the small error for Z − Ẑ − C. [Lean](../verify/AtgCheck/FeedbackCheap.lean) combines the controller price bound across all fixed pin assignments. |
+| (15.2) p.72 | [`rails.recoverWide`, `pipeline.runWide`](rail-replay.md) | Checks F − Ẑ and the recovered identity. Lean verifies the [trimmed sum](../verify/AtgCheck/FeedbackPlan.lean) and [selector identity](../verify/AtgCheck/FeedbackExecute.lean) assuming local worker behavior. |
 
 `Schedule.replay` and `Schedule.replayWide` check height and call-volume limits and execute the final stage without truncation. They do not check the origin of delayed calls. `Control.descriptor` checks a shared selector and both message endpoints. It uses the sign and local settings accepted by the random-access machine (RAM).
 
