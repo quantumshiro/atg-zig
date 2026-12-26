@@ -33,6 +33,9 @@ pub fn build(b: *std.Build) void {
             .imports = &.{.{ .name = "atg", .module = mod }},
         }),
     });
+    emit.root_module.addImport("zig_sources", b.createModule(.{
+        .root_source_file = b.path("src/zig_sources.zig"),
+    }));
     b.step("lean-cases", "Write generated Lean obligations to stdout").dependOn(&b.addRunArtifact(emit).step);
     const cases = b.addRunArtifact(emit).captureStdOut(.{ .basename = "Cases.lean" });
     const checks = b.addSystemCommand(&.{ "python3", "verify/offline.py" });

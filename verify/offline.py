@@ -258,19 +258,23 @@ for case in cases:
             import planes_mutations
             import task_tree_mutations
             import tasks_mutations
+            import zig_mutations
             import repack_mutations
             import lanes_mutations
             import poincare_mutations
             import appendix_mutations
             import transfer_mutations
             diagnostics = {}
-            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations, circuit_mutations, halving_mutations, rounds_mutations, planes_mutations, task_tree_mutations, tasks_mutations, repack_mutations):
+            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations, circuit_mutations, halving_mutations, rounds_mutations, planes_mutations, task_tree_mutations, tasks_mutations, zig_mutations, repack_mutations):
                 mutant, tests = suite.alter(body, mutant)
                 if diagnostics.keys() & tests.keys() or mutant.count("\n") != body.count("\n"):
                     sys.exit(f"Overlapping diagnostics or changed line numbering in {suite.__name__}")
                 diagnostics.update(tests)
             bad.write_text(mutant)
-            rejection = subprocess.run([*flags, bad], env=env, text=True,
+            # Deliberate failures can emit several diagnostics each. Let Lean
+            # reach every altered declaration before matching individual errors.
+            max_errors = max(500, 8 * (len(diagnostics) + len(lines) + 10))
+            rejection = subprocess.run([*flags, f"-DmaxErrors={max_errors}", bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
             expected = ["Mutant.lean:", "rank_certificate", "X.rank = 4", "X.rank = 5"]
             if not rejection.returncode or not all(t in rejection.stdout for t in expected):

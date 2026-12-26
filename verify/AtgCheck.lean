@@ -48,6 +48,7 @@ import AtgCheck.ProbeStrings
 import AtgCheck.TaskReplicas
 import AtgCheck.ProbeAlgorithm
 import AtgCheck.FeedbackTransfer
+import AtgCheck.ZigCore
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

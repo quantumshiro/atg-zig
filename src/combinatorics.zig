@@ -67,7 +67,7 @@ pub fn nextSubset(n: usize, xs: []usize) bool {
         i -= 1;
         if (xs[i] == n - xs.len + i) continue;
         xs[i] += 1;
-        for (xs[i + 1 ..], i + 1..) |*v, j| v.* = xs[i] + j - i;
+        for (xs[i + 1 ..], i + 1..) |*v, j| v.* = xs[i] + (j - i);
         return true;
     }
     return false;
@@ -85,4 +85,14 @@ test "subset enumeration and multinomial types" {
         try t.expectEqualSlices(usize, &expected, &out);
         try t.expectEqual(i != 69, nextSubset(8, &expected));
     }
+}
+
+test "a lexicographic successor near the largest usize does not overflow at the pivot" {
+    const n = math.maxInt(usize);
+    var xs = [_]usize{ 0, 1, n - 3, n - 1 };
+    try std.testing.expect(nextSubset(n, &xs));
+    try std.testing.expectEqualSlices(usize, &.{ 0, 1, n - 2, n - 1 }, &xs);
+    var last = [_]usize{ n - 4, n - 3, n - 2, n - 1 };
+    try std.testing.expect(!nextSubset(n, &last));
+    try std.testing.expectEqualSlices(usize, &.{ n - 4, n - 3, n - 2, n - 1 }, &last);
 }
