@@ -68,6 +68,29 @@ pub const Document = struct {
         return self.lookup(container.ast.members, name);
     }
 
+    /// Emit every field in order, including any initializer. Methods
+    /// and constants are selected separately by their lexical names.
+    pub fn writeFields(self: Document, w: *std.Io.Writer, record: []const u8) !void {
+        const tree = self.tree;
+        const root_node = try self.root(record);
+        const decl = tree.fullVarDecl(root_node) orelse return error.MissingRecord;
+        var two: [2]Index = undefined;
+        const body = tree.fullContainerDecl(&two, decl.ast.init_node.unwrap() orelse return error.MissingRecord) orelse return error.MissingRecord;
+        if (tree.nodeTag(root_node) != .simple_var_decl or
+            tree.tokenTag(decl.ast.mut_token) != .keyword_const or decl.visib_token == null or
+            decl.ast.type_node.unwrap() != null or body.layout_token != null or
+            tree.tokenTag(body.ast.main_token) != .keyword_struct) return error.UnsupportedRecord;
+        try w.writeAll("[");
+        var first = true;
+        for (body.ast.members) |node| {
+            if (tree.fullContainerField(node) == null) continue;
+            if (!first) try w.writeAll(",\n    ");
+            try self.write(w, node);
+            first = false;
+        }
+        try w.writeAll("]");
+    }
+
     /// Caller owns the slice. Its entries borrow the original source or
     /// static memory. Ast names start with '#' which is not a Zig lexeme.
     pub fn delimited(self: Document, node: Index) ![]const []const u8 {
@@ -151,4 +174,19 @@ test "root and record lookup do not conflate equal method names" {
     defer doc.deinit();
     try t.expect(try doc.root("f") != try doc.method("A", "f"));
     try t.expectError(error.MissingRecord, doc.method("f", "f"));
+}
+
+test "scalar records retain all fields and distinguish struct from union" {
+    const t = std.testing;
+    const a = t.allocator;
+    var doc = try Document.parse(a, "pub const A = struct { x: i128, y: i32 = 1, pub fn g() void {} }; " ++
+        "pub const B = union { x: i128, y: i32 };");
+    defer doc.deinit();
+    var out: std.Io.Writer.Allocating = .init(a);
+    defer out.deinit();
+    try doc.writeFields(&out.writer, "A");
+    try t.expectEqual(@as(usize, 2), std.mem.count(u8, out.written(), "#container_field_init"));
+    try t.expect(std.mem.indexOf(u8, out.written(), "number_literal") != null);
+    try t.expect(std.mem.indexOf(u8, out.written(), "fn_decl") == null);
+    try t.expectError(error.UnsupportedRecord, doc.writeFields(&out.writer, "B"));
 }

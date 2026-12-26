@@ -4,7 +4,7 @@
 def alter(body, mutant):
     checks = {}
 
-    def change(name, old, new):
+    def change(name, old, new, *, occurrence=None):
         nonlocal mutant
         start = f"def ast_{name} : Tokens := "
         end = f"theorem checked_{name} : "
@@ -12,11 +12,14 @@ def alter(body, mutant):
             raise SystemExit(f"Missing Zig source proof for {name}")
         chunk = body[body.index(start):body.index(end)]
         original = f'"{old}"'
-        if mutant.count(chunk) != 1 or chunk.count(original) != 1:
+        matches = chunk.count(original)
+        if mutant.count(chunk) != 1 or (matches != 1 if occurrence is None else matches < occurrence):
             raise SystemExit(f"Zig syntax trace for {name} changed")
         line = body.count("\n", 0, body.index(end)) + 2
         checks[line] = r".*rfl"
-        mutant = mutant.replace(chunk, chunk.replace(original, f'"{new}"'))
+        pieces = chunk.split(original, occurrence or 1)
+        before, after = original.join(pieces[:-1]), pieces[-1]
+        mutant = mutant.replace(chunk, before + f'"{new}"' + after)
 
     # Test both the parser's node tags and individual lexemes.
     change("size", "mul", "add")
@@ -34,4 +37,14 @@ def alter(body, mutant):
     change("subset", "#while_cont", "#while_simple")
     change("subsetIndex", "#bool_or", "#bool_and")
     change("nextSubset", "#grouped_expression", "#identifier")
+    change("Rational_int", "1", "0")
+    change("Rational_init", "normalized", "int")
+    change("Rational_normalized", "gcd", "pow")
+    change("Rational_add", "#add", "#sub")
+    change("Rational_sub", "#sub", "#add")
+    change("Rational_mul", "num", "den", occurrence=2)
+    change("Rational_div", "den", "num", occurrence=1)
+    change("Rational_neg", "negate", "abs")
+    change("Rational_eql", "#bool_and", "#bool_or")
+    change("Rational_order", "num", "den", occurrence=1)
     return mutant, checks

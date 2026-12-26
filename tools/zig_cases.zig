@@ -38,6 +38,7 @@ pub fn emit(a: Allocator, w: *Writer) !void {
         .{ .name = "subsetIndex", .proof = "SubsetIndex" },
         .{ .name = "nextSubset", .proof = "NextSubset", .pointer = true },
     });
+    try checkScalars(a, w);
     try w.writeAll(
         \\theorem round_trips : Inverses Kernels.encode Kernels.decode := AtgCheck.Zig.inverse
         \\theorem color_splice : Sign.Splice Kernels.splitSign := Sign.splice_correct
@@ -70,5 +71,34 @@ fn checkFile(a: Allocator, w: *Writer, file: []const u8, source: [:0]const u8, k
         }
         try w.print("\ntheorem checked_{s} : Aligned ast_{s} Kernels.{s} {s}.Correct :=\n", .{ k.name, k.name, k.name, k.proof });
         try w.print("  ⟨by rfl,by rfl,{s}.correct⟩\n#print axioms checked_{s}\n", .{ k.proof, k.name });
+    }
+}
+
+fn checkScalars(a: Allocator, w: *Writer) !void {
+    var doc = try Document.parse(a, sources.algebra);
+    defer doc.deinit();
+    try w.writeAll("theorem scalar_errors : Scalar.errors = ");
+    try doc.write(w, try doc.root("Error"));
+    try w.writeAll(" := by rfl\n");
+    try record(w, doc, "Rational", "Fraction", "rationalFields", "ratConstant", &.{
+        "int", "init", "normalized", "add", "sub", "mul", "div", "neg", "eql", "order",
+    });
+}
+
+fn record(w: *Writer, doc: Document, name: []const u8, scope: []const u8, fields: []const u8, constant: []const u8, methods: []const []const u8) !void {
+    try w.print("theorem fields_{s} : Scalar.{s} = ", .{ name, fields });
+    try doc.writeFields(w, name);
+    try w.writeAll(" := by rfl\n");
+    for ([_][]const u8{ "zero", "one" }, 0..) |literal, i| {
+        try w.print("theorem literal_{s}_{s} : Scalar.{s} \"{s}\" {d} = ", .{ name, literal, constant, literal, i });
+        try doc.write(w, try doc.method(name, literal));
+        try w.writeAll(" := by rfl\n");
+    }
+    for (methods) |m| {
+        try w.print("def ast_{s}_{s} : Tokens := ", .{ name, m });
+        try doc.write(w, try doc.method(name, m));
+        try w.print("\ntheorem checked_{s}_{s} : Scalar.Aligned ast_{s}_{s} Scalar.{s}.{s} ", .{ name, m, name, m, scope, m });
+        try w.print("Scalar.{s}.{c}{s}Correct :=\n", .{ scope, std.ascii.toUpper(m[0]), m[1..] });
+        try w.print("  ⟨by rfl,by rfl,Scalar.{s}.{s}_correct⟩\n#print axioms checked_{s}_{s}\n", .{ scope, m, name, m });
     }
 }

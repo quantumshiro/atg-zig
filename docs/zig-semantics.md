@@ -37,6 +37,9 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | combinatorics.subset | `Subset.correct` | Exact lexicographic unranking. Rejected indices and oversized counts leave the output buffer untouched. |
 | combinatorics.subsetIndex | `SubsetIndex.correct`, `Combinations.source_order` | Exact rank, including the first-error rule for malformed inputs. Ranking and unranking realize opposite directions of the same order-preserving bijection. |
 | combinatorics.nextSubset | `NextSubset.correct`, `NextSubset.successor` | On increasing in-range input, move to the immediate successor or preserve the final subset. The binomial coefficient can exceed a machine word. |
+| [Rational.int, init, normalized](../src/algebra.zig) | `Scalar.Fraction.int_correct`, `init_correct`, `normalized_correct` | All i128 numerator and denominator pairs. Reports a zero divisor or unrepresentable reduced pair. The private i256 helper has a separate raw result covering its extreme values. |
+| Rational.add, sub, mul, div | [Scalar.Fraction binary operations](../verify/AtgCheck/ZigRationalArithmetic.lean) | Exact arithmetic on every representable pair of canonical rationals, including denominator sign, division by zero and final cast overflow |
+| Rational.neg, eql, order | [Scalar.Fraction comparisons and sign](../verify/AtgCheck/ZigRationalOrder.lean) | Exact negation with overflow, agreement of structural and rational equality, and exact comparison by cross-products |
 
 ## Reading a theorem
 
@@ -68,6 +71,14 @@ The first two numeric arguments to `run` are the bit width of `usize` and the lo
 - Slice and range iteration are structurally finite. Only `while` consumes a budget. For `decode` the length of the dimensions suffices. For `gcd` the proof bounds the required iterations by twice the operand width. For `subset` the ambient size `n` suffices. For `nextSubset` the length of the subset suffices. These bounds hold for every larger budget too.
 - A caller provides live slices with representable lengths and values. The immutable inputs and writable output use disjoint storage. A writable slot can start uninitialized. Allocation is modeled by an explicit success bit for the one fresh buffer. The model drops the private array on failure and returns its contents on success.
 - Linked calls use the callee's own evaluator. For example, `CheckSet.link` connects `permutation` to `checkSet` and `contains`, and `Choose.link` connects `multinomial` to `binomial`. Other imports do not affect these theorems.
+
+## Exact fractions
+
+The [scalar interpreter](../verify/AtgCheck/ZigScalarEval.lean) uses the same signed machine checks and typed argument slots. Its immutable methods expose the returned value or error. The generator checks the record fields, named constants and error set in addition to each method. The runtime links connect the private normalization call to its actual source program and the Euclidean gcd loop.
+
+`Scalar.Fraction.pair q` stores Lean's reduced numerator and positive denominator. `Representable q` states that both fit i128. Public binary methods take any two such values. The proofs allow intermediate denominators larger than i128 and prove that the widened i256 operations used by these methods are safe. The output must fit after reduction. For instance, negating a reduced numerator of `minInt(i128)` returns `Overflow`. Division by zero has its own error even though Lean's rational division is total.
+
+The [private normalizer](../verify/AtgCheck/ZigNormalizeRaw.lean) additionally accepts arbitrary i256 pairs. Its raw formula retains all casts and division checks. In particular, a gcd of `2^255` cannot be cast to i256. The [public refinement](../verify/AtgCheck/ZigNormalize.lean) excludes this case by proving strict magnitude bounds at the caller.
 
 ## Element pointers and lowering
 
