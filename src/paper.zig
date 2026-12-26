@@ -84,7 +84,7 @@ pub const results = [_]Result{
     statement("A.5", "Proposition", 94, "Projection order", "gaussian.codeBounds", "AppAbelian.projection_order_formula", "Computes deterministic enclosures for the greedy integral. Lean proves equality with the spectral price, including projection ties."),
     statement("B.1", "Theorem", 97, "Scored exterior powers", "exterior.finiteMaximum", null, "Enumerates finite maxima and estimates the integral for supplied scores."),
     statement("B.2", "Lemma", 98, "Finite-length error", "exterior.finiteGap", "AppBlockLimit.finite_length", "Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors."),
-    statement("B.3", "Lemma", 99, "Spans and common inputs", "exterior.substitute", null, "Computes minors and spanning substitutions. General submodularity remains open."),
+    statement("B.3", "Lemma", 99, "Spans and common inputs", "exterior.substitute", "AppSpan.add_spanned", "Computes signed minors and spanning substitutions. Lean proves the span rule, invariance under fiber-preserving changes and the grouped determinant coefficient."),
     statement("B.4", "Lemma", 100, "Common segments", "exterior.Bases.scoredLine", null, "Computes the one-dimensional integral with scores."),
     statement("B.5", "Lemma", 100, "Scalar formula", "exterior.rankOnePair", null, "Computes the rank-one pair specialization in natural logarithms."),
     statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", null, "Estimates higher-dimensional integrals. General lifting remains open."),

@@ -166,7 +166,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 |---|---|---|---|---|
 | Theorem B.1 p.97 | Scored exterior powers | [`exterior.finiteMaximum`](../src/exterior.zig) | — | Enumerates finite maxima and estimates the integral for supplied scores. |
 | Lemma B.2 p.98 | Finite-length error | [`exterior.finiteGap`](../src/exterior.zig) | [`finite_length`](../verify/AtgCheck/AppBlockLimit.lean) | Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors. |
-| Lemma B.3 p.99 | Spans and common inputs | [`exterior.substitute`](../src/exterior.zig) | — | Computes minors and spanning substitutions. General submodularity remains open. |
+| Lemma B.3 p.99 | Spans and common inputs | [`exterior.substitute`](../src/exterior.zig) | [`add_spanned`](../verify/AtgCheck/AppSpan.lean) | Computes signed minors and spanning substitutions. Lean proves the span rule, invariance under fiber-preserving changes and the grouped determinant coefficient. |
 | Lemma B.4 p.100 | Common segments | [`exterior.Bases.scoredLine`](../src/exterior.zig) | — | Computes the one-dimensional integral with scores. |
 | Lemma B.5 p.100 | Scalar formula | [`exterior.rankOnePair`](../src/exterior.zig) | — | Computes the rank-one pair specialization in natural logarithms. |
 | Proposition B.6 p.102 | Lifting the scalar formula | [`exterior.Bases.scored`](../src/exterior.zig) | — | Estimates higher-dimensional integrals. General lifting remains open. |
