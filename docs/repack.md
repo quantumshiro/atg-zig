@@ -38,8 +38,57 @@ test "reconstruct an assignment after regrouping" {
     try map.push(&source, &routed);
     try map.pull(&routed, &output);
     try std.testing.expectEqualSlices(u1, &source, &output);
+
+    const tree = atg.tasks.tree;
+    const limits = tree.Limits{ .key_bits = 128, .scratch_bits = 64, .operations = 256 };
+    const book = [_][2]tree.Node{ firstSign(0), firstSign(2), firstSign(6) };
+    var tables: [3]tree.Prepared = undefined;
+    var n: usize = 0;
+    defer for (tables[0..n]) |*t| t.deinit();
+    for (&book, &tables) |*ns, *t| {
+        t.* = try (tree.Tree{ .nodes = ns }).prepare(a, limits);
+        n += 1;
+    }
+    const input = atg.tasks.grouped.Input{
+        .legs = &.{ 0, 0, 0, 0 },
+        .sites = &.{ 2, 0, 0, 0, 2, 0, 0, 0, 0, 1, 0, 0, 0, 0, 0, 1 },
+        .recipes = &tables,
+    };
+    var g = try atg.tasks.grouped.compile(a, old, 0, p, x, o, result, input, .{
+        .plan = .{
+            .records = 4000, .open_bits = 0, .message_bits = 150,
+            .task_ports = 128, .task_work = 2048, .block_work = 20000, .key_bits = 128,
+        },
+        .lookup = limits,
+        .advice = .{ .rows = 256, .operations = 100000, .vertices = 10000 },
+    });
+    defer g.deinit();
+    const short = try g.contract(a, &.{}, 1000000);
+    const all = try g.plan.contract(a, g.dictionary, &.{}, 20000000);
+    try std.testing.expectEqual(256, short.assignments);
+    try std.testing.expectEqual(4096, all.assignments);
+    try std.testing.expectEqual(256, all.surviving);
+    try std.testing.expectEqual(short.value, all.value);
+}
+
+fn firstSign(n: usize) [2]atg.tasks.tree.Node {
+    return .{
+        .{ .inputs = 1, .body = .{ .leaf = .{ .legs = 1, .data = &.{ 1, -1 } } } },
+        .{ .inputs = n, .body = .{ .join = .{ .children = if (n == 0)
+            &.{.{ .root = 0, .fields = &.{.{ .source = .zero }} }}
+        else
+            &.{.{ .root = 0, .fields = &.{.{ .source = .argument }} }} } } },
+    };
 }
 ```
+
+## Compile a route into tasks
+
+The [task compiler](../src/task_grouped.zig) issues one message per nonempty active arc and one per high coset of each cut arc. The original recipes are indexed by base and lane. Within a recipe, open arguments come first in leg order, followed by incident fields in original arc order. Each open leg supplies `w` bits per old lane. An interval of `w * choice.transform.low` bits moves intact. Keep the prepared recipes alive until the grouped plan is released.
+
+In the example each table returns the sign of its first bit, with an empty input contributing one. The source and destination signs cancel in pairs. The 150 message positions comprise 8 independent bits, 4 equality relays and 138 forced zeros. The direct [task evaluator](tasks.md) visits 4,096 assignments after setting the padding. Only 256 pass. The grouped evaluator visits just those 256 assignments. Both signs and counts agree.
+
+[TaskRelay](../verify/AtgCheck/TaskRelay.lean) orients the actual relay edges toward the first occurrence of each source bit. Depth decreases strictly on the way to that occurrence. Local equality tests therefore enforce the global copy constraint. The [generated proof](../tools/repack_cases.zig) checks this orientation for all 150 positions and proves the sum identity for any integer-valued function on the eight original bits.
 
 ## Read a route
 

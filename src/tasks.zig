@@ -6,6 +6,7 @@ const A = std.mem.Allocator;
 const t = std.testing;
 const net = @import("network.zig");
 const wide = @import("wide.zig");
+pub const grouped = @import("task_grouped.zig");
 pub const replicas = @import("task_replicas.zig");
 pub const tree = @import("task_tree.zig");
 fn plus(x: usize, y: usize) !usize {
