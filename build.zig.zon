@@ -6,6 +6,6 @@
     .paths = .{
         "build.zig",              "build.zig.zon",             "src",              "examples",              "tools",                "README.md",         "docs",
         "verify/AtgCheck",        "verify/AtgCheck.lean",      "verify/README.md", "verify/lean-toolchain", "verify/lakefile.toml", "verify/offline.py", "verify/vendor_check.py",
-        "verify/upstream.sha256", "verify/compatibility.json", "verify/vendor",
+        "verify/upstream.sha256", "verify/compatibility.json", "verify/vendor",    "LICENSE",
     },
 }

@@ -27,3 +27,9 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 - **Proof coverage.** Prove that the paper and Lean use equivalent comparisons. Extend verification to rounding and memory operations in Zig.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.
+
+## License
+
+The original code and documentation in atg-zig are licensed under the [MIT + NO CLAUDE License (MITNC-1.0)](LICENSE). Section 2 excludes Anthropic and the other parties it defines. Independent users may choose their own tools for the purposes described in Section 2(c).
+
+The Lean sources in [`verify/vendor/openai`](verify/vendor/openai) remain under the [Apache License 2.0](verify/vendor/openai/LICENSE). See [Lean verification](verify/README.md) for their origin and compatibility changes.
