@@ -30,6 +30,8 @@
 
 **Conditional acceleration.** [The OpenAI worker model](acceleration.md) now has a quantitative mesh construction and an explicit common denominator for the discarded terms across all recursion levels. Lean proves the correction price bound, both errors at 1000E and the diagonal implication under a uniform squared cube gap. [The port guide](ports.md) distinguishes the word mesh from the paper’s fixed-degree family.
 
+**Six-point substitution.** [The grid and energy bounds](shrink.md) give a common finite supply menu at all modular prices and prove (10.2) and (10.3), including both corrections and the two balanced subdivisions.
+
 **Sparse routing.** [Lemmas 10.2 and 10.3](sorting.md) give one bounded-degree graph for all permitted subsets, a greedy scan with reserve matching and a stable lifted sorter with explicit call and depth bounds.
 
 **Covering over number fields.** [Lemma 16.3](../verify/AtgCheck/S16Covering.lean) gives simultaneous approximation at every place of a number field with the stated discriminant and degree threshold. The [Zig solver](../src/local_cover.zig) searches a finite box of coefficients using the trace-dual basis.
@@ -42,7 +44,7 @@
 
 | Area | Current scope | Next objective |
 |---|---|---|
-| Wiring substitutions (§§10–14) | Construct a word mesh, restore a finite layout and check the bit map. Lean proves a conditional compression cycle in OpenAI’s model. | Derive the paper’s full slot assignment and close the size and description bounds for its parameters. |
+| Wiring substitutions (§§10–14) | Pack slots, choose a global placement, construct a word mesh, restore a finite layout and check the bit map. Lean proves a conditional compression cycle in OpenAI’s model. | Close the fixed-degree port comparison and the size and description bounds for the paper’s parameters. |
 | Self-reference (§15) | A fixed program copies its instructions and selects terms. | Use common hardware for all terms and reproduce self-application with task allocation and communication. |
 | Large inputs | [Multiprecision](wide.md) covers networks, signed programs, descriptor sums, compression stages and [rail replay](rail-replay.md). | Reduce the cost of enumerating outputs and verify larger controllers symbolically. |
 | Zig correctness | General mathematical results and selected outputs are checked. | Derive placement assumptions from input data and verify program semantics, including rounding and memory operations. |

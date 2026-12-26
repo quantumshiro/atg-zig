@@ -172,3 +172,172 @@ test "one rational net supplies a near-dual optimizer at several metrics" {
     }
     try std.testing.expectError(error.NetTooLarge, Net.init(a, edges, 10, Q.one, 1));
 }
+
+/// floor(d sqrt(x)) by the same integer comparison as the upper grid.
+fn floorRoot(x: Q, d: usize) !usize {
+    if (x.num < 0 or x.den <= 0 or d == 0) return error.InvalidParameter;
+    const z = @as(u512, @intCast(x.num)) * d * d;
+    const h: u512 = @intCast(x.den);
+    var lo: u512 = 0;
+    var hi: u512 = @as(u512, math.maxInt(usize)) + 1;
+    if (hi * hi * h <= z) return error.Overflow;
+    while (hi > lo + 1) {
+        const mid = (lo + hi) / 2;
+        if (mid * mid * h <= z) lo = mid else hi = mid;
+    }
+    return @intCast(lo);
+}
+
+fn unitUpper(edges: []const energy.Edge) !Q {
+    const x = try meshBound(edges, 1);
+    const n = try floorRoot(x, 1);
+    if ((try square(Q.int(n))).eql(x)) return Q.int(n);
+    return Q.int(@as(i128, n) + 1);
+}
+
+fn total(edges: []const energy.Edge, squared: []const Q) !Q {
+    if (edges.len != squared.len) return error.InvalidShape;
+    var sum = Q.zero;
+    for (edges, squared) |edge, value| {
+        if (value.num < 0 or value.den <= 0) return error.InvalidDistance;
+        sum = try sum.add(try edge.mass.mul(value));
+    }
+    return sum;
+}
+
+/// A finite ball described by its exact membership test. This keeps
+/// the same menu for every price without allocating its Cartesian box.
+pub const Advice = struct {
+    demand_edges: []const energy.Edge,
+    supply_edges: []const energy.Edge,
+    coefficient: Q,
+    upper: Q,
+    radius: Q,
+    with_selector: Q,
+    demand_unit: Q,
+    supply_unit: Q,
+    denominator: usize,
+
+    pub fn init(p: []const energy.Edge, q: []const energy.Edge, j: Q, upper: Q) !Advice {
+        if (p.len == 0 or q.len == 0 or j.num < 0 or j.den <= 0 or upper.den <= 0 or upper.order(j) != .gt)
+            return error.InvalidParameter;
+        const a = try unitUpper(p);
+        const b = try unitUpper(q);
+        var scale: usize = 1;
+        while (true) : (scale = try math.mul(usize, scale, 2)) {
+            const n: i128 = try floorRoot(j, scale);
+            const root = try Q.init(n + 1, scale);
+            const r = try Q.init(n + 2, scale);
+            const s = try Q.init(n + 3, scale);
+            if ((try square(s)).order(upper) != .lt) continue;
+            // d * (r - root) ≥ root * ||1||_p + ||1||_q
+            const needed = try (try (try root.mul(a)).add(b)).mul(Q.int(scale));
+            const d = try math.divCeil(i128, needed.num, needed.den);
+            return .{
+                .demand_edges = p,
+                .supply_edges = q,
+                .coefficient = j,
+                .upper = upper,
+                .radius = r,
+                .with_selector = s,
+                .demand_unit = a,
+                .supply_unit = b,
+                .denominator = math.cast(usize, d) orelse return error.Overflow,
+            };
+        }
+    }
+
+    pub fn verify(self: Advice) !void {
+        if (self.denominator == 0 or self.radius.num <= 0 or self.with_selector.order(self.radius) != .gt or
+            self.coefficient.num < 0 or (try square(self.with_selector)).order(self.upper) != .lt)
+            return error.InvalidParameter;
+        if (self.demand_unit.num < 0 or self.supply_unit.num < 0 or
+            (try square(self.demand_unit)).order(try meshBound(self.demand_edges, 1)) == .lt or
+            (try square(self.supply_unit)).order(try meshBound(self.supply_edges, 1)) == .lt) return error.InvalidBound;
+        const d = Q.int(self.denominator);
+        const u = try self.radius.sub(try self.supply_unit.div(d));
+        const v = try Q.one.add(try self.demand_unit.div(d));
+        if (u.num < 0 or (try square(u)).order(try self.coefficient.mul(try square(v))) == .lt) return error.InvalidBound;
+    }
+
+    pub fn contains(self: Advice, row: []const usize) !bool {
+        const limit = try square(try self.radius.mul(Q.int(self.denominator)));
+        return (try energy.widthEnergy(self.supply_edges, row)).order(limit) != .gt;
+    }
+
+    /// Inputs are squared distances on the two edge lists. The common
+    /// optimizer is rounded down without extracting any real square roots.
+    pub fn select(self: Advice, a: Allocator, y: []const Q, z: []const Q) ![]usize {
+        try self.verify();
+        const cost = try total(self.demand_edges, y);
+        const supply = try total(self.supply_edges, z);
+        if (cost.order(try self.coefficient.mul(supply)) == .gt) return error.MetricBoundFailed;
+        const row = try a.alloc(usize, z.len);
+        errdefer a.free(row);
+        for (self.supply_edges, z, row) |e, v, *out| {
+            const factor = try square(try self.radius.mul(e.mass));
+            out.* = if (supply.num == 0) 0 else try floorRoot(try (try factor.mul(v)).div(supply), self.denominator);
+        }
+        if (!try self.contains(row)) return error.InvalidBound;
+        return row;
+    }
+
+    /// Least multiple of the denominator that reserves s selector bits.
+    pub fn scaleFor(self: Advice, s: usize) !usize {
+        try self.verify();
+        const margin = try self.with_selector.sub(self.radius);
+        const spend = try self.supply_unit.mul(Q.int(s));
+        const times = try spend.div(try margin.mul(Q.int(self.denominator)));
+        const copies = @max(1, try math.divCeil(i128, times.num, times.den));
+        return math.mul(usize, math.cast(usize, copies) orelse return error.Overflow, self.denominator);
+    }
+
+    /// C in (10.2) for at most correction_rate extra bits per unit of
+    /// correction weight. The selector cost is accounted for separately.
+    pub fn loss(self: Advice, correction_rate: Q) !Q {
+        if (correction_rate.num < 0 or correction_rate.den <= 0) return error.InvalidParameter;
+        try self.verify();
+        const s2 = try square(self.with_selector);
+        const c2 = try square(try self.supply_unit.mul(correction_rate));
+        const max = if (s2.order(c2) == .lt) c2 else s2;
+        return (try (try Q.int(2).mul(self.upper)).mul(max)).div(try self.upper.sub(s2));
+    }
+};
+
+test "one implicit finite menu selects a rational row for every six-point line placement" {
+    const t = std.testing;
+    const a = t.allocator;
+    const six = energy.six;
+    const g = try Advice.init(&six.demand, &six.supply, six.J, try Q.init(63, 32));
+    try g.verify();
+    const scale = try g.scaleFor(12);
+    try t.expect(scale % g.denominator == 0);
+    try t.expect((try g.loss(Q.int(2))).num > 0);
+    var bad = g;
+    bad.denominator = 1;
+    try t.expectError(error.InvalidBound, bad.verify());
+    for (0..729) |code| {
+        var tmp = code;
+        var x: [6]i128 = undefined;
+        for (&x) |*v| {
+            v.* = tmp % 3;
+            tmp /= 3;
+        }
+        var y: [2]Q = undefined;
+        var z: [8]Q = undefined;
+        for (six.demand, &y) |e, *v| v.* = try square(Q.int(x[e.u] - x[e.v]));
+        for (six.supply, &z) |e, *v| v.* = try square(Q.int(x[e.u] - x[e.v]));
+        const row = try g.select(a, &y, &z);
+        defer a.free(row);
+        try t.expect(try g.contains(row));
+        const widths = [2]usize{ code % 19, code / 19 };
+        var dem = try Demand.init(a, &six.demand, &widths, g.denominator, scale);
+        defer dem.deinit();
+        var paid: usize = 0;
+        var wanted: usize = 0;
+        for (dem.grid, y) |v, s| wanted += v * try floorRoot(s, 1);
+        for (row, z) |v, s| paid += v * try floorRoot(s, 1);
+        try t.expect(paid >= wanted);
+    }
+    try t.expectError(error.MetricBoundFailed, g.select(a, &.{ Q.one, Q.zero }, &([_]Q{Q.zero} ** 8)));
+}

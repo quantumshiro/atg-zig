@@ -2,7 +2,7 @@ import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
 import AtgCheck.RailBarrier
-import AtgCheck.SixPoint
+import AtgCheck.ShrinkBound
 import AtgCheck.PortFields
 import AtgCheck.CertifiedSpeed
 import AtgCheck.SubstitutionDigits

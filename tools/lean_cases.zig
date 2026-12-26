@@ -34,6 +34,7 @@ pub fn main(init: std.process.Init) !void {
     try portCertificate(a, w);
     try sortedCertificate(a, w);
     try compactCertificate(a, w);
+    try shrinkCertificate(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -1239,6 +1240,48 @@ fn compactCertificate(a: Allocator, w: *Writer) !void {
         \\#print axioms AtgCheck.Compact.work
         \\#print axioms AtgCheck.Compact.two_banks
         \\end CompactCheck
+        \\
+    );
+}
+
+fn shrinkCertificate(a: Allocator, w: *Writer) !void {
+    const six = atg.energy.six;
+    const g = try atg.grid.Advice.init(&six.demand, &six.supply, six.J, try Q.init(63, 32));
+    try g.verify();
+    const placement = [6]i128{ 0, 6, 2, 8, 3, 4 };
+    var y: [2]Q = undefined;
+    var z: [8]Q = undefined;
+    for (six.demand, &y) |edge, *v| {
+        const delta = placement[edge.u] - placement[edge.v];
+        v.* = Q.int(delta * delta);
+    }
+    for (six.supply, &z) |edge, *v| {
+        const delta = placement[edge.u] - placement[edge.v];
+        v.* = Q.int(delta * delta);
+    }
+    const row = try g.select(a, &y, &z);
+    defer a.free(row);
+    var d = try atg.grid.Demand.init(a, &six.demand, &.{ 13, 17 }, g.denominator, g.denominator);
+    defer d.deinit();
+    try w.writeAll("\nnamespace ShrinkCheck\nopen AtgCheck.Shrink AtgCheck.Widths\n");
+    try w.print("def subdivisions : Fin 4 → ℕ := ![{d},{d},{d},{d}]\n", .{ atg.shrink.parts[0], atg.shrink.parts[1], atg.shrink.parts[2], atg.shrink.parts[3] });
+    try w.print("def denominator : ℕ := {d}\nnoncomputable def radius : ℝ := {d}/{d}\n", .{ g.denominator, g.radius.num, g.radius.den });
+    try w.print("def demandBits : Fin 2 → ℕ := ![{d},{d}]\ndef supplyBits : Fin 8 → ℕ := ![", .{ d.grid[0], d.grid[1] });
+    for (row, 0..) |v, i| try w.print("{s}{d}", .{ if (i == 0) "" else ",", v });
+    try w.writeAll(
+        \\]
+        \\theorem restored : ∀ i, subdivisions i = ports i := by decide +kernel
+        \\theorem inside : supplyBits ∈ net AtgCheck.Motif.q denominator radius := by
+        \\  change E AtgCheck.Motif.q (decode denominator supplyBits) ≤ radius^2
+        \\  norm_num [E,AtgCheck.Motif.q,Fin.sum_univ_succ,decode,denominator,radius,supplyBits]
+        \\theorem winner : (∑ i, demandBits i * (![6,6] : Fin 2 → ℕ) i) ≤
+        \\    ∑ i, supplyBits i * (![2,3,1,4,4,2,2,5] : Fin 8 → ℕ) i := by
+        \\  norm_num [Fin.sum_univ_succ,demandBits,supplyBits]
+        \\#print axioms AtgCheck.Motif.six
+        \\#print axioms AtgCheck.Widths.pin
+        \\#print axioms AtgCheck.Widths.occurrence
+        \\#print axioms AtgCheck.Shrink.shrink
+        \\end ShrinkCheck
         \\
     );
 }

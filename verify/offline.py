@@ -237,6 +237,16 @@ for case in cases:
             mutant = mutant.replace(packing, packing.replace("![0,1,", "![0,0,"))
             order_line = body[:body.index(inverse_order)].count("\n") + 1
             compact_line = body[:body.index(unique)].count("\n") + 1
+            subdivision = "def subdivisions : Fin 4 → ℕ := ![66,33,110,132]"
+            check_floor = "theorem restored : ∀ i, subdivisions i = ports i"
+            amount = "def supplyBits : Fin 8 → ℕ := ![295,221,246,1183,591,147,492,1478]"
+            inside = "theorem inside : supplyBits ∈ net AtgCheck.Motif.q denominator radius := by"
+            if any(body.count(t) != 1 for t in (subdivision, check_floor, amount, inside)):
+                sys.exit("Missing motif selection or subdivision certificate.")
+            mutant = mutant.replace(subdivision, subdivision.replace("33,", "34,"))
+            mutant = mutant.replace(amount, amount.replace("1478]", "1500]"))
+            split_line = body[:body.index(check_floor)].count("\n") + 1
+            lines.append(body[:body.index(inside)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -244,7 +254,7 @@ for case in cases:
             if not rejection.returncode or not all(t in rejection.stdout for t in expected):
                 print(rejection.stdout, end="")
                 sys.exit("Lean did not reject the false rank for the expected reason")
-            for line in [bad_high_line, recovery_line, order_line, compact_line]:
+            for line in [bad_high_line, recovery_line, order_line, compact_line, split_line]:
                 if not re.search(rf"Mutant\.lean:{line}:\d+: error: .*decide", rejection.stdout):
                     print(rejection.stdout, end="")
                     sys.exit(f"Lean did not reject the altered certificate on line {line}")
@@ -263,4 +273,4 @@ for case in cases:
                 sys.exit("Lean did not reject the wrong tile symbol")
             if not re.search(rf"Mutant\.lean:{port_line}:\d+: error: .*decide", rejection.stdout):
                 sys.exit("Lean did not reject the misdirected port bit")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity, port bit, trillion-bit rail exponent, sorter permutation and repeated output.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance, digit exponent, repetition precision, interpolated distance, template correction, wire multiplicity, integral dictionary, denominator selector, exterior sign, boundary decoder, tile parity, graded expansion, substitution rate, route capacity, port bit, trillion-bit rail exponent, sorter permutation, repeated output, motif mass and supply radius.")

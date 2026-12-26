@@ -41,8 +41,8 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (9.1) p.36 | [program](../src/program.zig) `evaluate`, [rails](../src/rails.zig) `recover` | Splits differences and verifies finite corrections. The [conditional proof](acceleration.md) obtains a common denominator, price bound and both errors for OpenAI’s workers. |
 | Lemma 9.2 | [substitution](substitution.md) `wide.evaluate` | Checks signed contractions separately from unsigned paths. Lean proves the two error bounds and linear exponent bound. |
 | (10.1) p.40 | [energy](../src/energy.zig) `six.evaluate` | Checks squared distances exactly. [Lean](../verify/AtgCheck/SixPoint.lean) proves the six-point inequality for every CAT(0) space. |
-| (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | Evaluates rounding and width energy on finite inputs. |
-| (10.3) p.42 | `energy.widthEnergy`, `six.shrink`, [port restoration](ports.md) `restore.compile` | Computes sums of squares and shrinkage factors. Verifies the placement of each field on the port graph. |
+| (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | [One common grid](shrink.md) gives finite candidates and a uniform width bound with both corrections. |
+| (10.3) p.42 | [shrink](shrink.md) `shrink.compile`, [port restoration](ports.md) `restore.compile` | Packs the slots, selects a common placement and verifies each energy term. Lean proves the global loss for arbitrary balanced groups. |
 | (10.4) p.43 | `energy.Layout.loads`, `Loads.stats` | Aggregates loads before and after placement. A uniform bound across rounds remains unproved. |
 | (10.5) p.44 | [lanes](../src/lanes.zig) `choose` | Checks total, mean and mean-square load conditions. |
 | (10.6) p.44 | `lanes.Transform` | Affine transforms and shears over binary fields. Tests character averages on small families. |
