@@ -6,6 +6,7 @@ import AtgCheck.PortSizes
 import AtgCheck.S16Modular
 import AtgCheck.AppBlockLimit
 import AtgCheck.Dosage
+import AtgCheck.LoadTail
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

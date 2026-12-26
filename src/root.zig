@@ -66,6 +66,7 @@ pub const shrink = @import("shrink.zig");
 pub const restore = @import("restore.zig");
 pub const grid = @import("grid.zig");
 pub const histogram = @import("histogram.zig");
+pub const dose = @import("dose.zig");
 pub const lanes = @import("lanes.zig");
 pub const potential = @import("potential.zig");
 pub const stage = @import("stage.zig");
