@@ -26,6 +26,8 @@ pub fn NumberField(comptime low: []const i128) type {
     return struct {
         const K = @This();
         pub const degree = n;
+        /// Leading coefficient one is implicit.
+        pub const defining_coefficients = low;
         pub const zero: K = .{ .coeff = @splat(Q.zero) };
         pub const one = int(1);
         pub const generator = one.timesX() catch @compileError("generator does not fit in Rational");
@@ -129,6 +131,24 @@ pub fn NumberField(comptime low: []const i128) type {
             }
             return .{ .determinant = det, .solution = b };
         }
+        /// Exact trace-dual basis, ordered so Tr(dual[i]*basis[j]) is δij.
+        pub fn traceDual(basis: [n]K) ![n]K {
+            var m: Square = undefined;
+            for (basis, 0..) |x, i| for (power_basis, 0..) |y, j| {
+                m[i][j] = try (try x.mul(y)).trace();
+            };
+            var dual: [n]K = undefined;
+            for (&dual, 0..) |*v, i| {
+                var rhs: Vector = @splat(Q.zero);
+                rhs[i] = Q.one;
+                const lin = try solve(m, rhs);
+                if (lin.determinant.num == 0) return error.SingularBasis;
+                v.* = .{ .coeff = lin.solution };
+                for (basis, rhs) |x, b| if (!(try (try x.mul(v.*)).trace()).eql(b)) return error.InvalidBasis;
+            }
+            return dual;
+        }
+
         pub fn norm(x: K) Error!Q {
             return (try solve(try x.multiplication(), @splat(Q.zero))).determinant;
         }

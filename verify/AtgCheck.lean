@@ -39,7 +39,9 @@ import AtgCheck.Published
 import AtgCheck.Audit
 import AtgCheck.Trim
 import AtgCheck.Copy
-import AtgCheck.Blocks
+import AtgCheck.S16Covering
+import AtgCheck.ReadableBlocks
+import AtgCheck.BundleCut
 import AtgCheck.Minor
 import AtgCheck.Finite
 import Mathlib.Data.ZMod.Basic

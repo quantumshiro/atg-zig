@@ -4,6 +4,7 @@ const std = @import("std");
 const math = std.math;
 const alg = @import("algebra.zig");
 const nf = @import("number_field.zig");
+pub const local = @import("local_cover.zig");
 const Family = @import("polynomial.zig").Family;
 const Tensor = @import("tensor.zig").Tensor;
 const Allocator = std.mem.Allocator;
@@ -254,8 +255,8 @@ pub fn localCorrection(comptime n: usize, a: Allocator, poly: Family(Q, n), poin
     var out = try Tensor(Q).init(a, poly.dims);
     errdefer out.deinit();
     for (poly.terms.items) |t| {
-        const local = try scalar.mul(try Family(Q, n).monomial(t.exp, point));
-        const lift = try nf.lift(step, &.{.{ .p = p, .value = local }}, Q.zero);
+        const local_value = try scalar.mul(try Family(Q, n).monomial(t.exp, point));
+        const lift = try nf.lift(step, &.{.{ .p = p, .value = local_value }}, Q.zero);
         for (out.data, t.value.data) |*dst, c| dst.* = try dst.add(try lift.mul(c));
     }
     return out;

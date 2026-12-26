@@ -405,3 +405,67 @@ test "coordinate wire loss covers all denominators and large numbers of edges" {
     try t.expect(try oppositeUniform(1_000_000, 1_000_000_000_000, 2) > 1_999_000);
     try t.expectError(error.InvalidParameter, oppositeUniform(0, 0, 1));
 }
+
+pub const BlockEstimate = struct {
+    allocator: Allocator,
+    probabilities: []f64,
+    lower: f64,
+    pub fn deinit(e: *BlockEstimate) void {
+        e.allocator.free(e.probabilities);
+        e.* = undefined;
+    }
+};
+
+/// Optimize the right side of (4.2) over probability vectors on the
+/// nonzero blocks. Values are lower bounds for a single spectral price.
+/// Zero blocks use zero_value. At zero width any maximizing atom works.
+pub fn optimalBlocks(a: Allocator, width: f64, prices: []const f64) !BlockEstimate {
+    try nonneg(width);
+    var m: f64 = zero_value;
+    var index: usize = 0;
+    for (prices, 0..) |x, i| {
+        try value(x);
+        if (x > m) {
+            m = x;
+            index = i;
+        }
+    }
+    if (m == zero_value) return error.ZeroTensor;
+    const p = try a.alloc(f64, prices.len);
+    errdefer a.free(p);
+    if (width == 0) {
+        @memset(p, 0);
+        p[index] = 1;
+    } else {
+        var total: f64 = 0;
+        var carry: f64 = 0;
+        for (prices, p) |x, *q| {
+            q.* = @exp2((x - m) / width);
+            const y = q.* - carry;
+            const t = total + y;
+            carry = (t - total) - y;
+            total = t;
+        }
+        for (p) |*q| q.* /= total;
+    }
+    // Evaluate the returned distribution, including any underflow to zero.
+    return .{ .allocator = a, .probabilities = p, .lower = try blocksLower(width, p, prices) };
+}
+
+test "Corollary 4.1 optimizes the block estimate, omitting zero blocks" {
+    const t = std.testing;
+    const p = [_]f64{ 3000, 3002, zero_value, 3000 };
+    var opt = try optimalBlocks(t.allocator, 2, &p);
+    defer opt.deinit();
+    try t.expectEqualSlices(f64, &.{ 0.25, 0.5, 0, 0.25 }, opt.probabilities);
+    try t.expectEqual(3004, opt.lower);
+    var singleton = try optimalBlocks(t.allocator, 0, &p);
+    defer singleton.deinit();
+    try t.expectEqualSlices(f64, &.{ 0, 1, 0, 0 }, singleton.probabilities);
+    try t.expectEqual(3002, singleton.lower);
+    var tiny = try optimalBlocks(t.allocator, 0.001, &p);
+    defer tiny.deinit();
+    try t.expectEqual(3002, tiny.lower);
+    try t.expectError(error.ZeroTensor, optimalBlocks(t.allocator, 1, &.{zero_value}));
+    try t.expectError(error.InvalidParameter, optimalBlocks(t.allocator, -1, &p));
+}

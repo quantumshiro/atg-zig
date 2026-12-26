@@ -33,7 +33,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 2.1 p.6 | Rank with two errors | [`rank_proof.inspect`](../src/rank_proof.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Checks a finite rational certificate. Lean proves the matrix inequality for general finite complex matrices. |
+| Theorem 2.1 p.6 | Rank with two errors | [`rank_proof.inspect`](../src/rank_proof.zig) | [`robust`](../verify/AtgCheck/BundleCut.lean) | Computes an exact rational witness. Lean derives the block layout and rank product from OpenAI’s shared labels for every cut, then proves the two-error bound with a floor of one. |
 
 ## Section 3
 
@@ -48,7 +48,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Corollary 4.1 p.9 | Readable labels and blocks | [`copy.Label.extend`](../src/copy.zig) | [`readable_bound`](../verify/AtgCheck/Published.lean) | Constructs copies and evaluates finite block estimates. Lean supplies the copying bound. |
+| Corollary 4.1 p.9 | Readable labels and blocks | [`copy.Label.extend`](../src/copy.zig) | [`copy_law`](../verify/AtgCheck/ReadableBlocks.lean) | Constructs copies and optimizes block estimates. Lean proves OpenAI’s CopyLaw for all fields and placements, including arbitrary probability vectors supported on nonzero blocks. |
 | Theorem 4.2 p.10 | Flat diagonal law | [`gaussian.spatialWidth`](../src/gaussian.zig) | [`convex_diagonal_law`](../verify/AtgCheck/Width.lean) | Angular integration through dimension three. Lean covers convex Euclidean regions in every finite dimension. |
 | Lemma 4.3 p.11 | Three-point upper bound | [`metric.diversity`](../src/metric.zig) | [`triangle`](../verify/AtgCheck/SpatialLaws.lean) | Computes a finite diversity. Lean proves the perimeter bound for any triple in a spectral space. |
 
@@ -136,7 +136,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 |---|---|---|---|---|
 | Definition 16.1 p.76 | Polynomial certificate | [`polynomial.certificateSize`](../src/polynomial.zig) | [`lift_sum`](../verify/AtgCheck/Transfer.lean) | Computes finite size data. A general polynomial certificate remains an input. |
 | Lemma 16.2 p.77 | Modular obstruction | [`radix.truncate`](../src/radix.zig) | [`trace_divBy`](../verify/AtgCheck/Transfer.lean) | Checks finite Laurent truncations and rational divisibility. |
-| Lemma 16.3 p.78 | Covering | [`transfer.covering`](../src/transfer.zig) | [`local_to_integral`](../verify/AtgCheck/Transfer.lean) | Evaluates the covering inequality and checks local data. General covering is an existence statement. |
+| Lemma 16.3 p.78 | Covering | [`transfer.local.Problem`](../src/transfer.zig) | [`covering`](../verify/AtgCheck/S16Covering.lean) | Lean proves the exact weighted covering threshold at all places of any number field. Zig searches the trace-dual coefficient box with rational root enclosures and explicit resource limits. |
 | Theorem 16.4 p.79 | Archimedean transfer | [`transfer.Limits.init`](../src/transfer.zig) | [`corrected_trace`](../verify/AtgCheck/Transfer.lean) | Computes finite transfer thresholds and verifies a corrected trace. |
 | Theorem 16.5 p.81 | Transfer on a flattening | [`bounds.rankLower`](../src/bounds.zig) | [`two_error_bound`](../verify/AtgCheck/Blocks.lean) | Computes the finite rank estimate. Additional arithmetic hypotheses are supplied. |
 | Lemma 16.6 p.82 | Positive-measure interpolation | [`polynomial.Family`](../src/polynomial.zig) | [`lift_sum`](../verify/AtgCheck/Transfer.lean) | Interpolates given samples. Selecting points from arbitrary measurable sets remains open. |

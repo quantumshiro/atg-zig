@@ -24,11 +24,15 @@
 
 **Weighted substitution.** [Lemma 9.2](substitution.md) holds for real parameters, arbitrary finite blocks and signed integer path weights. The linear exponent estimate uses the template digit bounds. A Zig example checks the rounding of both rates and both corrections at a boundary of the exponent window.
 
-**Rank bounds.** [two_error_bound](../verify/AtgCheck/Blocks.lean) proves the matrix version of Theorem 2.1 for finite complex matrices under assumptions about identity blocks, divisibility and norms. In Zig, `rank_proof.inspect` finds blocks and a nonzero minor in rational input. It also uses the determinant’s 2-adic valuation to compute an integer lower bound.
+**Readable blocks.** [ReadableBlocks.lean](../verify/AtgCheck/ReadableBlocks.lean) proves both assertions of Corollary 4.1 using words of fixed composition, a Kraft inequality and the resulting bound for arbitrary distributions supported on nonzero blocks.
+
+**Rank bounds.** [BundleCut.robust](../verify/AtgCheck/BundleCut.lean) derives the identity blocks from the shared labels on each cut, including repeated ports, and proves Theorem 2.1 with the two error bounds. In Zig, `rank_proof.inspect` finds blocks and a nonzero minor in rational input. It also uses the determinant’s 2-adic valuation to compute an integer lower bound.
 
 **Conditional acceleration.** [The OpenAI worker model](acceleration.md) now has a quantitative mesh construction and an explicit common denominator for the discarded terms across all recursion levels. Lean proves the correction price bound, both errors at 1000E and the diagonal implication under a uniform squared cube gap. [The port guide](ports.md) distinguishes the word mesh from the paper’s fixed-degree family.
 
 **Sparse routing.** [Lemmas 10.2 and 10.3](sorting.md) give one bounded-degree graph for all permitted subsets, a greedy scan with reserve matching and a stable lifted sorter with explicit call and depth bounds.
+
+**Covering over number fields.** [Lemma 16.3](../verify/AtgCheck/S16Covering.lean) gives simultaneous approximation at every place of a number field with the stated discriminant and degree threshold. The [Zig solver](../src/local_cover.zig) searches a finite box of coefficients using the trace-dual basis.
 
 **Rail reconstruction.** [The final estimate of Section 15](rail-replay.md) combines sums of accepted terms, a bound on discarded errors and an upper bound for the price of each correction. Lean proves a finite lower bound and a uniform asymptotic obstruction for opposite pairs. The kernel checks sparse arithmetic without constructing enormous integers.
 
