@@ -12,9 +12,9 @@ Run commands from the project root.
 | Run the Zig tests | `zig build test --summary all` |
 | Test with optimizations and safety checks | `zig build test -Doptimize=ReleaseSafe` |
 | Check Zig outputs in Lean | `zig build verify --summary all` |
-| Confirm that Lean rejects four deliberate errors | `zig build verify-negative` |
+| Confirm that Lean rejects altered certificates | `zig build verify-negative` |
 
-For the last two commands, [set up Lean and Mathlib](../verify/README.md) first. The negative tests change a rank, a circuit entry, a recovered matrix entry and a high-error exponent.
+For the last two commands, [set up Lean and Mathlib](../verify/README.md) first. The negative tests change a rank, a circuit entry, a recovered matrix entry, a high-error exponent, a squared distance and a digit exponent.
 
 If the global cache is read-only, run `export ZIG_GLOBAL_CACHE_DIR="$PWD/.zig-cache/global"` before building.
 

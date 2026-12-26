@@ -1,6 +1,7 @@
 //! Binary trivalent programs (§9). Variable numbers are wire identifiers.
 //! A local table's first index is the most significant bit.
 const std = @import("std");
+const wide = @import("wide.zig");
 const net = @import("network.zig");
 const Tensor = @import("tensor.zig").Tensor;
 const layout = @import("layout.zig");
@@ -77,6 +78,17 @@ pub const Program = struct {
 
     /// With unsigned_paths=true, count accepting assignments before cancellation.
     pub fn contract(p: Program, a: Allocator, unsigned_paths: bool) !Tensor(i128) {
+        return p.compute(a, unsigned_paths, null, false);
+    }
+
+    /// Eliminate variables with multiprecision coefficients and a cap on
+    /// scalar operations. Floating-point logarithms affect ordering only.
+    pub fn contractWide(p: Program, a: Allocator, unsigned_paths: bool, max_ops: u128) !wide.Tensor {
+        var remaining = max_ops;
+        return p.compute(a, unsigned_paths, &remaining, true);
+    }
+
+    fn compute(p: Program, a: Allocator, unsigned_paths: bool, limit: ?*u128, comptime multi: bool) !(if (multi) wide.Tensor else Tensor(i128)) {
         try p.validate(a);
         const dims = try a.alloc(usize, p.bits);
         defer a.free(dims);
@@ -90,7 +102,8 @@ pub const Program = struct {
             for (g.data[0..n], table[0..n]) |x, *v| v.* = if (unsigned_paths) @as(i128, @abs(x)) else x;
             factor.* = .{ .variables = g.ids[0..g.arity], .data = table[0..n] };
         }
-        return (net.Network(i128){ .dims = dims, .factors = factors, .outputs = p.pins }).contract(a);
+        const network = net.Network(i128){ .dims = dims, .factors = factors, .outputs = p.pins };
+        return if (multi) network.contractWideBudget(a, limit.?) else network.contract(a);
     }
 
     /// XOR translation on the second incidence of each internal wire.
@@ -223,4 +236,86 @@ test "9.2 descriptor arithmetic and cutoffs" {
     try std.testing.expect(y.data[0].low.eql(.pow2(-25)));
     try std.testing.expect(y.data[3].z.eql(.pow2(-24)));
     try std.testing.expect(y.data[0].high.eql(.pow2(8)));
+}
+
+test "multiprecision contraction counts 2^201 assignments exactly with a local sign" {
+    const a = std.testing.allocator;
+    const p = Program{ .bits = 202, .pins = &.{0}, .gates = &.{Gate.sign(0)} };
+    try std.testing.expectError(error.Overflow, p.contract(a, false));
+    var y = try p.contractWide(a, false, 2000);
+    defer y.deinit();
+    try std.testing.expectEqual(201, y.data[0].valuation().?);
+    try std.testing.expectEqual(-1, y.data[1].signum());
+    var z = try p.contractWide(a, true, 2000);
+    defer z.deinit();
+    try std.testing.expect(try y.data[0].eql(a, z.data[1]));
+}
+
+pub const WideResult = struct {
+    z: wide.Tensor,
+    high: wide.Tensor,
+    low: wide.Tensor,
+    operations: u128,
+
+    pub fn deinit(result: *WideResult) void {
+        result.z.deinit();
+        result.high.deinit();
+        result.low.deinit();
+        result.* = undefined;
+    }
+};
+
+/// Equation (9.1) without a fixed mantissa limit. The budget includes
+/// the contraction plans and one output addition per descriptor and entry.
+pub fn evaluateWide(a: Allocator, terms: []const Descriptor, window: Window, max_ops: u128) !WideResult {
+    if (terms.len == 0) return error.EmptySet;
+    if (window.level < 1) return error.InvalidPrecision;
+    var remaining = max_ops;
+    const dims = try a.alloc(usize, terms[0].program.pins.len);
+    defer a.free(dims);
+    @memset(dims, 2);
+    const additions = try math.mul(u128, terms.len, try layout.size(dims));
+    if (additions > remaining) return error.OperationBudgetExceeded;
+    remaining -= additions;
+    var z = try wide.Tensor.init(a, dims);
+    errdefer z.deinit();
+    var high = try wide.Tensor.init(a, dims);
+    errdefer high.deinit();
+    var low = try wide.Tensor.init(a, dims);
+    errdefer low.deinit();
+    for (terms) |term| {
+        if (term.program.pins.len != dims.len) return error.InvalidShape;
+        var t = try term.program.compute(a, false, &remaining, true);
+        defer t.deinit();
+        const dest = switch (window.classify(term.exponent)) {
+            .low => low.data,
+            .high => high.data,
+            .keep => z.data,
+        };
+        for (t.data, dest) |v, *entry| {
+            var scaled = try v.shifted(a, term.exponent, false);
+            defer scaled.deinit(a);
+            try entry.append(a, scaled, false);
+        }
+    }
+    for (low.data, high.data) |l, h| {
+        if (!h.divisible(window.level) or !try l.small(a, window.level)) return error.Inaccurate;
+    }
+    return .{ .z = z, .high = high, .low = low, .operations = max_ops - remaining };
+}
+
+test "wide descriptor window combines hidden path counts and both error tails" {
+    const a = std.testing.allocator;
+    const p = Program{ .bits = 133, .pins = &.{0}, .gates = &.{Gate.sign(0)} };
+    const terms = [_]Descriptor{ .{ .program = p, .exponent = -151 }, .{ .program = p, .exponent = -2 }, .{ .program = p, .exponent = 1000 } };
+    const window = Window{ .level = 19, .bottom = -30, .low_rate = 1, .high_rate = 2 };
+    var out = try evaluateWide(a, &terms, window, 4000);
+    defer out.deinit();
+    try std.testing.expectEqual(130, out.z.data[0].valuation().?);
+    try std.testing.expectEqual(-19, out.low.data[1].valuation().?);
+    try std.testing.expectEqual(1132, out.high.data[0].valuation().?);
+    try std.testing.expectError(error.OperationBudgetExceeded, evaluateWide(a, &terms, window, out.operations - 1));
+    var bad = terms;
+    bad[0].exponent += 1;
+    try std.testing.expectError(error.Inaccurate, evaluateWide(a, &bad, window, out.operations));
 }

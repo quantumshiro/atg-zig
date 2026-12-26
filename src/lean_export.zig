@@ -34,7 +34,7 @@ fn gateTable(w: *W, p: pg.Program) !void {
     }
     try w.writeAll("]");
 }
-fn dy(w: *W, x: Sum) !void {
+pub fn wideSum(w: *W, x: Sum) !void {
     try w.writeAll("((0:ℚ)");
     for (x.digits.items) |d| {
         if (@abs(d.exp) > 4096) return error.LeanPrecisionLimit;
@@ -103,7 +103,7 @@ pub fn report(a: A, w: *W, terms: []const cert.Term, opts: []const rw.Options, b
     try w.writeAll("noncomputable def correction (_x : ℕ) : ℚ := 0");
     for (witness.correction) |rect| {
         try w.writeAll(" + ");
-        try dy(w, rect.coefficient);
+        try wideSum(w, rect.coefficient);
         for (0..2 * b.rails) |bit| {
             const m = @as(usize, 1) << @intCast(bit);
             if (rect.mask & m != 0) try w.print(" * (if _x.testBit {d} = {s} then 1 else 0)", .{ bit, if (rect.value & m != 0) "true" else "false" });
@@ -112,7 +112,7 @@ pub fn report(a: A, w: *W, terms: []const cert.Term, opts: []const rw.Options, b
     try w.writeAll("\n");
     for (witness.correction) |rect| {
         try w.writeAll("example : ∃ d : ℤ, ");
-        try dy(w, rect.coefficient);
+        try wideSum(w, rect.coefficient);
         try w.print(" * (2:ℚ)^{d} = d := by\n  refine ⟨0", .{b.denominator});
         for (rect.coefficient.digits.items) |d| try w.print(" + ({d})*2^{d}", .{ d.sign, d.exp + b.denominator });
         try w.writeAll(", by norm_num⟩\n");
@@ -121,7 +121,7 @@ pub fn report(a: A, w: *W, terms: []const cert.Term, opts: []const rw.Options, b
         const rect = witness.correction[0];
         try w.writeAll("noncomputable def C : Matrix (Fin 2) (Fin 2) ℚ := Matrix.of fun i j => correction (2*i.val+j.val)\n");
         try w.writeAll("theorem C_rank : C.rank ≤ 1 := by\n  apply Certified.correction_rank 1 C (Matrix.of fun _i _ => ");
-        try dy(w, rect.coefficient);
+        try wideSum(w, rect.coefficient);
         if (rect.mask & 2 != 0) try w.print(" * (if _i.val = {d} then 1 else 0)", .{rect.value >> 1});
         try w.writeAll(") (Matrix.of fun _ _j => ");
         if (rect.mask & 1 != 0) try w.print("if _j.val = {d} then 1 else 0", .{rect.value & 1}) else try w.writeAll("1");
@@ -133,20 +133,20 @@ pub fn report(a: A, w: *W, terms: []const cert.Term, opts: []const rw.Options, b
         try w.print(" - correction {d}) ", .{i});
         try sum(w, r.reduced, witness.kept, i);
         try w.writeAll(" := by\n  apply Certified.split _ _ _ _ ");
-        try dy(w, v.high);
+        try wideSum(w, v.high);
         try w.writeAll(" ");
-        try dy(w, v.low);
+        try wideSum(w, v.low);
         try w.writeAll(" (0");
         for (v.high.digits.items) |d| try w.print(" + ({d})*2^{d}", .{ d.sign, d.exp - b.precision });
         try w.writeAll(")\n  · norm_num [correction, Nat.testBit]\n  · norm_num\n  · norm_num\n");
         try w.writeAll("example : ");
-        try dy(w, r.f[i]);
+        try wideSum(w, r.f[i]);
         try w.writeAll(" = ");
         try sum(w, r.reduced, witness.kept, i);
         try w.writeAll(" := by norm_num\nexample : ");
-        try dy(w, r.z[i]);
+        try wideSum(w, r.z[i]);
         try w.writeAll(" - ");
-        try dy(w, r.f[i]);
+        try wideSum(w, r.f[i]);
         try w.print(" = {d} := by norm_num\n", .{@intFromBool(ctl.diagonal(i, b.rails))});
     }
     try w.writeAll("end CheckedController\n#print axioms AtgCheck.Certified.split\n#print axioms AtgCheck.Certified.rectangle_pure\n#print axioms AtgCheck.Certified.correction_price\n#print axioms AtgCheck.Certified.star_bound\n#print axioms AtgCheck.Certified.correction_rank\n");

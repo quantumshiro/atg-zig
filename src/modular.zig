@@ -55,6 +55,14 @@ pub const Witness = struct {
         copies: usize,
     };
 
+    pub const Certificate = @import("wide_witness.zig").Certificate;
+
+    /// Unbounded mantissas. Returns both error tensors in the powered
+    /// layout, even when their exponents are too far apart to add densely.
+    pub fn checkWide(w: Witness, a: Allocator, x: Tensor(D), y: Tensor(D), max_ops: u128) !Certificate {
+        return @import("wide_witness.zig").check(a, w, x, y, max_ops);
+    }
+
     /// Check all local heights and the sum of the restrictions independently.
     /// On failure report the violated hypothesis, with no floating point tests.
     pub fn check(w: Witness, a: Allocator, x: Tensor(D), y: Tensor(D)) !Result {

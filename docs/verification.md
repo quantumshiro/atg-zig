@@ -16,8 +16,8 @@
 |---|---|---|
 | Wiring substitutions (§§10–14) | Search over a finite sample of distance tables. | Derive substitutions from uniform cube exclusion and prove shrinkage and description-length bounds. |
 | Self-reference (§15) | A fixed program copies its instructions and selects terms. | Use common hardware for all terms and reproduce self-application with task allocation and communication. |
-| Large inputs | [Sparse sums](../src/wide.zig) handle large exponent gaps. Circuit contractions use signed 128-bit integers. | Extend to multiprecision arithmetic and reduce the cost of enumerating outputs. |
-| Lean definitions | The [existence theorem](../verify/AtgCheck/Flats.lean) uses OpenAI’s definitions. | Prove equivalence with Definition 5.1. |
+| Large inputs | [Multiprecision](wide.md) covers networks, signed programs, descriptor sums and single-power comparison witnesses. | Carry this arithmetic through the entire compression pipeline and reduce the cost of enumerating outputs. |
+| Lean definitions | OpenAI’s singleton comparison implies [Definition 5.1](comparison.md) for dyadic tensors. | Establish the converse for arbitrary local maps of linear height. |
 | Zig correctness | General mathematical results and selected outputs are checked. | Derive placement assumptions from input data and verify program semantics, including rounding and memory operations. |
 
 ## Why Theorem 9.1 gives no unconditional speedup

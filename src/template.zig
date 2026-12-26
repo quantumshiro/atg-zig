@@ -69,7 +69,17 @@ fn appendDigits(a: Allocator, out: *std.ArrayList(Correction), v: D, i: usize, b
 /// visit(copy_index, exponent, local_maps) borrows the maps for one call.
 /// The copy index identifies the product of alternatives being restricted.
 pub fn enumerate(a: Allocator, maps: Maps(D), budget: Budget, visitor: anytype) !usize {
-    const bounds = try budget.range();
+    return walk(a, maps, true, try budget.range(), budget.selector_bits, math.maxInt(usize), visitor);
+}
+
+/// All nonzero digit combinations, including those outside a precision
+/// window. The exponent of each product is signed and accumulated in i128.
+pub fn all(a: Allocator, maps: Maps(D), max_terms: usize, visitor: anytype) !usize {
+    return walk(a, maps, false, null, @bitSizeOf(usize), max_terms, visitor);
+}
+
+fn walk(a: Allocator, maps: Maps(D), comptime truncate: bool, window: ?Budget.Range, bits: u32, max_terms: usize, visitor: anytype) !usize {
+    if (maps.terms.len == 0) return error.EmptySet;
     const n = maps.terms[0].len;
     const planes = try a.alloc(modular.Planes, n);
     defer a.free(planes);
@@ -95,17 +105,20 @@ pub fn enumerate(a: Allocator, maps: Maps(D), budget: Budget, visitor: anytype) 
             if (sizes[k] == 0) continue :outer;
         }
         const product = try layout.size(sizes);
+        if (!truncate and product > max_terms - count) return error.CopyBudgetExceeded;
         for (0..product) |i| {
             try layout.decode(sizes, i, digits);
             var sum: i128 = 0;
             for (planes, digits) |p, d| sum += p.exponents[d];
-            if (sum < bounds.bottom or sum >= bounds.high) continue;
+            if (window) |bounds| {
+                if (sum < bounds.bottom or sum >= bounds.high) continue;
+            }
             count = try math.add(usize, count, 1);
-            if (!within(count, budget.selector_bits)) return error.CopyBudgetExceeded;
+            if (!within(count, bits)) return error.CopyBudgetExceeded;
             for (local, planes, digits) |m, p, d| {
                 for (m.data, p.plane(d)) |*x, y| x.* = y;
             }
-            try visitor.visit(copy, @as(i32, @intCast(sum)), local);
+            try visitor.visit(copy, if (truncate) @as(i32, @intCast(sum)) else sum, local);
         }
     }
     return count;

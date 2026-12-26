@@ -20,6 +20,7 @@ pub fn main(init: std.process.Init) !void {
     try shared(a, w);
     try widths(a, w);
     try congruence(a, w);
+    try comparison(a, w);
     try divisibility(w);
     try trim(w);
     try exactArithmetic(a, w);
@@ -561,4 +562,83 @@ fn congruence(a: Allocator, w: *Writer) !void {
         \\end Congruence
         \\
     );
+}
+
+fn comparison(a: Allocator, w: *Writer) !void {
+    const D = atg.Dyadic;
+    const M = atg.Matrix(D);
+    var supply = try atg.Tensor(i64).fromSlice(a, &.{ 1, 2 }, &.{ 1, 257 });
+    defer supply.deinit();
+    var demand = try atg.Tensor(i64).fromSlice(a, &.{ 1, 2 }, &.{ 1, 1 });
+    defer demand.deinit();
+    var left = try M.fromSlice(a, 1, 1, &.{try D.init(131073, -17)});
+    defer left.deinit();
+    var right = try M.identity(a, 2);
+    defer right.deinit();
+    var maps = try atg.Maps(D).init(a, &.{&.{ left, right }});
+    defer maps.deinit();
+    var e = try atg.comparison.Expansion.init(a, supply, maps, 2);
+    defer e.deinit();
+    const f = try e.family(demand);
+    const bounds = try f.bounds();
+    const result = try f.check(a, e.scalars, 8);
+    const h = result.guaranteed_bits orelse return error.NoBound;
+    const ob = [_]i64{ 257, -1 };
+    if (!try f.obstruction(&ob, 9)) return error.MissingObstruction;
+    try w.writeAll("\nnamespace ShortTests\nopen OAI.NumberTheory.HeckeWeil.Flats\n");
+    try matrix(w, "rows", f.rows);
+    try w.print("def target : Fin 2 → ℚ := ![{d},{d}]\n", .{ f.target[0], f.target[1] });
+    try w.writeAll("def scale : Fin 2 → ℚ := ![");
+    for (e.scalars, 0..) |x, i| {
+        if (i > 0) try w.writeByte(',');
+        try w.print("({d}:ℚ)*2^({d}:ℤ)", .{ x.m, x.exp });
+    }
+    try w.writeAll("]\n");
+    try w.print("theorem short : Stamp.Test {d} rows target := by\n", .{h});
+    try w.print("  apply Comparison.test_of_near (p := {d}) (r := {d}) (k := 8) (a := scale)\n", .{ bounds.dimension_bits, bounds.target_bits });
+    try w.writeAll(
+        \\  · simp
+        \\  · intro i
+        \\    fin_cases i <;> norm_num [target] <;> exact Coeff.one
+        \\  · decide
+        \\  intro x
+        \\  fin_cases x
+        \\  · exact ⟨0, by norm_num [target, scale, rows, Fin.sum_univ_two]⟩
+        \\  · exact ⟨-1, by norm_num [target, scale, rows, Fin.sum_univ_two]⟩
+        \\
+    );
+    try w.print("def counter : Fin 2 → ℚ := ![{d},{d}]\n", .{ ob[0], ob[1] });
+    try w.writeAll(
+        \\theorem longer : ¬ Stamp.Test 9 rows target := by
+        \\  intro h
+        \\  have cf : ∀ x, Coeff 9 (counter x) := by
+        \\    intro x
+        \\    fin_cases x
+        \\    · exact ⟨⟨257, by norm_num [counter]⟩, by norm_num [counter]⟩
+        \\    · exact ⟨⟨-1, by norm_num [counter]⟩, by norm_num [counter]⟩
+        \\  have eq := h counter cf (by intro i; fin_cases i <;> norm_num [dotProduct, counter, rows, Fin.sum_univ_two])
+        \\  norm_num [dotProduct, counter, target, Fin.sum_univ_two] at eq
+        \\#print axioms AtgCheck.Paper.of_order
+        \\#print axioms AtgCheck.Comparison.uniform_iff
+        \\end ShortTests
+        \\namespace WideProduct
+        \\
+    );
+    const n = @as(i128, 1) << 126;
+    const net = atg.Network(i128){ .dims = &.{2}, .outputs = &.{}, .factors = &.{
+        .{ .variables = &.{0}, .data = &.{ n + 1, n } },
+        .{ .variables = &.{0}, .data = &.{ n - 1, -n } },
+    } };
+    var output = try net.contractWide(a, 7);
+    defer output.deinit();
+    try w.writeAll("example : (");
+    for (0..2) |j| {
+        if (j != 0) try w.writeAll(" + ");
+        try w.print("({d}:ℚ) * ({d}:ℚ)", .{ net.factors[0].data[j], net.factors[1].data[j] });
+    }
+    try w.writeAll(") = ");
+    var naf = try output.data[0].canonical(a);
+    defer naf.deinit(a);
+    try atg.lean_export.wideSum(w, naf);
+    try w.writeAll(" := by norm_num\nend WideProduct\n");
 }

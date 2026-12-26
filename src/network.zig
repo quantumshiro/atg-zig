@@ -2,6 +2,7 @@
 //! local tensors are listed explicitly, including repeated indices (traces).
 //! Both a literal sum and a variable-elimination contraction are available.
 const std = @import("std");
+const wide = @import("wide.zig");
 const alg = @import("algebra.zig");
 const layout = @import("layout.zig");
 const Tensor = @import("tensor.zig").Tensor;
@@ -20,15 +21,53 @@ pub fn Factor(comptime K: type) type {
     };
 }
 
+pub const Elimination = struct {
+    variable: usize,
+    inputs: usize,
+    entries: usize,
+    additions: u128,
+    multiplications: u128,
+};
+
 pub fn Network(comptime K: type) type {
     const R = alg.Ops(K);
     const F = Factor(K);
+    const allocating = K == wide.Sum;
+    const Result = if (allocating) wide.Tensor else Tensor(K);
+    const Ring = struct {
+        fn one(a: Allocator) !K {
+            if (allocating) return K.fromAtom(a, .{ .m = 1, .exp = 0 });
+            return R.one;
+        }
+        fn isZero(x: K) bool {
+            if (allocating) return x.signum() == 0;
+            return R.eql(x, R.zero);
+        }
+        fn product(a: Allocator, x: *K, y: K) !void {
+            if (allocating) {
+                const v = try x.mul(a, y);
+                x.deinit(a);
+                x.* = v;
+            } else x.* = try R.mul(x.*, y);
+        }
+        fn accumulate(a: Allocator, x: *K, y: K) !void {
+            if (allocating) return x.append(a, y, false);
+            x.* = try R.add(x.*, y);
+        }
+        fn release(a: Allocator, entries: []const K) void {
+            if (allocating) for (entries) |v| {
+                var tmp = v;
+                tmp.deinit(a);
+            };
+        }
+    };
     const Item = struct {
         factor: F,
         owned: bool = false,
         fn deinit(it: @This(), a: Allocator) void {
             if (it.owned) {
                 a.free(it.factor.variables);
+                Ring.release(a, it.factor.data);
                 a.free(it.factor.data);
             }
         }
@@ -51,16 +90,16 @@ pub fn Network(comptime K: type) type {
                 if (size != f.data.len) return error.InvalidShape;
             }
         }
-        fn output(net: Self, a: Allocator) !Tensor(K) {
+        fn output(net: Self, a: Allocator) !Result {
             const dims = try a.alloc(usize, net.outputs.len);
             defer a.free(dims);
             for (dims, net.outputs) |*d, j| d.* = net.dims[j];
-            return Tensor(K).init(a, dims);
+            return Result.init(a, dims);
         }
 
         /// Reference sum over every global assignment. Useful as a second
         /// implementation for checking small networks.
-        pub fn enumerate(net: Self, a: Allocator) !Tensor(K) {
+        pub fn enumerate(net: Self, a: Allocator) !Result {
             try net.validate();
             const count = try layout.size(net.dims);
             const x = try a.alloc(usize, net.dims.len);
@@ -69,14 +108,15 @@ pub fn Network(comptime K: type) type {
             errdefer result.deinit();
             for (0..count) |i| {
                 try layout.decode(net.dims, i, x);
-                var term = R.one;
+                var term = try Ring.one(a);
+                defer if (allocating) term.deinit(a);
                 for (net.factors) |f| {
-                    term = try R.mul(term, f.read(net.dims, x));
-                    if (R.eql(term, R.zero)) break;
+                    try Ring.product(a, &term, f.read(net.dims, x));
+                    if (Ring.isZero(term)) break;
                 }
                 var pos: usize = 0;
                 for (net.outputs) |j| pos = pos * net.dims[j] + x[j];
-                result.data[pos] = try R.add(result.data[pos], term);
+                try Ring.accumulate(a, &result.data[pos], term);
             }
             return result;
         }
@@ -111,6 +151,8 @@ pub fn Network(comptime K: type) type {
             errdefer a.free(ids);
             const data = try a.alloc(K, volume);
             errdefer a.free(data);
+            if (allocating) @memset(data, .{});
+            errdefer Ring.release(a, data);
             var cursor: usize = 0;
             for (used, 0..) |keep, i| {
                 if (keep) {
@@ -135,17 +177,17 @@ pub fn Network(comptime K: type) type {
                     x[v] = flat % net.dims[v];
                     flat /= net.dims[v];
                 }
-                var total = R.zero;
+                out.* = if (allocating) .{} else R.zero;
                 for (0..net.dims[j]) |symbol| {
                     x[j] = symbol;
-                    var prod = R.one;
+                    var prod = try Ring.one(a);
+                    defer if (allocating) prod.deinit(a);
                     for (items.items[start..]) |it| {
-                        prod = try R.mul(prod, it.factor.read(net.dims, x));
-                        if (R.eql(prod, R.zero)) break;
+                        try Ring.product(a, &prod, it.factor.read(net.dims, x));
+                        if (Ring.isZero(prod)) break;
                     }
-                    total = try R.add(total, prod);
+                    try Ring.accumulate(a, out, prod);
                 }
-                out.* = total;
             }
             for (items.items[start..]) |it| it.deinit(a);
             items.shrinkRetainingCapacity(start);
@@ -166,13 +208,7 @@ pub fn Network(comptime K: type) type {
             return next;
         }
 
-        pub const Stage = struct {
-            variable: usize,
-            inputs: usize,
-            entries: usize,
-            additions: u128,
-            multiplications: u128,
-        };
+        pub const Stage = Elimination;
         pub const Plan = struct {
             allocator: Allocator,
             stages: []const Stage,
@@ -230,7 +266,55 @@ pub fn Network(comptime K: type) type {
             return .{ .allocator = a, .stages = stages, .output_entries = volume, .final_multiplications = final, .operations = try math.add(u128, ops, final) };
         }
 
-        pub fn contractLimited(net: Self, a: Allocator, max_ops: u128) !Tensor(K) {
+        /// Reuse this network's elimination plan with owned multiprecision
+        /// dyadics. The operation budget counts scalar operations, as in plan.
+        pub fn contractWide(net: Self, a: Allocator, max_ops: u128) !wide.Tensor {
+            var remaining = max_ops;
+            return net.contractWideBudget(a, &remaining);
+        }
+
+        /// Charge a shared budget only on success. The unit is a scalar
+        /// addition or multiplication, independent of the operand sizes.
+        pub fn contractWideBudget(net: Self, a: Allocator, remaining: *u128) !wide.Tensor {
+            var sequence = try net.plan(a);
+            defer sequence.deinit();
+            if (sequence.operations > remaining.*) return error.OperationBudgetExceeded;
+            if (allocating) {
+                const result = try net.execute(a, sequence.stages);
+                remaining.* -= sequence.operations;
+                return result;
+            }
+            const factors = try a.alloc(Factor(wide.Sum), net.factors.len);
+            defer a.free(factors);
+            var done: usize = 0;
+            defer for (factors[0..done]) |f| {
+                for (f.data) |value| {
+                    var ownedValue = value;
+                    ownedValue.deinit(a);
+                }
+                a.free(f.data);
+            };
+            for (net.factors, factors) |f, *converted| {
+                const entries = try a.alloc(wide.Sum, f.data.len);
+                @memset(entries, .{});
+                converted.* = .{ .variables = f.variables, .data = entries };
+                done += 1;
+                for (entries, f.data) |*dst, src| {
+                    dst.* = if (K == alg.Dyadic or K == wide.Atom)
+                        try wide.Sum.fromAtom(a, .{ .m = src.m, .exp = src.exp })
+                    else if (@typeInfo(K) == .int)
+                        try wide.Sum.fromInt(a, src)
+                    else
+                        @compileError("contractWide accepts integers and dyadics");
+                }
+            }
+            const lifted = Network(wide.Sum){ .dims = net.dims, .outputs = net.outputs, .factors = factors };
+            const result = try lifted.execute(a, sequence.stages);
+            remaining.* -= sequence.operations;
+            return result;
+        }
+
+        pub fn contractLimited(net: Self, a: Allocator, max_ops: u128) !Result {
             var sequence = try net.plan(a);
             defer sequence.deinit();
             if (sequence.operations > max_ops) return error.OperationBudgetExceeded;
@@ -239,11 +323,11 @@ pub fn Network(comptime K: type) type {
 
         /// Contract one internal variable at a time, selecting the smallest
         /// output bucket first. Unused internal variables contribute their size.
-        pub fn contract(net: Self, a: Allocator) !Tensor(K) {
+        pub fn contract(net: Self, a: Allocator) !Result {
             return net.execute(a, null);
         }
 
-        fn execute(net: Self, a: Allocator, stages: ?[]const Stage) !Tensor(K) {
+        fn execute(net: Self, a: Allocator, stages: ?[]const Stage) !Result {
             try net.validate();
             var items: std.ArrayList(Item) = .empty;
             defer {
@@ -270,8 +354,8 @@ pub fn Network(comptime K: type) type {
             for (out.data, 0..) |*value, i| {
                 try layout.decode(out.dims, i, c);
                 for (net.outputs, c) |k, v| x[k] = v;
-                value.* = R.one;
-                for (items.items) |it| value.* = try R.mul(value.*, it.factor.read(net.dims, x));
+                value.* = try Ring.one(a);
+                for (items.items) |it| try Ring.product(a, value, it.factor.read(net.dims, x));
             }
             return out;
         }
@@ -340,4 +424,49 @@ test "no stages and no factors still materialize the output" {
     var ones = try net.contractLimited(a, 0);
     defer ones.deinit();
     try std.testing.expectEqualSlices(i64, &.{ 1, 1, 1, 1, 1, 1 }, ones.data);
+}
+
+fn wideNetwork(a: Allocator) !void {
+    const e = 1_000_000_000_000;
+    const factors = [_]Factor(wide.Atom){
+        .{ .variables = &.{0}, .data = &.{ .{ .m = -3, .exp = e }, .{ .m = 5, .exp = -e } } },
+        .{ .variables = &.{ 0, 1 }, .data = &.{ .{ .m = 7, .exp = -e }, .{ .m = 1, .exp = e }, .{ .m = 4, .exp = e }, .{ .m = 3, .exp = -e } } },
+    };
+    const net = Network(wide.Atom){ .dims = &.{ 2, 2 }, .outputs = &.{1}, .factors = &factors };
+    var result = try net.contractWide(a, 100);
+    defer result.deinit();
+    const x = try result.get(&.{0});
+    try std.testing.expect((try x.toDyadic()).eql(try alg.Dyadic.init(-1, 0)));
+    try std.testing.expectEqual(-2 * e, result.data[1].valuation().?);
+    try std.testing.expect(try result.data[1].nearZero(a, e));
+}
+
+test "contract wide dyadics, with all allocation failures" {
+    try std.testing.checkAllAllocationFailures(std.testing.allocator, wideNetwork, .{});
+}
+
+test "wide product of bounded integers survives a 253-bit intermediate" {
+    const a = std.testing.allocator;
+    const n = @as(i128, 1) << 126;
+    const net = Network(i128){ .dims = &.{2}, .outputs = &.{}, .factors = &.{
+        .{ .variables = &.{0}, .data = &.{ n + 1, n } },
+        .{ .variables = &.{0}, .data = &.{ n - 1, -n } },
+    } };
+    try std.testing.expectError(error.Overflow, net.contract(a));
+    try std.testing.expectError(error.OperationBudgetExceeded, net.contractWide(a, 2));
+    var result = try net.contractWide(a, 7);
+    defer result.deinit();
+    try std.testing.expectEqual(-1, (try result.data[0].toDyadic()).m);
+    var left = try wide.Sum.fromAtom(a, .{ .m = 3, .exp = 0 });
+    defer left.deinit(a);
+    var right = try left.pow(a, 120);
+    defer right.deinit(a);
+    const factors = [_]Factor(wide.Sum){.{ .variables = &.{0}, .data = &.{ left, right } }};
+    const lifted = Network(wide.Sum){ .dims = &.{2}, .outputs = &.{}, .factors = &factors };
+    var slow = try lifted.enumerate(a);
+    defer slow.deinit();
+    var fast = try lifted.contract(a);
+    defer fast.deinit();
+    try std.testing.expect(try slow.eql(fast));
+    try std.testing.expectError(error.Overflow, fast.data[0].toDyadic());
 }

@@ -136,6 +136,12 @@ for case in cases:
                 if body.count(proof) != 1:
                     sys.exit("Missing congruence proof.")
                 lines.append(body[:body.index(proof)].count("\n") + 1)
+            scale = "def scale : Fin 2 → ℚ := ![(1:ℚ)*2^(-17:ℤ)"
+            failed = "· exact ⟨0, by norm_num [target, scale, rows, Fin.sum_univ_two]⟩"
+            if body.count(scale) != 1 or body.count(failed) != 1:
+                sys.exit("Missing signed-plane comparison.")
+            mutant = mutant.replace(scale, scale.replace("-17:", "-7:"))
+            lines.append(body[:body.index(failed)].count("\n") + 1)
             bad.write_text(mutant)
             rejection = subprocess.run([*flags, bad], env=env, text=True,
                                        stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
@@ -148,4 +154,4 @@ for case in cases:
                 if not re.search(match, rejection.stdout):
                     print(rejection.stdout, end="")
                     sys.exit(f"Lean did not reject the false equation on line {line}")
-            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error and squared distance.")
+            print("Negative tests passed. Lean rejected the false rank, circuit entry, rail sum, high error, squared distance and digit exponent.")
