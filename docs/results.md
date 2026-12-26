@@ -102,7 +102,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 10.1 p.39 | Precision compression | [`shrink.compile`](../src/shrink.zig) | [`contraction`](../verify/AtgCheck/RoundPrecision.lean) | Provides finite block layouts, grouping search and communication checks. Lean composes the full-contraction precision bounds and proves the load, path, exponent and traffic estimates under their local hypotheses. |
+| Lemma 10.1 p.39 | Precision compression | [`tasks.Plan.issue`](../src/tasks.zig) | [`contraction`](../verify/AtgCheck/RoundPrecision.lean) | Implements finite placement and grouping checks, signed levels, shared messages and task dictionaries. Lean proves error composition, path counting and traffic bounds given the local steps and size hypotheses. |
 | Lemma 10.2 p.50 | Sparse compaction | [`compaction.Graph.solve`](../src/compaction.zig) | [`compaction`](../verify/AtgCheck/SparseMatching.lean) | Builds and certifies fixed graphs offline. Lean proves bounded degrees and simultaneous matching for all allowed active sets. The greedy scan and reserve queue have linear cost for a fixed input ratio. |
 | Lemma 10.3 p.50 | Lifting a sorter | [`columnsort.Plan.run`](../src/columnsort.zig) | [`lifting`](../verify/AtgCheck/ColumnStable.lean) | Lifts any short device by four fixed passes. Lean proves stability with sentinel padding, the polynomial position bound and bounded depth for fixed powers. |
 

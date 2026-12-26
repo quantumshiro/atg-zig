@@ -45,6 +45,7 @@ import AtgCheck.TaskTree
 import AtgCheck.FeedbackExecute
 import AtgCheck.ProbeBuilt
 import AtgCheck.ProbeStrings
+import AtgCheck.TaskReplicas
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

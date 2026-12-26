@@ -26,6 +26,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Find a grouping and block prefix that halve a load | [Correction budgets and load induction](halving.md) |
 | Check cut widths and total traffic over several rounds | [Communication and size thresholds](rounds.md) |
 | Restore ternary tables after local sums | [Common levels and sparse gaps](planes.md) |
+| Compile replicated gates into bounded tasks | [Messages, dictionaries and signed paths](tasks.md) |
 | Route fields through a port graph | [Port routing and symbolic sizes](ports.md) |
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |
 | Replay multiprecision stages and check the final identity | [Rail recovery](rail-replay.md) |
