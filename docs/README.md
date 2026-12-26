@@ -22,6 +22,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Derive a fixed-degree family from cube exclusion | [Poincaré graphs](poincare.md) |
 | Track the load of repeated wire substitutions | [Contributor lists and excess loads](dose.md) |
 | Mix lanes without enumerating every shear | [Short lists and Walsh bias](lanes.md) |
+| Choose one transform using reports from multiple blocks | [Public and private load checks](load-reports.md) |
 | Regroup a layout and check shared cuts | [Binary trees and bit recovery](repack.md) |
 | Find a grouping and block prefix that halve a load | [Correction budgets and load induction](halving.md) |
 | Check cut widths and total traffic over several rounds | [Communication and size thresholds](rounds.md) |

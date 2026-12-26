@@ -68,6 +68,7 @@ pub const grid = @import("grid.zig");
 pub const histogram = @import("histogram.zig");
 pub const dose = @import("dose.zig");
 pub const lanes = @import("lanes.zig");
+pub const load_reports = @import("load_reports.zig");
 pub const repack = @import("repack.zig");
 pub const halving = @import("halving.zig");
 pub const tasks = @import("tasks.zig");
