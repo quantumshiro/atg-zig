@@ -31,6 +31,7 @@ import AtgCheck.RepackBound
 import AtgCheck.AppScoredMinkowski
 import AtgCheck.AppScoredBits
 import AtgCheck.AppScoredMixture
+import AtgCheck.HalfTrace
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

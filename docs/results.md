@@ -102,7 +102,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 10.1 p.39 | Precision compression | [`shrink.compile`](../src/shrink.zig) | [`compressed`](../verify/AtgCheck/GeometricCycle.lean) | Computes a common supply grid, six-point slot assignments and finite restoration paths. Lean proves (10.2), (10.3), a fixed-degree family under cube exclusion and the OpenAI recursion. |
+| Lemma 10.1 p.39 | Precision compression | [`shrink.compile`](../src/shrink.zig) | [`compressed`](../verify/AtgCheck/GeometricCycle.lean) | Computes common supply grids, six-point slots, finite restoration paths and a load-halving search. Lean proves the conditional fixed-degree construction, the load induction and the OpenAI recursion. |
 | Lemma 10.2 p.50 | Sparse compaction | [`compaction.Graph.solve`](../src/compaction.zig) | [`compaction`](../verify/AtgCheck/SparseMatching.lean) | Builds and certifies fixed graphs offline. Lean proves bounded degrees and simultaneous matching for all allowed active sets. The greedy scan and reserve queue have linear cost for a fixed input ratio. |
 | Lemma 10.3 p.50 | Lifting a sorter | [`columnsort.Plan.run`](../src/columnsort.zig) | [`lifting`](../verify/AtgCheck/ColumnStable.lean) | Lifts any short device by four fixed passes. Lean proves stability with sentinel padding, the polynomial position bound and bounded depth for fixed powers. |
 

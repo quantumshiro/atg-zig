@@ -44,7 +44,7 @@ See also the [index of named results](results.md). Start at [src/root.zig](../sr
 | (10.2) p.41 | [histogram](../src/histogram.zig) `Histogram.energyBound`, [grid](../src/grid.zig) `Demand` | [One common grid](shrink.md) gives finite candidates and a uniform width bound with both corrections. |
 | (10.3) p.42 | [shrink](shrink.md) `shrink.compile`, [port restoration](ports.md) `restore.compile` | Packs the slots, selects a common placement and verifies each energy term. Lean proves the global loss for arbitrary balanced groups. |
 | (10.4) p.43 | [Load tracing](dose.md) `dose.inspect` | Tracks actual contributors. Lean bounds the peak, mean, root mean square and excess loads using the arity and reuse count. |
-| (10.5) p.44 | [Coordinate choice](lanes.md) `lanes.choose`, `lanes.audit` | Checks total, mean and mean-square bounds. Lean proves existence of a common choice controlling both exceptions and deviations. |
+| (10.5) p.44 | [Round checks](halving.md) `halving.Moments.check`, `halving.Search.find` | Checks the total and both moments exactly. Lean proves the one-round induction step, including the budgets for both classes of corrections. |
 | (10.6) p.44 | [Small-bias lists](lanes.md) `lanes.bias.Advice.init` | Constructs a shared list. Lean proves the length, integer bias test, field projection and two-row correlation bound. |
 | (10.7) p.46 | [Repacking](repack.md) `repack.compile`, `repack.verify` | Builds trees and shared cut arguments, checks each path and replays load estimates. Lean proves the common constant under the incidence bounds. |
 | (10.8) p.47 | `energy.Loads.tail`, `lanes.Plan.fields` | Aggregates heavy loads. No asymptotic length estimate across all rounds. |

@@ -253,13 +253,14 @@ for case in cases:
             lines.append(body[:body.index(inside)].count("\n") + 1)
             sys.path.insert(0, str(ROOT.parent / "tools"))
             import circuit_mutations
+            import halving_mutations
             import repack_mutations
             import lanes_mutations
             import poincare_mutations
             import appendix_mutations
             import transfer_mutations
             diagnostics = {}
-            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations, circuit_mutations, repack_mutations):
+            for suite in (appendix_mutations, transfer_mutations, poincare_mutations, lanes_mutations, circuit_mutations, halving_mutations, repack_mutations):
                 mutant, tests = suite.alter(body, mutant)
                 if diagnostics.keys() & tests.keys() or mutant.count("\n") != body.count("\n"):
                     sys.exit(f"Overlapping diagnostics or changed line numbering in {suite.__name__}")
