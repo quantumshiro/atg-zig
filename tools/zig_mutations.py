@@ -7,7 +7,7 @@ def alter(body, mutant):
     def change(name, old, new):
         nonlocal mutant
         start = f"def ast_{name} : Tokens := "
-        end = f"theorem checked_{name} : Aligned "
+        end = f"theorem checked_{name} : "
         if body.count(start) != 1 or body.count(end) != 1:
             raise SystemExit(f"Missing Zig source proof for {name}")
         chunk = body[body.index(start):body.index(end)]
@@ -31,4 +31,7 @@ def alter(body, mutant):
     change("gcd", "#mod", "#div")
     change("binomial", "@divExact", "@divFloor")
     change("multinomial", "binomial", "multinomial")
+    change("subset", "#while_cont", "#while_simple")
+    change("subsetIndex", "#bool_or", "#bool_and")
+    change("nextSubset", "#grouped_expression", "#identifier")
     return mutant, checks

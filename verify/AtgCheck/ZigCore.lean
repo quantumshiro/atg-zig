@@ -7,6 +7,8 @@ import AtgCheck.ZigGroup
 import AtgCheck.ZigSignExterior
 import AtgCheck.ZigGcd
 import AtgCheck.ZigMultinomial
+import AtgCheck.ZigSubsetOrder
+import AtgCheck.ZigNextSubset
 
 /-! Public interface for the first source-level kernels. The fresh
 Zig output supplies only the token traces. Its proof obligations

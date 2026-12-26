@@ -34,6 +34,9 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | [algebra.gcd](../src/algebra.zig) | `Gcd.correct`, `Gcd.bound` | Euclidean gcd on all u256 inputs in at most 512 loop iterations |
 | [combinatorics.binomial](../src/combinatorics.zig) | `Choose.correct` | Exact binomial coefficient or `Overflow`. Division has zero remainder and the wide product fits u128. |
 | combinatorics.multinomial | `Multinomial.correct` | Exact factorial quotient and agreement with Mathlib's `List.multinomial`. Both the total length and the coefficient must fit. |
+| combinatorics.subset | `Subset.correct` | Exact lexicographic unranking. Rejected indices and oversized counts leave the output buffer untouched. |
+| combinatorics.subsetIndex | `SubsetIndex.correct`, `Combinations.source_order` | Exact rank, including the first-error rule for malformed inputs. Ranking and unranking realize opposite directions of the same order-preserving bijection. |
+| combinatorics.nextSubset | `NextSubset.correct`, `NextSubset.successor` | On increasing in-range input, move to the immediate successor or preserve the final subset. The binomial coefficient can exceed a machine word. |
 
 ## Reading a theorem
 
@@ -62,9 +65,15 @@ example (n k : ℕ) (hn : Fits 64 n) :
 The first two numeric arguments to `run` are the bit width of `usize` and the loop budget. The next argument supplies named local calls. The tuple contains the arguments in declaration order and ends in `()`. The result contains the final argument store and a success or failure. A failed call can leave observable writes.
 
 - The width is positive. The binomial and multinomial proofs use widths at most 64. The model represents unsigned values by naturals. `Fits p x` means `x < 2^p`. Several theorems extend to larger natural inputs than the source type admits.
-- Slice and range iteration are structurally finite. Only `while` consumes a budget. For `decode` the length of the dimensions suffices. For `gcd` the proof bounds the required iterations by twice the operand width. These bounds hold for every larger budget too.
+- Slice and range iteration are structurally finite. Only `while` consumes a budget. For `decode` the length of the dimensions suffices. For `gcd` the proof bounds the required iterations by twice the operand width. For `subset` the ambient size `n` suffices. For `nextSubset` the length of the subset suffices. These bounds hold for every larger budget too.
 - A caller provides live slices with representable lengths and values. The immutable inputs and writable output use disjoint storage. A writable slot can start uninitialized. Allocation is modeled by an explicit success bit for the one fresh buffer. The model drops the private array on failure and returns its contents on success.
 - Linked calls use the callee's own evaluator. For example, `CheckSet.link` connects `permutation` to `checkSet` and `contains`, and `Choose.link` connects `multinomial` to `binomial`. Other imports do not affect these theorems.
+
+## Element pointers and lowering
+
+The [pointer fragment](../verify/AtgCheck/ZigPointerSource.lean) covers the synchronized loops in `subset` and `nextSubset`. Its direct interpreter stores through a captured element address. The lowered program stores through the loop index. [Pointer.eliminate](../verify/AtgCheck/ZigCapture.lean) proves both executions agree using a [frame rule](../verify/AtgCheck/ZigFrame.lean) that preserves the index across the inner search loop. [Pointer.modify_eq](../verify/AtgCheck/ZigPointerUpdate.lean) justifies lowering a compound slot assignment when evaluating the index has no write effects.
+
+The order proof also explains a boundary case in `nextSubset`. For `n = maxInt(usize)` and the subset `[0, 1, n-3, n-1]`, the pivot becomes `n-2`. The next entry fits, but adding its position `3` to the pivot would overflow. The source first computes the distance `j-i`. [Combinations.fill_step](../verify/AtgCheck/ZigNextSlot.lean) proves that every intermediate result fits for all valid inputs.
 
 ## Trust and scope
 
