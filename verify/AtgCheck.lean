@@ -19,6 +19,8 @@ import AtgCheck.AppPairPrice
 import AtgCheck.AppScoredZonotope
 import AtgCheck.Displace
 import AtgCheck.S16PrimeObstruction
+import AtgCheck.S16PrimeSpecialize
+import AtgCheck.AppLogistic
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
