@@ -76,7 +76,7 @@ pub const results = [_]Result{
     statement("16.7", "Theorem", 82, "Transfer at a finite prime", "transfer.localFieldCorrection", "Transfer.trace_multiple", "Computes corrections in a specified field and checks the integral trace condition."),
     statement("16.8", "Corollary", 85, "Finite-place flattening", "rank_proof.inspect", "Transfer.trace_multiple", "Combines finite-place and rank checks on supplied data."),
     statement("16.9", "Corollary", 85, "Transfer on a line", "transfer.selectedPower", "S16ArchSpecialize.line", "Evaluates selected embeddings. Lean derives the line from two sites and proves the archimedean case for varying bundles."),
-    statement("17.1", "Lemma", 87, "Two-phase circuit bound", "circuit.inspectComplete", "RouteExecution.smooth", "Checks entries, costs and ranks. Lean derives both Laurent families for valid controller and follower programs. The certificate uses the geometry and size bounds of the routed family."),
+    statement("17.1", "Lemma", 87, "Two-phase circuit bound", "circuit.inspectComplete", "RouteFinite.two_phase", "Checks finite circuits. Lean constructs schedules, physical placements, wire lengths and polynomial certificates from the original products for both phases, given the finite size, spacing, rank, radix and discrepancy bounds."),
     statement("A.1", "Theorem", 92, "Gaussian cut formula", "code.Code.bounds", "AppAbelian.gaussian_cut_formula", "Builds the cut partition and identity minor, and encloses the integral numerically. Lean proves the exact integral for finite abelian codes and their cosets on a Euclidean flat over any field."),
     statement("A.2", "Lemma", 93, "Segment extrusion", "code.Code.extrudedBounds", "AppAbelian.segment_extrusion", "Computes interval bounds for a segment. Lean proves both inequalities over any field, including positive characteristic."),
     statement("A.3", "Corollary", 94, "Zonotope extrusion", "code.Code.extrudedBounds", "AppAbelian.zonotope_extrusion", "Computes a sum of segment widths. Lean proves the price formula for arbitrary repeated placements with the stated support function."),
@@ -85,8 +85,8 @@ pub const results = [_]Result{
     statement("B.1", "Theorem", 97, "Scored exterior powers", "exterior.finiteMaximum", null, "Enumerates finite maxima and estimates the integral for supplied scores."),
     statement("B.2", "Lemma", 98, "Finite-length error", "exterior.finiteGap", "AppBlockLimit.finite_length", "Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors."),
     statement("B.3", "Lemma", 99, "Spans and common inputs", "exterior.substitute", "AppSubmodular.submodular", "Computes signed minors and spanning substitutions. Lean proves invariance, the grouped coefficient, the direct sum and triangular formulas and submodularity under the spanning hypothesis."),
-    statement("B.4", "Lemma", 100, "Common segments", "exterior.Bases.scoredLine", null, "Computes the one-dimensional integral with scores."),
-    statement("B.5", "Lemma", 100, "Scalar formula", "exterior.rankOnePair", null, "Computes the rank-one pair specialization in natural logarithms."),
+    statement("B.4", "Lemma", 100, "Common segments", "exterior.Bases.scoredLine", "AppScoredSegment.common_segment", "Computes the scored line integral. Lean proves the common-segment and common-zonotope formulas for conic prices on spanning families."),
+    statement("B.5", "Lemma", 100, "Scalar formula", "exterior.rankOnePair", "AppPairPrice.pair_price", "Computes the rank-one formula. Lean identifies every two-column sector with a binomial wire over any field."),
     statement("B.6", "Proposition", 102, "Lifting the scalar formula", "exterior.Bases.scored", null, "Estimates higher-dimensional integrals. General lifting remains open."),
 };
 

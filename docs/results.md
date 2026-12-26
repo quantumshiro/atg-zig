@@ -148,7 +148,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`smooth`](../verify/AtgCheck/RouteExecution.lean) | Checks entries, costs and ranks. Lean derives both Laurent families for valid controller and follower programs. The certificate uses the geometry and size bounds of the routed family. |
+| Lemma 17.1 p.87 | Two-phase circuit bound | [`circuit.inspectComplete`](../src/circuit.zig) | [`two_phase`](../verify/AtgCheck/RouteFinite.lean) | Checks finite circuits. Lean constructs schedules, physical placements, wire lengths and polynomial certificates from the original products for both phases, given the finite size, spacing, rank, radix and discrepancy bounds. |
 
 ## Appendix A
 
@@ -167,6 +167,6 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 | Theorem B.1 p.97 | Scored exterior powers | [`exterior.finiteMaximum`](../src/exterior.zig) | — | Enumerates finite maxima and estimates the integral for supplied scores. |
 | Lemma B.2 p.98 | Finite-length error | [`exterior.finiteGap`](../src/exterior.zig) | [`finite_length`](../verify/AtgCheck/AppBlockLimit.lean) | Evaluates the finite gap. Lean proves convergence, attainment and the logarithmic finite-length error for nonzero one-color tables, including signed determinant sectors. |
 | Lemma B.3 p.99 | Spans and common inputs | [`exterior.substitute`](../src/exterior.zig) | [`submodular`](../verify/AtgCheck/AppSubmodular.lean) | Computes signed minors and spanning substitutions. Lean proves invariance, the grouped coefficient, the direct sum and triangular formulas and submodularity under the spanning hypothesis. |
-| Lemma B.4 p.100 | Common segments | [`exterior.Bases.scoredLine`](../src/exterior.zig) | — | Computes the one-dimensional integral with scores. |
-| Lemma B.5 p.100 | Scalar formula | [`exterior.rankOnePair`](../src/exterior.zig) | — | Computes the rank-one pair specialization in natural logarithms. |
+| Lemma B.4 p.100 | Common segments | [`exterior.Bases.scoredLine`](../src/exterior.zig) | [`common_segment`](../verify/AtgCheck/AppScoredSegment.lean) | Computes the scored line integral. Lean proves the common-segment and common-zonotope formulas for conic prices on spanning families. |
+| Lemma B.5 p.100 | Scalar formula | [`exterior.rankOnePair`](../src/exterior.zig) | [`pair_price`](../verify/AtgCheck/AppPairPrice.lean) | Computes the rank-one formula. Lean identifies every two-column sector with a binomial wire over any field. |
 | Proposition B.6 p.102 | Lifting the scalar formula | [`exterior.Bases.scored`](../src/exterior.zig) | — | Estimates higher-dimensional integrals. General lifting remains open. |

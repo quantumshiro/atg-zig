@@ -14,6 +14,9 @@ import AtgCheck.AppCone
 import AtgCheck.S16ArchSpecialize
 import AtgCheck.RouteExecution
 import AtgCheck.CosetMean
+import AtgCheck.RouteFinite
+import AtgCheck.AppPairPrice
+import AtgCheck.AppScoredZonotope
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
