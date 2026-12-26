@@ -41,6 +41,7 @@ import AtgCheck.AppScoredLineBasis
 import AtgCheck.ProbeTheorem
 import AtgCheck.StageDescent
 import AtgCheck.PlaneGap
+import AtgCheck.TaskTree
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
