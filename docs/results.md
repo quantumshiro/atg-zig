@@ -116,7 +116,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Theorem 12.1 p.55 | Probe-induced distance changes | [`potential.discrepancy`](../src/potential.zig) | [`distance_changes`](../verify/AtgCheck/ProbeTheorem.lean) | From exclusion of the next flat and rational p₀ > 1, selects dyadic parameters and proves a positive liminf. ProbeBuilt supplies layouts for arbitrary permutation sequences. |
+| Theorem 12.1 p.55 | Probe-induced distance changes | [`potential.discrepancy`](../src/potential.zig) | [`distance_changes`](../verify/AtgCheck/ProbeTheorem.lean) | Derives the positive lower limit from exclusion of the next flat and the distance hypotheses. ProbeAlgorithm proves it for the constructed greedy layout on all permutation sequences and bounds its control work. |
 
 ## Section 13
 
