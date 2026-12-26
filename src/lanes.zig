@@ -117,7 +117,7 @@ pub const Parameters = struct {
         return if (p.tight) 4 else 8;
     }
 };
-pub const Report = struct { exceptional_count: usize, centered_times_h2: U, tested: usize, shear_count: usize = 0, shear_peak: usize = 0 };
+pub const Report = struct { exceptional_count: usize, centered_times_h2: U, tested: usize, shear_count: usize = 0, shear_peak: usize = 0, relaxations: usize = 0 };
 pub const Plan = struct {
     allocator: Allocator,
     group_sizes: []usize,
@@ -195,6 +195,7 @@ pub fn choose(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters) !
     if (try mul(squares, l.data.len) > try mul(dx, dx)) return error.RmsTooHigh;
     // ν_v is the maximum over graph distances. Since 4d is a power of
     // two, taking the binary floor commutes with the relaxation.
+    var relaxations: usize = 0;
     var changed = true;
     while (changed) {
         changed = false;
@@ -203,6 +204,7 @@ pub fn choose(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters) !
                 const bound = @as(U, 4) * degree * sizes[u];
                 if (sizes[v] > bound) {
                     sizes[v] = @intCast(bound);
+                    relaxations += 1;
                     changed = true;
                 }
             }
@@ -250,7 +252,7 @@ pub fn choose(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters) !
                     break;
                 };
             }
-            return .{ .allocator = a, .group_sizes = sizes, .exceptional = exceptional, .transform = tr, .report = .{ .exceptional_count = bad, .centered_times_h2 = centered, .tested = tested, .shear_count = advice.count(), .shear_peak = advice.peak } };
+            return .{ .allocator = a, .group_sizes = sizes, .exceptional = exceptional, .transform = tr, .report = .{ .exceptional_count = bad, .centered_times_h2 = centered, .tested = tested, .shear_count = advice.count(), .shear_peak = advice.peak, .relaxations = relaxations } };
         }
     };
     return error.NoTransform;
@@ -355,6 +357,7 @@ pub fn audit(a: Allocator, g: energy.Layout, base_load: usize, p: Parameters, pl
     if (plan.report.tested == 0 or plan.report.shear_count != list.count() or plan.report.shear_peak != list.peak or
         ordinal / list.count() / p.high + 1 != tr.multiplier or ordinal / list.count() % p.high != tr.offset or
         try list.get(ordinal % list.count()) != tr.shear) return error.InvalidOrdinal;
+    if (plan.report.relaxations > g.bases * @as(usize, @ctz(p.r))) return error.InvalidGroup;
     const justified = try a.alloc(bool, g.bases);
     defer a.free(justified);
     @memset(justified, false);
@@ -442,4 +445,28 @@ test "recompute both simultaneous statistics and reject edited plans" {
         plan.report.tested += 1;
         try t.expectError(error.InvalidOrdinal, audit(a, graph, 1, p, plan));
     };
+}
+
+test "arc sweeps attain the same smoothed sizes from both directions" {
+    const a = std.testing.allocator;
+    const heavy = [_]usize{15} ** 64;
+    const zero = [_]usize{0} ** 64;
+    var edges: [32]energy.Arc = undefined;
+    for (&edges, 0..) |*e, i| e.* = .{ .from = i, .to = (i + 1) % 32, .shift = i, .widths = if (i == 0) &heavy else &zero };
+    const g = energy.Layout{ .lanes = 64, .bases = 32, .arcs = &edges };
+    const p = Parameters{ .reference = 4096, .d = 8, .r = 64, .high = 64, .tight = true };
+    for (0..2) |_| {
+        var plan = try choose(a, g, 1, p);
+        defer plan.deinit();
+        const s = try audit(a, g, 1, p, plan);
+        try std.testing.expectEqual(48, s.groups);
+        try std.testing.expectEqual(2, plan.report.relaxations);
+        try std.testing.expectEqual(0, plan.report.centered_times_h2);
+        for (plan.group_sizes, 0..) |t, i| try std.testing.expectEqual(@as(usize, switch (i) {
+            0, 1 => 8,
+            2, 31 => 32,
+            else => 64,
+        }), t);
+        std.mem.reverse(energy.Arc, &edges);
+    }
 }

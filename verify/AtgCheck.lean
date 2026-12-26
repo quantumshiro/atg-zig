@@ -17,6 +17,8 @@ import AtgCheck.CosetMean
 import AtgCheck.RouteFinite
 import AtgCheck.AppPairPrice
 import AtgCheck.AppScoredZonotope
+import AtgCheck.Displace
+import AtgCheck.S16PrimeObstruction
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

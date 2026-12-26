@@ -4,6 +4,12 @@
 
 The search checks (10.5) and both acceptance bounds on the actual loads, with the fractions cleared. The report gives the number of inspected triples, the number of shear choices, the maximum absolute unnormalized character sum and the number of exceptional bases. The value `centered_times_h2` is the centered sum of squares multiplied by the **square of the original number of lanes per base**.
 
+## Group sizes
+
+At degree $d$ and $R=2^r$, put $t_v=2^{r-b_v}$. Start with the least $b_v$ such that $\mu_v\le2^{b_v}x$. An arc from $v$ to $w$ allows either endpoint to raise its exponent to the other exponent minus $\log_2(4d)$. [RelaxBound](../verify/AtgCheck/RelaxBound.lean) bounds the total number of successful updates by $r|V|$ and [LaneSlope](../verify/AtgCheck/LaneSlope.lean) proves that every completed scan gives the same sizes. `Report.relaxations` counts successful changes during the arc sweeps.
+
+[SizeTotal](../verify/AtgCheck/SizeTotal.lean) sums a local inequality over the two ends of every edge. It gives $\sum_v 2^{b_v}\le6|V|$, which yields at most $6n/R$ groups. [BalancedLanes](../verify/AtgCheck/BalancedLanes.lean) combines the size selection with the two moment tests. [Displace](../verify/AtgCheck/Displace.lean) proves the translation rule for all old fields.
+
 ## Replay both tests
 
 Set `.tight = true` to require the stronger simultaneous bounds below. The default keeps the paper's factors 4 and 8. `lanes.audit` reconstructs the field and list, checks the ordinal of the chosen triple and walks the **original** lanes using the inverse map. It checks each size reduction, both quadratic tests and the exceptional flags. It verifies the selected triple without retesting any earlier triples.
