@@ -32,6 +32,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Verify number field transfer and local corrections | [Polynomial charts, sampling and traces](transfer.md) |
 | Check the cost of a two-phase circuit | [Finite and asymptotic circuit bounds](circuit.md) |
 | Compute cut ranks and Gaussian integrals of abelian codes | [Appendix A](appendix-a.md) |
+| Evaluate signed exterior powers and estimate their limiting score | [Appendix B](appendix-b.md) |
 | Look up a theorem, lemma or definition | [Results by number](results.md) |
 | Find the code for a paper equation | [Paper-to-code reference](coverage.md) |
 | Check a proof | [Verification scope](verification.md) · [Run Lean](../verify/README.md) |
