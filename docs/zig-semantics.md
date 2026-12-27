@@ -56,6 +56,11 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | isPrime | [Family.Trial.isPrime_correct](../verify/AtgCheck/ZigTrialPrime.lean) | Agreement with `Nat.Prime` on every u32 input within 32,767 loop iterations |
 | PrimeField.int, eql, add, sub, neg, mul | [Family.Residue](../verify/AtgCheck/ZigResidueArithmetic.lean) | Exact residues and equality on canonical representatives. Widening and reduction fit even at the upper limit of a u32 modulus. |
 | PrimeField.div | [Family.Residue.div_correct](../verify/AtgCheck/ZigResidueDivision.lean) | Exact division in `ZMod` for prime modulus and nonzero divisor, including modulus two. Zero takes the error branch. |
+| [Matrix.init, fromSlice, clone, identity](../verify/AtgCheck/ZigMatrixTheorems.lean) | `Dense.Mtx.matrix_init`, `matrix_from_slice`, `matrix_clone`, `matrix_identity` | A fresh, fully initialized matrix with the given dimensions, including zero rows or columns |
+| Matrix.deinit | [Dense.Mtx.deinit_correct](../verify/AtgCheck/ZigMatrixRelease.lean) | Releases the owned block, invalidates existing windows into it and poisons the receiver |
+| Matrix.row, get, set | [Dense.Mtx.row_correct](../verify/AtgCheck/ZigMatrixRow.lean), [matrix_get and matrix_set](../verify/AtgCheck/ZigMatrixStorage.lean) | Row windows retain the original allocation. Reads give the selected entry. A write updates that entry and preserves all others. |
+| Matrix.eql, transpose, submatrix, swapRows | [Dense.Mtx reindexing](../verify/AtgCheck/ZigMatrixReindex.lean) | Exact equality and agreement with transpose, arbitrary ordered row and column selections, and the row transposition of two indices |
+| Matrix.add, mul, kronecker | [Dense.Mtx products](../verify/AtgCheck/ZigMatrixProducts.lean) | Agreement with Mathlib matrix addition, multiplication and Kronecker product. Success preserves both inputs. A failed arithmetic operation frees the output. |
 
 ## Reading a theorem
 
@@ -85,7 +90,7 @@ The first two numeric arguments to `run` are the bit width of `usize` and the lo
 
 - The width is positive. The binomial and multinomial proofs use widths at most 64. The model represents unsigned values by naturals. `Fits p x` means `x < 2^p`. Several theorems extend to larger natural inputs than the source type admits.
 - Slice and range iteration are structurally finite. Only `while` consumes a budget. For `decode` the length of the dimensions suffices. For `gcd` the proof bounds the required iterations by twice the operand width. For `subset` the ambient size `n` suffices. For `nextSubset` the length of the subset suffices. These bounds hold for every larger budget too.
-- A caller provides live slices with representable lengths and values. The immutable inputs and writable output use disjoint storage. A writable slot can start uninitialized. Allocation is modeled by an explicit success bit for the one fresh buffer. The model drops the private array on failure and returns its contents on success.
+- A caller provides live slices with representable lengths and values. The immutable inputs and writable output use disjoint storage. A writable slot can start uninitialized. The layout routines model allocation by an explicit success bit for the one fresh buffer. The model drops the private array on failure and returns its contents on success.
 - Linked calls use the callee's own evaluator. For example, `CheckSet.link` connects `permutation` to `checkSet` and `contains`, and `Choose.link` connects `multinomial` to `binomial`. Other imports do not affect these theorems.
 
 ## Exact fractions
@@ -126,6 +131,16 @@ The [height theorem](../verify/AtgCheck/ZigDyadBound.lean) says that `heightValu
 The [factory checks](../verify/AtgCheck/ZigGenericKernel.lean) cover the compile-time parameters, aliases, declarations preceding the returned struct, its constants and fields, and all matched methods. The interpreter retains the branches for floating-point and complex arithmetic as closed syntax. Those branches would trap if evaluated. The proofs exclude them for each exact specialization. `Ops.abs`, real and complex arithmetic, and conversions to floating point remain outside the claim.
 
 For `Ops.pow`, the `usize` bit width suffices as the iteration budget. The rational methods additionally need 512 iterations for their gcd calls. The prime-field proof requires a word width of at least 32. [Residue.accepted_iff](../verify/AtgCheck/ZigResidueOps.lean) connects the trial loop to the field laws, using 32,767 iterations for the compile-time predicate. The source trace checks the requested compiler branch quota. The theorem counts loop iterations in the interpreter and makes no claim about Zig's internal quota accounting.
+
+## Dense matrices
+
+[Dense.Mtx.specializations](../verify/AtgCheck/ZigMatrices.lean) applies the four exact arithmetic proofs to the [matrix methods](../verify/AtgCheck/ZigMatrixTheorems.lean). The mathematical representation of an $m$ by $n$ array is a Mathlib `Matrix (Fin m) (Fin n) R`. For the Kronecker product the second matrix's index moves fastest in both axes. [The reindexing proof](../verify/AtgCheck/ZigMatrixFinite.lean) identifies those two indices with `finProdFinEquiv`.
+
+[Heap](../verify/AtgCheck/ZigDenseHeap.lean) assigns a logical identifier to each allocation. A slice records its identifier, offset and length. Access checks the allocation's lifetime, element type and bounds. Uninitialized slots are explicit. An arbitrary allocation policy can refuse storage, and a zero-length request always succeeds. Deallocation checks the owner and requires a complete allocation. The [frame rules](../verify/AtgCheck/ZigDenseOutcome.lean) distinguish leaving every existing block intact, returning a fresh allocation, and releasing all temporaries on error. The [interpreter](../verify/AtgCheck/ZigDenseEval.lean) executes the loops with the source's pointer captures, early returns and deferred cleanup.
+
+For example, `mul` accumulates into a zero-initialized row. Whenever the left entry is zero the program skips an entire row of the right matrix. [The loop proof](../verify/AtgCheck/ZigMatrixMultiply.lean) accounts for that branch and checks that the partial dot products still agree. Overflow may interrupt a bounded scalar calculation even if the final mathematical value would fit. Over a prime field, [Computes.total](../verify/AtgCheck/ZigMatrixFinite.lean) gives a result whenever the dimensions agree, the output size fits and the allocator grants storage.
+
+The factory trace includes the declarations of nested result types. Its equality alone makes no execution claim about their nested methods or Gaussian elimination.
 
 ## Element pointers and lowering
 

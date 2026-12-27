@@ -39,9 +39,12 @@ pub fn emit(a: Allocator, w: *Writer) !void {
         .{ .name = "nextSubset", .proof = "NextSubset", .pointer = true },
     });
     try checkScalars(a, w);
+    try checkMatrix(a, w);
     try w.writeAll(
         \\theorem exact_ops : Family.Specializations := Family.specializations
         \\#print axioms exact_ops
+        \\theorem exact_matrices : Dense.Mtx.Specializations := Dense.Mtx.specializations
+        \\#print axioms exact_matrices
         \\theorem round_trips : Inverses Kernels.encode Kernels.decode := AtgCheck.Zig.inverse
         \\theorem color_splice : Sign.Splice Kernels.splitSign := Sign.splice_correct
         \\theorem subset_order : Combinations.Bijection Kernels.subsetIndex Kernels.subset := Combinations.source_order
@@ -99,6 +102,18 @@ fn checkScalars(a: Allocator, w: *Writer) !void {
     try factory(w, doc, "Family", "Ops", "Ops", &.{ "fromInt", "eql", "check", "add", "sub", "neg", "mul", "div", "pow", "conj" });
     try factory(w, doc, "Family", "PrimeField", "Residue", &.{ "int", "eql", "add", "sub", "neg", "mul", "div" });
     try factory(w, doc, "Family", null, "Trial", &.{"isPrime"});
+}
+
+fn checkMatrix(a: Allocator, w: *Writer) !void {
+    var doc = try Document.parse(a, sources.matrix);
+    defer doc.deinit();
+    try w.writeAll("theorem imports_matrix : Dense.MatrixImports");
+    for ([_][]const u8{ "std", "math", "alg", "Allocator" }) |name| {
+        try w.writeAll("\n    ");
+        try doc.write(w, try doc.root(name));
+    }
+    try w.writeAll(" := ⟨rfl,rfl,rfl,rfl⟩\n");
+    try factory(w, doc, "Dense", "Matrix", "Mtx", &.{ "init", "fromSlice", "clone", "deinit", "row", "get", "set", "eql", "identity", "transpose", "submatrix", "swapRows", "add", "mul", "kronecker" });
 }
 
 fn factory(w: *Writer, doc: Document, language: []const u8, maker: ?[]const u8, scope: []const u8, methods: []const []const u8) !void {
