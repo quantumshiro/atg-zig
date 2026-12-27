@@ -40,11 +40,14 @@ pub fn emit(a: Allocator, w: *Writer) !void {
     });
     try checkScalars(a, w);
     try checkMatrix(a, w);
+    try checkTensor(a, w);
     try w.writeAll(
         \\theorem exact_ops : Family.Specializations := Family.specializations
         \\#print axioms exact_ops
         \\theorem exact_matrices : Dense.Mtx.Specializations := Dense.Mtx.specializations
         \\#print axioms exact_matrices
+        \\theorem exact_tensors : Dense.Ten.Specializations := Dense.Ten.specializations
+        \\#print axioms exact_tensors
         \\theorem round_trips : Inverses Kernels.encode Kernels.decode := AtgCheck.Zig.inverse
         \\theorem color_splice : Sign.Splice Kernels.splitSign := Sign.splice_correct
         \\theorem subset_order : Combinations.Bijection Kernels.subsetIndex Kernels.subset := Combinations.source_order
@@ -114,6 +117,18 @@ fn checkMatrix(a: Allocator, w: *Writer) !void {
     }
     try w.writeAll(" := ⟨rfl,rfl,rfl,rfl⟩\n");
     try factory(w, doc, "Dense", "Matrix", "Mtx", &.{ "init", "fromSlice", "clone", "deinit", "row", "get", "set", "eql", "identity", "transpose", "submatrix", "swapRows", "add", "mul", "kronecker" });
+}
+
+fn checkTensor(a: Allocator, w: *Writer) !void {
+    var doc = try Document.parse(a, sources.tensor);
+    defer doc.deinit();
+    try w.writeAll("theorem imports_tensor : Dense.TensorImports");
+    for ([_][]const u8{ "std", "math", "alg", "Allocator", "layout", "Matrix" }) |name| {
+        try w.writeAll("\n    ");
+        try doc.write(w, try doc.root(name));
+    }
+    try w.writeAll(" := ⟨⟨rfl,rfl,rfl,rfl⟩,rfl,rfl⟩\n");
+    try factory(w, doc, "Dense", "Tensor", "Ten", &.{ "init", "fromSlice", "clone", "deinit", "get", "set", "sameShape", "eql", "supportSize", "scale", "add", "sub", "combine", "inner" });
 }
 
 fn factory(w: *Writer, doc: Document, language: []const u8, maker: ?[]const u8, scope: []const u8, methods: []const []const u8) !void {

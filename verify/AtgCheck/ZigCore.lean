@@ -15,6 +15,7 @@ import AtgCheck.ZigScalarRoundTrips
 import AtgCheck.ZigRoundTransfer
 import AtgCheck.ZigFamilies
 import AtgCheck.ZigMatrices
+import AtgCheck.ZigTensors
 
 /-! Public interface for the first source-level kernels. The fresh
 Zig output supplies only the token traces. Its proof obligations

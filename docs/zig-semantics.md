@@ -61,6 +61,12 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | Matrix.row, get, set | [Dense.Mtx.row_correct](../verify/AtgCheck/ZigMatrixRow.lean), [matrix_get and matrix_set](../verify/AtgCheck/ZigMatrixStorage.lean) | Row windows retain the original allocation. Reads give the selected entry. A write updates that entry and preserves all others. |
 | Matrix.eql, transpose, submatrix, swapRows | [Dense.Mtx reindexing](../verify/AtgCheck/ZigMatrixReindex.lean) | Exact equality and agreement with transpose, arbitrary ordered row and column selections, and the row transposition of two indices |
 | Matrix.add, mul, kronecker | [Dense.Mtx products](../verify/AtgCheck/ZigMatrixProducts.lean) | Agreement with Mathlib matrix addition, multiplication and Kronecker product. Success preserves both inputs. A failed arithmetic operation frees the output. |
+| [Tensor.init, fromSlice, clone, deinit](../verify/AtgCheck/ZigTensorInit.lean) | [Dense.Ten storage](../verify/AtgCheck/ZigTensorStorage.lean), [deinit_correct](../verify/AtgCheck/ZigTensorRelease.lean) | Independent shape and data blocks, ordered error checks, cleanup of both blocks and invalidation of the receiver |
+| Tensor.get, set | [Dense.Ten access](../verify/AtgCheck/ZigTensorAccess.lean) | Every coordinate tuple, including length mismatches and out-of-range indices. With a valid shape these checks never overflow. |
+| Tensor.sameShape, eql | [Dense.Ten equality](../verify/AtgCheck/ZigTensorEquality.lean) | Shape rejection precedes entry reads. Tensors on the same format compare as functions on all coordinates. |
+| Tensor.supportSize | [Dense.Ten.supportSize_correct](../verify/AtgCheck/ZigTensorSupport.lean) | Cardinality of the nonzero support. The counter fits at every iteration. |
+| Tensor.scale, add, sub, combine | [Dense.Ten arithmetic](../verify/AtgCheck/ZigTensorArithmetic.lean) | Pointwise right multiplication, addition and subtraction. The unselected branch cannot raise an error. |
+| Tensor.inner | [Dense.Ten.inner_correct](../verify/AtgCheck/ZigTensorInner.lean) | Sum of the entrywise products after applying conjugation to each left argument, or a declared arithmetic failure |
 
 ## Reading a theorem
 
@@ -141,6 +147,14 @@ For `Ops.pow`, the `usize` bit width suffices as the iteration budget. The ratio
 For example, `mul` accumulates into a zero-initialized row. Whenever the left entry is zero the program skips an entire row of the right matrix. [The loop proof](../verify/AtgCheck/ZigMatrixMultiply.lean) accounts for that branch and checks that the partial dot products still agree. Overflow may interrupt a bounded scalar calculation even if the final mathematical value would fit. Over a prime field, [Computes.total](../verify/AtgCheck/ZigMatrixFinite.lean) gives a result whenever the dimensions agree, the output size fits and the allocator grants storage.
 
 The factory trace includes the declarations of nested result types. Its equality alone makes no execution claim about their nested methods or Gaussian elimination.
+
+## Dense tensors
+
+The dimensions $d_0,\ldots,d_{n-1}$ describe a function on $\prod_i \mathrm{Fin}(d_i)$. [Coord.sites](../verify/AtgCheck/ZigTensorLayout.lean) builds an OpenAI [Layout](../verify/vendor/openai/OAI/NumberTheory/Transcendence/Tensor/Layout.lean) with one site per leg. [Coord.order](../verify/AtgCheck/ZigTensorIndex.lean) gives the equivalence with linear indices, and both directions respect the site's equality relation. The equivalence and source decoder agree on every stored position. The empty list gives the scalar format with one slot.
+
+[Dense.Ten.specializations](../verify/AtgCheck/ZigTensors.lean) applies the exact arithmetic theorems to finite tensor operations. [InnerLaw](../verify/AtgCheck/ZigTensorInnerLoop.lean) also allows a general represented conjugation. The four exact scalar implementations use the identity. Floating-point and complex arithmetic still require their own laws.
+
+Each constructor duplicates the shape before allocating data. If the second allocation fails, the private shape copy is freed. [Code.frame](../verify/AtgCheck/ZigDenseLocals.lean) checks whether execution preserves a variable before [moving its release](../verify/AtgCheck/ZigDenseDeferred.lean) past the body of a scope. The [ownership theorem](../verify/AtgCheck/ZigTensorOwnership.lean) allows arbitrary internal temporaries. A successful tensor creation leaves only its two fresh blocks live, and an error restores all caller-owned storage.
 
 ## Element pointers and lowering
 
