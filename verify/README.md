@@ -2,7 +2,7 @@
 
 [From cube exclusion to self-application](../docs/pipeline.md) lists the hypotheses of `Bridge.conditional` and `Bridge.extend` and distinguishes the uniform proofs from the finite Zig cases.
 
-[Constructing Supply and Install](../docs/platform.md) explains `Platform.from_gap` and includes instructions for the two examples that test its scope.
+[Constructing Supply and Install](../docs/platform.md) explains the OpenAI trace compiler, the numerical RAM reductions, the physical obligations and their regression tests.
 
 ## Run the checks
 

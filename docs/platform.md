@@ -2,12 +2,22 @@
 
 [`Platform.from_gap`](../verify/AtgCheck/PlatformCompile.lean) chooses one routing kit using the squared cube gap. Given the local data below, it constructs `Supply` and `Install` on the same board, obtains a compressed successor in that board's archive and proves the [size, price and self-application bounds](pipeline.md#accounting-across-heights). The theorem fixes the scale threshold before quantifying over platforms.
 
-**The construction is conditional.** Neither the gap nor the numeric size of a graph currently produces the local data. The proof uses classical choices of witnesses. It does not implement a Zig algorithm to find a machine or a second compression from the gap.
+**Two different models are involved.** [The OpenAI compiler](#witnesses-in-the-openai-model) produces both stages from the gap for its own worker and graph types. For the RAM board in this repository, Lean generates the scalar reductions and the truth tables for specified observations. It still needs physical calls and deployment information. Both constructions use classical choice. They give no Zig runtime bound for finding witnesses.
 
 | Lean input | What it must contain | What Lean constructs |
 |---|---|---|
 | `Platform.Sources` | One `Machine` per eligible starting graph, with a single initial compression and a local transition for each enabled height | A coherent sequence of signed stages, the discarded tensor restrictions, cumulative gate and bit bounds, and `Platform.Supply` |
 | `Platform.Targets` | One `Dispatch.Second` for each stored successor satisfying `Fits` | The reduction for all short exteriors, worker assignments, tape permutations, a bounded interpreter and `Platform.Install` |
+
+## Witnesses in the OpenAI model
+
+[Acceleration.compile](../verify/AtgCheck/PlatformWitness.lean) takes $k\ge 2$ and `Mesh.Gap (k+1) g`. It provides a compiler at all sufficiently large OpenAI scales in the nested order $M,R_0,R,dS$. `cofinal` gives a scale with $dS$ above any requested minimum. The proof uses the intermediate construction lemmas directly. It never invokes the final flat theorem to eliminate the gap.
+
+- [Builder.stream](../verify/AtgCheck/PlatformTrace.lean) starts with any taggable worker and partition. The trace contains a signed block representation and a spliced grid at each step. Its type forces the next input to be the previous compiled output. `Trace.correct` proves the accumulated error, price and denominator bounds on that same trace.
+- [Cycle.roster](../verify/AtgCheck/PlatformRoster.lean) builds tasks, a dictionary key and a worker plan for every prepared graph. For any contributing roster, `RosterProof.route` gives the unique assignment transcript, balanced load, collision-free seats and sockets, the local job keys and the exact input addresses. One placement works for every exterior.
+- [Compiler.loop](../verify/AtgCheck/PlatformWitness.lean) feeds the test of that same fast circuit to the second compiler and loads the resulting plan into its own test. `Loop.cancel` proves the return-rail estimate with precision $rE$.
+
+OpenAI uses `Scale.Taggable`, `Scale.Prepared` and `Scale.Plan`. The local predicates quantify over `Board.Archive`, `Platform.Machine` and `Dispatch.Second`. In particular, a table lookup at an exterior coordinate is a mathematical function. A local RAM program needs addresses and a cost bound for obtaining its value.
 
 ## Signed transitions
 
@@ -17,9 +27,21 @@
 2. [`Patch.connect`](../verify/AtgCheck/PlatformSplice.lean) contracts the translated cells with binary wires and local factors. The sign check includes the descriptor selector. The proof sums the edge lengths on each rail and derives the tensor restriction used by `Protocol.descend`. One patch works across the discarded settings of the same descriptor.
 3. `Machine.tally` bounds the final cost by adding the initial charge and each local increment. After $i$ transitions the occupied bit count grows by at most $iL(n+1)$. The final graph must exist in the archive with the specified values and within both counts.
 
-The unresolved step is to synthesize the initial signed compression and each call, including its local pin maps, length estimates, catalyst counts, shifts and graph storage, for the full family of input graphs. `Enabled` provides the routing policy. A transition still has to implement that policy.
+[Display.rational and Display.launch](../verify/AtgCheck/PlatformNumerical.lean) now supply the scalar initial reduction for every archive entry, including the boot network. [Platform.sources](../verify/AtgCheck/PlatformItinerary.lean) converts a sequence of physical calls starting from this value into a machine with generated states and cumulative counters. The unresolved step is realizing that sequence within the budget, including the pin maps, length estimates, catalysts, shifts and graph storage. `Enabled` provides the routing policy. A transition still has to implement that policy.
 
 ## The second compression
+
+[Dispatch.universal](../verify/AtgCheck/PlatformNumerical.lean) supplies a bounded catalog and substitution paths for every stored graph at sufficiently large scales. It works for arbitrary finite port and input types. The same parameters cover every allowed exterior, including repeated ports.
+
+The [dyadic reduction](../verify/AtgCheck/PlatformDyadic.lean) writes the signed numerator $v$ at denominator $2^R$ as
+
+$$
+2^{-R}v=2^{-R}(v\bmod 2^{R+2z})+2^{2z}\left\lfloor v/2^{R+2z}\right\rfloor .
+$$
+
+Two weighted paths in one round retain the residue and remove the high multiple. For launch, $R=V^3$ and $z=2048E$. For the second pass, $R=V^4$ absorbs every old shift and $z=20E$. The [catalog](../verify/AtgCheck/PlatformPaths.lean) indexes a residue bit and an old exponent with $8h+4$ bits. Each [unary task](../verify/AtgCheck/PlatformBit.lean) has zero internal message bits. Its external input is a digit of the graph value. Forming this digit can be expensive. The proof bounds the catalog header and internal traffic, leaving the cost of computing the digit to the physical implementation. The substitution parameters use a finite maximum of branch weights, with no uniform bound on that maximum.
+
+[BitTask.gate_iff](../verify/AtgCheck/PlatformReadout.lean) constructs a three-pin truth table whenever equal observed triples require equal results. [Link.Projection.possible](../verify/AtgCheck/PlatformGuards.lean) characterizes when a conjunction of checks recognizes the old reports. Each invalid word must have a projection that no valid word shares. [Platform.targets](../verify/AtgCheck/PlatformSynthesis.lean) then constructs `Dispatch.Second` from a placement, addresses, these separation and readability conditions, and agreement of the generated schedules across sources. This particular compiler is sufficient. Other implementations could use more gates or different task catalogs.
 
 [`Passes.combine`](../verify/AtgCheck/PlatformBatch.lean) takes substitution paths for a single old exponent, port and output coordinate at a time. Every branch uses the same round parameters. If a round allows $M$ total absolute weight and there are at most $2^b$ exterior pairs, a per-branch cap $C$ with $2^b C\le M$ suffices. The proof reindexes all paths and preserves multiplicity even when two old pairs agree on every pin.
 
@@ -27,21 +49,30 @@ The unresolved step is to synthesize the initial signed compression and each cal
 
 [`Dispatch.eventual`](../verify/AtgCheck/PlatformAllocation.lean) uses the allocation theorem for job tables satisfying `Budget.Caps`. Each retained setting gets an assignment before reading any source or witness. [`Dispatch.transfer`](../verify/AtgCheck/PlatformTape.lean) turns the interval assignment into a permutation of the full bit tape. `owners` and `copies` verify the endpoints and the bit carried at a given offset. For a worker with $r$ local tables the compiler reserves $412r+12$ commands and $412r+11$ steps.
 
+[Bank.layout](../verify/AtgCheck/PlatformRails.lean) generates the identity branch on a board with a new rail input map. For any $m$ with $Tm\ge E$, it assigns the $E$ axes to distinct worker slots, using two pins per slot. `Bank.mapped` verifies both reads for every source and tape. The generated schedule uses exactly $2E$ equality checks in total and at most $2m$ per worker. Hence $824m+12$ command slots and $824m+11$ steps per worker suffice for this branch. The remaining loads, chip bounds and job checks are separate. Changing the input map also changes the boot network, so the source proof must use the new board.
+
 [`Second.install`](../verify/AtgCheck/PlatformInstall.lean) builds the script, plan and controller from these choices. Its inputs still include the task catalog, per-port paths, message bounds, rail addresses, a local rule list for each assignment, charges against the job table and proofs for the report fields and each job. The same instruction list must realize those checks for every source. The board must have sufficient command, clock and address capacity. The `Chip` conditions are lower bounds on available resources. They do not prove an upper bound on the cost of constructing the board itself.
 
 ## Why the platform matters
 
-The [archive interface](../verify/AtgCheck/FeedbackBridgeArchive.lean) permits arbitrary state types. The [board interface](../verify/AtgCheck/FeedbackBridgeBoard.lean) requires only a positive command count. Two [checked examples](../verify/Examples/PlatformLimits.lean) show what can go wrong.
+The [archive interface](../verify/AtgCheck/FeedbackBridgeArchive.lean) permits arbitrary state types. The [board interface](../verify/AtgCheck/FeedbackBridgeBoard.lean) requires only a positive command count. The [checked examples](../verify/Examples/PlatformLimits.lean) isolate storage, command capacity and input visibility.
 
-- `noStorage` keeps the board and replaces the successor type with the empty type. At a positive scale with $\epsilon<A$ and the stated routing and threshold hypotheses, `Supply` would produce a successor smaller than the initial graph. Such an archive has no successor.
-- `tooSmall` gives the board a single command slot and stores a zero graph. At all sufficiently large scales that graph fits the size and replication bounds. Every available controller engine needs at least 12 command slots. Consequently `Install` fails.
+- `noStorage` keeps the board and replaces the successor type with the empty type. At a positive scale with $\epsilon<A$ and the stated routing and threshold hypotheses, `Supply` would produce a successor smaller than the initial graph. Such an archive has no successor. `noSources` rules out the local machine family on that archive.
+- `tooSmall` gives the board a single command slot and stores a zero graph. At all sufficiently large scales that graph fits the size and replication bounds. Every available controller engine needs at least 12 command slots. Consequently `Install` fails. More generally, `noTargets` rules out `Targets` on the zero-graph archive whenever the positive per-worker command count satisfies $T\cdot\mathrm{commands}\le B$.
+- `disconnected` keeps the ROM and clock and makes every rail input constant. Two distinct frame letters then have identical observations, so the required injective encoding cannot be read for any fitting graph.
 
-These examples rule out a uniform constructor for arbitrary archives and boards under the indicated operational assumptions. They leave open the existence of a suitable family of platforms for the paper's conditional argument.
+`counterexamples_from_gap` selects a routing kit from the gap. At the same sufficiently large scales, every platform can be modified to give an empty archive where `Sources` fails and a disconnected zero-graph board where `Targets` fails for any positive command count. This uses the scale alignment and $\epsilon<A$. It needs no Section 15 price hypothesis. The examples concern universal quantification over hardware. They do not rule out a construction that chooses its own hardware.
+
+Two further checks concern the full family.
+
+- [Platform.target_capacity](../verify/AtgCheck/PlatformCapacity.lean) counts the current unrolled identity branch. With a fitting successor, `Targets` forces at least $824E+12T$ total command slots and $824E+11T$ total clock steps. This exceeds the auxiliary allowance $B$ on aligned scales. The existing `Chip` uses that allowance as a lower bound. Imposing it as an upper bound on all ROM would rule out this compiler.
+- [Platform.blocked and boundary_from_gap](../verify/AtgCheck/PlatformBoundary.lean) use the Section 15 obstruction. Assume a current rational price, the width margin, slow descriptor growth, aligned parameters and $\epsilon<A$. The gap gives a routing kit. For sufficiently large scales and every pass count above the chosen threshold, either some eligible input has no machine or a fitting successor has a bounded numerical reduction but no installation. If `Sources` holds, the latter successor is produced by descent with its saving bound. This is the contradiction step of the conditional argument. It does not establish that a gap can occur or that an appropriate physical construction follows from it.
 
 Run `zig build verify-negative` for the main theorem and its axiom audit. With the [Lake dependencies](../verify/README.md) installed, check the examples separately.
 
 ```sh
 cd verify
-lake build AtgCheck.PlatformCompile
+lake build AtgCheck.PlatformBoundary AtgCheck.PlatformWitness AtgCheck.PlatformRails
 lake env lean -DautoImplicit=false -DwarningAsError=true Examples/PlatformLimits.lean
+lake env lean -DautoImplicit=false -DwarningAsError=true Examples/PlatformChecks.lean
 ```

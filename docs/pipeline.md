@@ -1,12 +1,12 @@
 # From cube exclusion to self-application
 
-The conditional argument in Sections 10–15 uses a single set of routing parameters across increasingly large instances. [`Platform.from_gap`](platform.md) chooses those parameters and derives `Supply` and `Install` given the local data below. The proof works with a hypothetical obstruction to a flat in dimension $k+1$.
+The conditional argument in Sections 10–15 uses a single set of routing parameters across increasingly large instances. [`Platform.from_gap`](platform.md) chooses those parameters and derives `Supply` and `Install` given the local data below. The proof works with a hypothetical obstruction to a flat in dimension $k+1$. [OpenAI’s worker model](platform.md#witnesses-in-the-openai-model) admits a direct trace and deployment construction under that hypothesis for $k\ge 2$. Its parameters and graph types differ from those of the RAM board below.
 
 | Question | What the library establishes | What the caller or a further proof must provide |
 |---|---|---|
 | How do tags become switch settings? | A valid partial matching extends to a permutation in each switch group. One geometric policy handles all tag permutations at every sufficiently large height. | Zig takes the exponent $W$ and the requested permutation. Lean's existence proof gives no computable threshold for choosing $W$ from a gap. |
-| How much does the descent cost? | A uniform bound of $e h^\epsilon$ including switches, a common precision bound and a strict correction saving, assuming the local construction. | `Platform.Sources` must provide the first compression, the physical pin maps and the local cost increments for each eligible graph. |
-| How does the controller run on itself? | Compilation from signed local rules, correctness for every source word, then the exact identity $Z=I+F$ on the program itself. | `Platform.Targets` must provide the second compression, capped job tables and readable rules for every eligible successor. |
+| How much does the descent cost? | A uniform bound of $e h^\epsilon$ including switches, a common precision bound and a strict correction saving, assuming the local construction. | The scalar launch is generated. Physical calls, pin maps, costs and archive storage remain to be constructed for each eligible graph. |
+| How does the controller run on itself? | Compilation from signed local rules, correctness for every source word, then the exact identity $Z=I+F$ on the program itself. | The numerical pass is generated. Placement, readable pins, report separation and a common schedule are still required. |
 
 ## From tags to switches
 

@@ -87,6 +87,9 @@ import AtgCheck.FeedbackBridgeSupport
 import AtgCheck.FeedbackBridgeInduction
 import AtgCheck.FeedbackBridgePins
 import AtgCheck.PlatformCompile
+import AtgCheck.PlatformWitness
+import AtgCheck.PlatformBoundary
+import AtgCheck.PlatformRails
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
