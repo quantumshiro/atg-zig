@@ -4,6 +4,8 @@
 
 ## Start with a graph
 
+To start from signed tables, [compile a replicated graph](factor-source.md) using `source.compile` or `source.fromProgram`.
+
 Use [`fromLayout`](../src/factor_graph.zig) with an `energy.Layout` and a `tasks.grouped.Input`. For each position, order its arguments as follows.
 
 1. Put the open bits first, in leg and then bit order.
