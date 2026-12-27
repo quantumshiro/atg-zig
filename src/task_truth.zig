@@ -85,6 +85,14 @@ pub const Builder = struct {
         } });
     }
 
+    /// Prepend an enable bit. With a false bit the value is one.
+    pub fn masked(b: *Builder, n: usize, data: []const i8) !usize {
+        const start = b.nodes.items.len;
+        errdefer b.nodes.shrinkRetainingCapacity(start);
+        if (n >= @bitSizeOf(usize) or data.len != @as(usize, 1) << @intCast(n)) return error.InvalidShape;
+        return b.enabled(n, data);
+    }
+
     pub fn table(b: *Builder, n: usize, data: []const i8) !usize {
         const start = b.nodes.items.len;
         errdefer b.nodes.shrinkRetainingCapacity(start);

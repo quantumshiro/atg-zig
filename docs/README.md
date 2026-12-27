@@ -22,6 +22,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Compile a signed RAM with exact permutations | [Tagged sorting and the uniform circuit](tag-ram.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Pack and replace six-point wire groups | [Rational grids, slots and energy](shrink.md) |
+| Construct six local maps and sum the ordered term choices | [Six-point values](motif.md) |
 | Compile histograms and digit reports over all graph blocks | [Six-point reports](shrink-reports.md) |
 | Derive a fixed-degree family from cube exclusion | [Poincaré graphs](poincare.md) |
 | Track the load of repeated wire substitutions | [Contributor lists and excess loads](dose.md) |

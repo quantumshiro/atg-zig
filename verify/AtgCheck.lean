@@ -65,6 +65,7 @@ import AtgCheck.IslandReduction
 import AtgCheck.TagRouteWiring
 import AtgCheck.TaskTruth
 import AtgCheck.TagRouteRam
+import AtgCheck.MotifPin
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

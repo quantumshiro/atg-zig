@@ -72,6 +72,7 @@ pub const shrink_reports = @import("shrink_reports.zig");
 pub const restore = @import("restore.zig");
 pub const grid = @import("grid.zig");
 pub const histogram = @import("histogram.zig");
+pub const motif = @import("motif.zig");
 pub const dose = @import("dose.zig");
 pub const lanes = @import("lanes.zig");
 pub const load_reports = @import("load_reports.zig");

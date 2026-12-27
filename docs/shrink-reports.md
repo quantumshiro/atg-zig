@@ -4,7 +4,7 @@
 
 ## Compile a small example
 
-A single bit enters a regular graph. Its rounded direction is either the AB or CD axis. The two catalogs below are identical. This example tests widths and accounting. A tensor substitution also needs [local maps and their identities](templates.md).
+A single bit enters a regular graph. Its rounded direction is either the AB or CD axis. The two catalogs below are identical. This example tests widths and accounting. A tensor substitution also needs [local maps and their identities](motif.md).
 
 ```zig
 const std = @import("std");
@@ -84,6 +84,6 @@ The global procedure checks the two weighted cutoffs separately. At an occurrenc
 
 [HistogramFields](../verify/AtgCheck/HistogramFields.lean) proves the selector encoding injective. [HistogramSix](../verify/AtgCheck/HistogramSix.lean) proves that the eight agreements on the six sites force one common ordering, counted once after both cutoffs. [HistogramSummary](../verify/AtgCheck/HistogramSummary.lean) checks the scalar and width formulas. [ShrinkGlobal](../verify/AtgCheck/ShrinkGlobal.lean) proves that summing integer costs over blocks chooses the cheaper placement in the real energy bound. The [generated example](../tools/shrink_cases.zig) checks a mixed selector against Lean.
 
-These results assume the catalog and histogram choices are supplied. The interface checks their accounting and compiles the layout. It does not search for a spectral point or construct a universal catalog of ternary maps.
+[Six-point values](motif.md) constructs finite catalogs, enumerates histograms and compiles the actual local maps. Use a checked book’s `menu` for the width pass. The cost bound still has to hold for the chosen catalog.
 
 [Public load checks](load-reports.md) · [Bounded tasks](tasks.md) · [Documentation](README.md)
