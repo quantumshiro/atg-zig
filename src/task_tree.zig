@@ -394,6 +394,14 @@ pub const Dictionary = struct {
         return if (at) |i| d.vertices[i].answer orelse 0 else 0;
     }
 
+    /// Replay a complete serialized key. A missing entry and a
+    /// recorded zero are distinct outcomes of trace verification.
+    pub fn require(d: Dictionary, bits: []const u1) !i8 {
+        var next: usize = 0;
+        for (bits) |bit| next = d.vertices[next].next[bit] orelse return error.MissingRecipe;
+        return d.vertices[next].answer orelse error.MissingRecipe;
+    }
+
     pub fn query(d: Dictionary, p: Prepared, input: []const u1) !i8 {
         if (input.len != p.inputs) return error.InvalidShape;
         var next: usize = 0;

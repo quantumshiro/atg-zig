@@ -76,6 +76,7 @@ pub const load_reports = @import("load_reports.zig");
 pub const repack = @import("repack.zig");
 pub const halving = @import("halving.zig");
 pub const tasks = @import("tasks.zig");
+pub const task_packets = @import("task_packets.zig");
 pub const task_sum = @import("task_sum.zig");
 pub const task_tree = @import("task_tree.zig");
 pub const planes = @import("planes.zig");

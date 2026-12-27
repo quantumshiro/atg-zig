@@ -109,7 +109,7 @@ pub const equations = [_]Display{
     display("10.7", 46, "repack.compile"),
     display("10.8", 47, "rounds.communication"),
     display("11.1", 51, "tag_cpu.Shape.hardware"),
-    display("11.2", 51, "compaction.Graph.solve"),
+    display("11.2", 51, "task_packets.Program.compile"),
     display("11.3", 53, "descent.distribute"),
     display("12.1", 55, "potential.probes.Experiment.measure"),
     display("13.1", 57, "stage.Stage.evaluate"),

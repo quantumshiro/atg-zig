@@ -152,8 +152,11 @@ const Range = struct {
         };
     }
 };
-const Address = struct { open: bool, index: usize };
-const Query = struct { task: usize, recipe: usize, locations: []const Address };
+/// Each input bit arrives once at an open port and once at each
+/// end of a message. The local address keeps self-loop ends distinct.
+pub const Address = struct { open: bool, index: usize, local: usize };
+pub const Delivery = struct { task: usize, source: Address, padding: bool };
+pub const Query = struct { task: usize, recipe: usize, locations: []const Address };
 
 const Map = struct {
     g: Layout,
@@ -189,6 +192,9 @@ pub const Plan = struct {
     tasks: []const Cost,
     recipes: []const tree.Prepared,
     queries: []const Query,
+    /// Ordered by physical port (open, send, receive), independent of
+    /// the order in which the local tables read their input bits.
+    deliveries: []const Delivery,
     padding: []const usize,
     active: []const usize,
 
@@ -253,6 +259,29 @@ pub const Plan = struct {
             if (c.ports > l.task_ports) return error.PortLimit;
             c.work = try plus(try plus(c.reads, c.intervals), try plus(c.ports, 1));
         }
+        const deliveries = try temp.alloc(Delivery, r.reads);
+        const next = try temp.alloc(usize, g.tasks);
+        @memset(next, 0);
+        for (g.bases, map.first) |base, start| for (0..base.legs) |j| for (base.owners, 0..) |owner, i| {
+            const k = start + (j * base.owners.len + i) * g.q;
+            for (k..k + g.q) |pos| {
+                deliveries[pos] = .{ .task = owner, .source = .{ .open = true, .index = pos, .local = next[owner] }, .padding = false };
+                next[owner] += 1;
+            }
+        };
+        for ([_]bool{ false, true }) |receive| {
+            for (g.messages, map.offsets) |msg, offset| {
+                const owner = if (receive) msg.to else msg.from;
+                for (msg.widths, offset) |width, k| {
+                    for (k..k + (msg.padding orelse width)) |pos| {
+                        const id = r.open + pos + (if (receive) r.traffic else 0);
+                        deliveries[id] = .{ .task = owner, .source = .{ .open = false, .index = pos, .local = next[owner] }, .padding = filled[id] };
+                        next[owner] += 1;
+                    }
+                }
+            }
+        }
+        for (next, tasks) |actual, allowed| if (actual != allowed.reads) return error.InconsistentPlan;
         const queries = try temp.alloc(Query, g.positions.len);
         var remaining = r.reads - 2 * r.padding;
         for (g.positions, queries) |p, *out| {
@@ -268,7 +297,9 @@ pub const Plan = struct {
                 for (0..span.size) |i| {
                     if (filled[side + i]) return error.RepeatedInput;
                     filled[side + i] = true;
-                    where[cursor + i] = .{ .open = span.side == .open, .index = span.offset + i };
+                    const slot = deliveries[side + i];
+                    if (slot.task != p.task or slot.padding) return error.InconsistentPlan;
+                    where[cursor + i] = slot.source;
                 }
                 cursor += span.size;
             }
@@ -292,7 +323,7 @@ pub const Plan = struct {
             reads = try plus(reads, c.reads);
         }
         if (reads != r.reads) return error.InconsistentPlan;
-        return .{ .arena = arena, .report = r, .tasks = tasks, .recipes = recipes, .queries = queries, .padding = padding, .active = active };
+        return .{ .arena = arena, .report = r, .tasks = tasks, .recipes = recipes, .queries = queries, .deliveries = deliveries, .padding = padding, .active = active };
     }
 
     /// Verify public claims separately from the subsequent input checks.
