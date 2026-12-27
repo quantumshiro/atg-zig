@@ -16,9 +16,20 @@ variable [NeZero l] {P : Params} {D : Settings} {A : Layout P.M n N k l}
 
 variable {p : Ledger (Item n N k)}
 
+def scoreTest (g : ℕ) (S : J → Scope I) [Fintype J] (x : I → ℝ) :=
+  ∑ j, ⌈g*(S j).test x⌉₊
+
+lemma certify [Fintype J] {S : J → Scope I} {x : I → ℝ} {g : ℕ}
+    (hg : 0 < g) (h : scoreTest g S x ≤ g*a) :
+    Survey.total S x ≤ a := by
+  apply le_of_mul_le_mul_left _ (Nat.cast_pos.mpr hg)
+  rw [Survey.total,mul_sum]
+  rw [scoreTest,Nat.cast_sum] at h
+  exact (sum_le_sum fun j _ => Nat.le_ceil _).trans h
+
 def accept (D : Settings) (P : Params) (S : J → Scope (Item n N k))
     [Fintype J] (a s : ℝ) (p : Ledger (Item n N k)) :=
-  Survey.total S (p.rounded P.atom D.g D.w s) ≤ a*n
+  scoreTest D.g S (p.rounded P.atom D.g D.w s) ≤ D.g*(a*n)
 
 def core (D : Settings) (A : Layout P.M n N k l) (s : ℝ) :=
   D.accept P A.core (D.δ/(2*N)) s
@@ -71,7 +82,7 @@ theorem Good.probe_drop (h : D.Good A) (T : Policy D A) (b : ℕ)
     exact separation A h.ready h.spare h.roots h.reg a unit
       (Box.feasible P.atom a (p.nn _))
       (Box.feasible P.atom ((half_pos D.pos).trans_le ps.1) (r.nn _))
-      h.grid h.precision h.tolerance (lt_of_not_ge high) small pass)
+      h.grid h.precision h.tolerance (lt_of_not_ge high) (certify h.grid small) (certify h.grid pass))
   exact ⟨y.1,y.2.trans (sub_le_sub_left h.margin _)⟩
 
 theorem Good.reduces (h : D.Good A) (T : Policy D A) (b : ℕ)

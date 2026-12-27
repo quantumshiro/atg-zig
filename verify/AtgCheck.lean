@@ -56,6 +56,7 @@ import AtgCheck.Feedback
 import AtgCheck.HistogramSummary
 import AtgCheck.TaskContract
 import AtgCheck.TagRouteLength
+import AtgCheck.TagRouteMove
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
