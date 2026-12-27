@@ -100,6 +100,13 @@ OpenAI’s [specification](vendor/openai/OAI/NumberTheory/HeckeWeil/Flats/Spec.l
 
 [IsModRates](vendor/openai/OAI/NumberTheory/Transcendence/TensorRate/Modular.lean) requires each finite subsystem to have either zero price or a positive multiple of the logarithm of a modular spectral point. It uses [AsymptoticOrder](vendor/openai/OAI/NumberTheory/Transcendence/Schanuel/TensorPrice/Basic.lean). The theorem `isometry_invariant` proves the conclusion of Corollary 5.9 under these definitions. Equality of labeled distances implies equality of the two pulled-back prices. [DirectCopies.lean](AtgCheck/DirectCopies.lean) proves the equivalence to Definition 5.1 on specified bases. See [the proof outline](../docs/comparison.md#formal-comparison).
 
+## From source to execution
+
+- [Zig source proofs](../docs/zig-semantics.md) compare parsed declarations with typed programs and prove their behavior in the modeled domains.
+- [ChainExecution](AtgCheck/ChainExecution.lean) composes local certificates and accounts for discarded terms at the level where they leave the computation.
+- [TagRouteGaps](AtgCheck/TagRouteGaps.lean) relates physical histories with gaps to the active memory rows.
+- [FeedbackBridgeLoaded](AtgCheck/FeedbackBridgeLoaded.lean) proves execution and self-application under placement and decoding hypotheses.
+
 ## Nonzero errors and self-reference
 
 In [Certified.lean](AtgCheck/Certified.lean), `rectangle_pure` proves that a product of masked bit tests is a pure tensor if each bit can be read at its assigned terminal. The theorem `correction_price` uses OpenAI’s `Laws.hwAssembled`, `summation`, `pure_cost` and `width_star`. It bounds the price of a sum by 2(2k−1)b under three conditions.

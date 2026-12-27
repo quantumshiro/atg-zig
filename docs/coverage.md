@@ -145,15 +145,15 @@ For memory dimension D and r steps, `audit` enumerates D^(r+1) paths. It returns
 | Paper reference | Zig entry points | What the implementation checks |
 |---|---|---|
 | (A.1) p.92 | [code](../src/code.zig) `Code.value(.cut)`, `spatialValue`, `gaussian.sample` | Angular cut integration in two and three dimensions and sampling in higher dimensions. |
-| (A.2) p.93 | `Code.value`, `extrudedValue` | Evaluates finite placements. No general proof of the limit superior. |
+| (A.2) p.93 | `Code.value`, `extrudedValue` | Evaluates finite placements. [Lean](appendix-a.md) proves the segment bound with bounded overhead. |
 | (A.3) p.93 | `bounds.copyUpper`, `Code.extrudedValue` | Copy cost and extrusion along a segment. |
 | (A.4) p.94 | `Code.digits`, `Code.value(.greedy)` | Digit decomposition in projection order. |
-| (A.5) p.95 | `gaussian.projectionChambers`, `geometry.Plane.support` | Computes angular chambers and support. The full limiting expression remains unevaluated. |
+| (A.5) p.95 | `gaussian.projectionChambers`, `geometry.Plane.support` | Computes angular chambers and support. [Lean](appendix-a.md) proves the projection formula by matching both limiting bounds. |
 | (A.6) p.96 | `Code.projectionSize`, `gaussian.planar` | Integrates using both projections. |
 | (A.7) p.96 | `Code.cutRank` | Computes cut rank from projection cardinalities. |
 | (B.1) p.97 | [exterior](../src/exterior.zig) `finiteMaximum`, `Bases.scoredLine`, `Bases.scored` | Finite-length maxima, line integration and higher-dimensional estimates. Multipoint finite evaluations require a scoring function. |
 | (B.2) p.97 | `finiteGap`, `Maximum.limitInterval` | Bounds the limit using a finite-length maximum. |
-| (B.3) p.99 | `minors`, `substitute`, `Bases.rankOn` | Shear minors and adding spanning columns. No general proof of the submodular inequality. |
+| (B.3) p.99 | `minors`, `substitute`, `Bases.rankOn` | Computes shear minors and adds spanning columns. [Lean](../verify/AtgCheck/AppSubmodular.lean) proves submodularity under the spanning hypothesis. |
 | (B.4) p.100 | `rankOnePair` | Logistic formula for a rank-one pair and optimal finite-length degree. Appendix B uses natural logarithms. |
 
 ## Recheck coverage

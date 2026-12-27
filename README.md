@@ -23,13 +23,16 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 - **[Compress a circuit](docs/compression.md).** Search for shorter wiring that preserves every output. When errors are allowed, generate a certificate for the difference.
 - **[Replay compression stages](docs/rail-replay.md).** Track large signed path counts, residuals and divisibility through the final identity.
 - **[Restore port wiring](docs/ports.md).** Compile finite lane layouts into port routes and trace every field back to its original wire.
+- **[Compose substitutions](docs/chain.md).** Compile graph changes into two signed RAM programs and replay the retained terms and corrections separately.
+- **[Run the controller](docs/feedback.md).** Allocate tasks, route messages and check the identity when the controller reads its own program.
+- **[Check both circuits](docs/circuit.md).** Evaluate finite paths and inspect the assumptions behind the asymptotic bounds in Section 17.
 - **[Verify results](verify/README.md).** Recompute outputs from gate tables in Lean and check error bounds and correction costs.
 
 ## Open problems
 
 - **General compression.** Connect the finite wiring code to the [conditional Lean construction](docs/acceleration.md) and match the paper’s input format and size parameters.
-- **Larger circuits.** Implement task distribution and communication in the self-referential circuit.
-- **Proof coverage.** Extend verification to the full circuit construction, rounding and memory operations in Zig.
+- **Uniform controllers.** Derive the placement, decoding and cost guarantees for the same controller at all sufficiently large scales.
+- **Proof coverage.** Extend the [Zig source proofs](docs/zig-semantics.md) to the circuit compiler, rounding and memory operations.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.
 
