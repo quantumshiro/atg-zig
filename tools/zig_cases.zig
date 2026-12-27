@@ -44,6 +44,12 @@ pub fn emit(a: Allocator, w: *Writer) !void {
         \\theorem color_splice : Sign.Splice Kernels.splitSign := Sign.splice_correct
         \\theorem subset_order : Combinations.Bijection Kernels.subsetIndex Kernels.subset := Combinations.source_order
         \\theorem subset_successor : NextSubset.Successor Kernels.nextSubset := NextSubset.successor
+        \\theorem scalar_round_trips : Scalar.RoundTrips Scalar.Fraction.toDyadic Scalar.Dyad.toRational :=
+        \\  Scalar.round_trips
+        \\theorem transfer_rounding : Scalar.Fraction.TransferCorrect Scalar.Fraction.roundBinary :=
+        \\  Scalar.Fraction.transfer_correct
+        \\#print axioms scalar_round_trips
+        \\#print axioms transfer_rounding
         \\#print axioms subset_order
         \\#print axioms subset_successor
         \\#print axioms round_trips
@@ -81,7 +87,8 @@ fn checkScalars(a: Allocator, w: *Writer) !void {
     try doc.write(w, try doc.root("Error"));
     try w.writeAll(" := by rfl\n");
     try record(w, doc, "Rational", "Fraction", "rationalFields", "ratConstant", &.{
-        "int", "init", "normalized", "add", "sub", "mul", "div", "neg", "eql", "order",
+        "int",      "init",        "normalized", "add", "sub", "mul", "div", "neg", "eql", "order",
+        "toDyadic", "roundBinary", "multiple",
     });
     try record(w, doc, "Dyadic", "Dyad", "dyadicFields", "dyadConstant", &.{
         "init", "pow2",     "normalize",       "add",        "sub",    "combine",    "neg", "mul", "div",

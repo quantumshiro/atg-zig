@@ -11,6 +11,8 @@ import AtgCheck.ZigSubsetOrder
 import AtgCheck.ZigNextSubset
 import AtgCheck.ZigRationalOrder
 import AtgCheck.ZigDyadToRational
+import AtgCheck.ZigScalarRoundTrips
+import AtgCheck.ZigRoundTransfer
 
 /-! Public interface for the first source-level kernels. The fresh
 Zig output supplies only the token traces. Its proof obligations
