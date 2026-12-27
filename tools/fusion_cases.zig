@@ -81,6 +81,11 @@ pub fn emit(a: std.mem.Allocator, out: *std.Io.Writer) !void {
         \\def value (x : ℤ × ℤ) := (x.1:ℚ)*2^x.2
         \\
     , .{ family.groups.len, family.terms.len, trace.children, trace.shared, group.stage.accounting.halves, group.stage.accounting.internal });
+    var terminal = try atg.factors.terminal.fromFamily(a, family, true, .{});
+    defer terminal.deinit();
+    var batch = try atg.factors.batch.compile(a, terminal, .{});
+    defer batch.deinit();
+    try batch.verify(a, terminal, .{});
     for ([_]u1{ 0, 1 }) |bit| {
         try out.print("def rows{d} : List (ℤ × ℤ) := [", .{bit});
         var surviving: u128 = 0;
@@ -97,6 +102,20 @@ pub fn emit(a: std.mem.Allocator, out: *std.Io.Writer) !void {
             \\theorem fusion_paths{d} : (rows{d}.map (fun x => x.1.natAbs)).sum = {d} := by decide +kernel
             \\
         , .{ bit, bit, x.value, bit, bit, surviving });
+        try out.print("def ram{d} : List (ℤ × ℤ) := [", .{bit});
+        var paths: u128 = 0;
+        for (batch.buckets, 0..) |row, j| {
+            const r = try row.program.contract(a, &.{bit}, 1 << 36);
+            paths += r.surviving;
+            if (j != 0) try out.writeByte(',');
+            try out.print("({d},{d})", .{ r.value, row.exponent });
+        }
+        try out.print(
+            \\]
+            \\theorem fusion_ram{d} : (ram{d}.map value).sum = (rows{d}.map value).sum := by decide +kernel
+            \\theorem fusion_support{d} : (rows{d}.map (fun x => x.1.natAbs)).sum = {d} := by decide +kernel
+            \\
+        , .{ bit, bit, bit, bit, bit, paths });
     }
     try out.writeAll("end FactorCase\n");
 }

@@ -69,6 +69,17 @@ test "a nonzero level and two selectors" {
     try std.testing.expectEqual(4, sum.surviving);
     try std.testing.expectEqual(-1, sum.full.signum());
     try std.testing.expectEqual(-8, sum.full.logFloor().?);
+
+    var table = try atg.factors.terminal.fromFamily(a, family, true, .{});
+    defer table.deinit();
+    var cpus = try atg.factors.batch.compile(a, table, .{});
+    defer cpus.deinit();
+    try cpus.verify(a, table, .{});
+    try std.testing.expectEqual(5, cpus.buckets.len);
+    var output = try cpus.contract(a, &.{1}, 1 << 36);
+    defer output.deinit();
+    try std.testing.expect(try output.value.eql(a, sum.kept));
+    try std.testing.expectEqual(sum.kept_surviving, output.paths);
 }
 ```
 
@@ -87,6 +98,16 @@ The graph uses one private slot for each opened half-bit. The two ends of a loca
 
 Generation computes the full family to keep truncation observable. `Term.keep` records both correction cutoffs. Structural checks, the population and exponent limits and the per-tree budgets must hold for the full family. Exceeding a budget stops enumeration with an error. A small finite instance can use more message bits after substitution. For a saving, separately check the full [round bounds](halving.md).
 
+## Compile the result to RAM
+
+[`terminal.fromFamily`](../src/factor_tasks.zig) uses all retained settings when the third argument is `true`. Set it to `false` to include the discarded terms as well. Supply the original `groups` and common interval size `q` for a task block with several legs. By default every logical pin is its own group. For an arbitrary list of graphs and per-position worker numbers use `terminal.compile`. Both entry points read back every query, check that each group and its legs reach one worker, and build a shared trie from the actual postfix trees.
+
+A contiguous range of lanes going to the same pair of workers uses the low bits of the original XOR shift. Very sparse ranges use one port per occupied field. The order of the message bits is unchanged. Every term exposes a `.block()` for the [exterior sum](task-sum.md). Keep the graphs alive while using the terminal and its blocks.
+
+[`batch.compile`](../src/factor_batch.zig) sorts alternatives by exponent, then by original index. It emits an independent [RAM image](island-ram.md) for each exponent. The images can outlive the graphs. In the example there are five exponents from $-11$ to $-7$. On input 1 the processor at $-10$ returns $-4$ and the others return zero, so the reconstructed result is $-4\\cdot 2^{-10}=-1/256$. If every setting was discarded, one empty menu represents zero. `Batch.descriptors` gives one processor cell per exponent for a positive power-of-two number of elementary factors with equal pin counts. The stage interface uses signed 64-bit exponents.
+
 ## Lean coverage
 
 [Whole-graph substitution](../verify/AtgCheck/FusionExpansion.lean) opens the demand wires, then inserts the balanced six-point identities. [Local aggregation](../verify/AtgCheck/FusionLocal.lean) uses the same sum and digit gates as the task dictionary. [Fixed selectors](../verify/AtgCheck/FusionFixed.lean) justifies group-specific omissions. [Wiring certificates](../verify/AtgCheck/FusionRouting.lean) suffice for weighted recovery on all assignments. They require the correspondence between each local child and its old factor, the two bit enumerations and the omitted-selector evidence. The [generated case](../tools/fusion_cases.zig) checks the concrete address permutation and both signed sums. A general proof of the Zig compiler producing those certificates for all inputs remains separate.
+
+[TerminalKeys](../verify/AtgCheck/TerminalKeys.lean) bounds the shared dictionary by the sum of the assignment counts of distinct headers. [TerminalSlice](../verify/AtgCheck/TerminalSlice.lean) partitions the settings by signed exponent and proves exact support counts on the resulting RAM. [Readback.execute](../verify/AtgCheck/TerminalFusion.lean) connects these results to all digits and histograms of a six-point step. Its inputs include the old wiring certificate, the parsed local tables and the identification of their arguments. The generated example runs the five actual programs on both inputs and checks the weighted totals in Lean.

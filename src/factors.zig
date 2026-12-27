@@ -3,6 +3,8 @@
 pub const graph = @import("factor_graph.zig");
 pub const fusion = @import("factor_fusion.zig");
 pub const family = @import("factor_family.zig");
+pub const batch = @import("factor_batch.zig");
+pub const terminal = @import("factor_tasks.zig");
 pub const trace = @import("factor_trace.zig");
 pub const Graph = graph.Graph;
 pub const View = graph.View;
@@ -16,4 +18,6 @@ test {
     _ = fusion;
     _ = family;
     _ = trace;
+    _ = terminal;
+    _ = batch;
 }

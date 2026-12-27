@@ -12,6 +12,7 @@ const energy = @import("energy.zig");
 const reports = @import("shrink_reports.zig");
 const shrink = @import("shrink.zig");
 const tree = @import("task_tree.zig");
+const trace = @import("factor_trace.zig");
 const Sum = @import("wide.zig").Sum;
 
 pub const Limits = struct {
@@ -122,6 +123,9 @@ pub const Family = struct {
         const x = term.view;
         const y = fresh.output.view;
         try x.validate(a, cfg.graph);
+        var proof = try trace.issue(a, old, fresh, x, b, .{ .counts = group.counts, .levels = digits }, full);
+        defer proof.deinit();
+        try proof.validate();
         if (x.bases != y.bases or x.lanes != y.lanes or x.degree != y.degree or x.wires.len != y.wires.len) return error.FieldMismatch;
         for (x.wires, y.wires) |u, v| if (!std.meta.eql(u, v)) return error.FieldMismatch;
         for (x.sites, y.sites) |u, v| {
@@ -247,6 +251,10 @@ test "two numbered terms, a genuine carry and a signed external input" {
     try t.expectEqual(2, family.groups.len);
     try t.expectEqual(16, family.terms.len);
     try t.expectEqual(16, family.retained);
+    var out = try @import("factor_tasks.zig").fromFamily(a, family, true, .{});
+    defer out.deinit();
+    try t.expectEqual(16, out.terms.len);
+    try t.expect(out.recipes.len < family.terms[0].view.recipes.len);
     try t.expectEqual(0, (try family.terms[0].view.contract(a, &.{0}, 1 << 30)).surviving);
     for ([_]u1{ 0, 1 }) |pin| {
         var result = try family.replay(a, before, &.{pin}, 1 << 36);
@@ -255,6 +263,10 @@ test "two numbered terms, a genuine carry and a signed external input" {
         defer expected.deinit(a);
         try t.expect(try expected.eql(a, result.full));
         try t.expectEqual(4, result.surviving);
+        var task = try out.contract(a, &.{pin}, 1 << 36);
+        defer task.deinit();
+        try t.expect(try task.value.eql(a, result.kept));
+        try t.expectEqual(task.paths, result.kept_surviving);
         try t.expectEqual(0, result.discarded.signum());
     }
     try family.check(a, 1, g, before, b, cfg);

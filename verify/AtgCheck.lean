@@ -70,6 +70,7 @@ import AtgCheck.TagRouteFees
 import AtgCheck.TagRouteCatalyst
 import AtgCheck.FusionRouting
 import AtgCheck.IslandRam
+import AtgCheck.TerminalFusion
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

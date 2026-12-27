@@ -9,6 +9,8 @@ def alter(body, mutant):
         ("theorem fusion_sum0 :", "(-9:ℤ)", "(-8:ℤ)"),
         ("theorem fusion_sum1 :", "(-2:ℚ)", "(2:ℚ)"),
         ("theorem fusion_paths1 :", " = 4", " = 2"),
+        ("theorem fusion_ram0 :", " = (rows0.map", " = -(rows0.map"),
+        ("theorem fusion_support1 :", " = 4", " = 3"),
     ):
         if body.count(header) != 1:
             raise ValueError(f"Missing assertion {header}")
