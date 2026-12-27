@@ -1,7 +1,28 @@
 //! Finite §15 self-application. The deterministic RAM receives the
 //! serialization of its own code and copies it to the initialization rows.
 //! Selector zero denotes identity, other selectors name kept descriptors.
+pub const scale = @import("feedback_budget.zig");
+pub const concentrator = @import("feedback_concentrator.zig");
+pub const router = @import("feedback_router.zig");
+pub const balance = @import("feedback_balance.zig");
+pub const packing = @import("feedback_packing.zig");
+pub const jobs = @import("feedback_jobs.zig");
+pub const tiles = @import("feedback_tiles.zig");
+pub const trace = @import("feedback_trace.zig");
+pub const transport = @import("feedback_transport.zig");
+pub const side = @import("feedback_side.zig");
+pub const factor = @import("feedback_factor.zig");
+pub const schema = @import("feedback_schema.zig");
+pub const workers = @import("feedback_workers.zig");
+pub const model = @import("feedback_plan.zig");
+pub const execution = @import("feedback_execution.zig");
+pub const projection = @import("feedback_projection.zig");
+pub const capture = @import("feedback_capture.zig");
+
 const std = @import("std");
+test {
+    std.testing.refAllDecls(@This());
+}
 const A = std.mem.Allocator;
 const ram = @import("ram.zig");
 const cert = @import("certified.zig");
@@ -50,24 +71,39 @@ pub fn image() [words]u128 {
 pub fn dispatch(a: A, program: [words]u128, selector: usize, advice: []const usize) !usize {
     const own = image();
     if (!std.mem.eql(u128, &program, &own)) return error.InvalidSelfImage;
+    return dispatchOn(a, program, selector, advice);
+}
+
+/// The program is fixed. The image copied into the initialization
+/// checks is a separate input, independent of which selector was used.
+pub fn dispatchOn(a: A, source: [words]u128, selector: usize, advice: []const usize) !usize {
+    return (try dispatchCopy(a, source, selector, advice)).selector;
+}
+
+pub const Copy = struct { source: [words]u128, selector: usize };
+
+/// Return the actual initialization words from the verified writes.
+pub fn dispatchCopy(a: A, source: [words]u128, selector: usize, advice: []const usize) !Copy {
+    var written: [words]u128 = undefined;
     const base = 8 + 2 * words;
     const input = try a.alloc(u128, try math.add(usize, base, advice.len));
     defer a.free(input);
     @memset(input, 0);
     input[0..8].* = .{ 8, 8 + words, 8 + words, 1, selector, advice.len, 0, base };
-    input[8..][0..words].* = program;
+    input[8..][0..words].* = source;
     for (input[base..], advice) |*x, val| x.* = val;
     const machine = ram.Machine{ .bits = 64, .capacity = input.len, .steps = steps, .code = &code, .input = input };
     const guesses = [_]u128{0} ** steps;
-    var trace = try machine.execute(a, &guesses) orelse return error.InvalidSelector;
-    defer trace.deinit();
-    if (!try machine.verify(a, &guesses, trace)) return error.InvalidTrace;
+    var log = try machine.execute(a, &guesses) orelse return error.InvalidSelector;
+    defer log.deinit();
+    if (!try machine.verify(a, &guesses, log)) return error.InvalidTrace;
     var copied: usize = 0;
     var emitted: ?usize = null;
-    for (trace.accesses) |r| if (r.write) {
+    for (log.accesses) |r| if (r.write) {
         const addr = r.address - words;
         if (addr >= 8 + words) {
-            if (copied >= words or addr != 8 + words + copied or r.after != own[copied]) return error.InvalidSelfImage;
+            if (copied >= words or addr != 8 + words + copied or r.after != source[copied]) return error.InvalidSelfImage;
+            written[copied] = r.after;
             copied += 1;
         } else if (addr == 6) {
             if (emitted != null or copied != words) return error.InvalidTrace;
@@ -75,7 +111,31 @@ pub fn dispatch(a: A, program: [words]u128, selector: usize, advice: []const usi
         } else if (addr > 1) return error.InvalidTrace;
     };
     if (copied != words or emitted == null or selector >= advice.len or emitted.? != advice[selector]) return error.InvalidTrace;
-    return emitted.?;
+    return .{ .source = written, .selector = emitted.? };
+}
+
+/// Fixed-width little-endian fields followed by checked zero padding.
+/// The current controller image fits five bits per word.
+pub fn sourceBits(a: A, source: [words]u128, width: u8, length: usize) ![]u1 {
+    if (width == 0 or width > 64 or length < @as(usize, words) * width) return error.InvalidEncoding;
+    const out = try a.alloc(u1, length);
+    errdefer a.free(out);
+    @memset(out, 0);
+    for (source, 0..) |x, i| {
+        if (x >> @intCast(width) != 0) return error.InvalidEncoding;
+        for (0..width) |j| out[i * width + j] = @truncate(x >> @intCast(j));
+    }
+    return out;
+}
+
+pub fn sourceImage(bits: []const u1, width: u8) ![words]u128 {
+    if (width == 0 or width > 64 or bits.len < @as(usize, words) * width) return error.InvalidEncoding;
+    var out: [words]u128 = @splat(0);
+    for (&out, 0..) |*x, i| {
+        for (0..width) |j| x.* |= @as(u128, bits[i * width + j]) << @intCast(j);
+    }
+    for (bits[@as(usize, words) * width ..]) |v| if (v != 0) return error.InvalidEncoding;
+    return out;
 }
 
 pub fn diagonal(i: usize, e: usize) bool {
@@ -185,6 +245,12 @@ test "self-copy, selector rejection and integrated symbolic controller" {
     var wrong = image();
     wrong[3] ^= 1;
     try t.expectError(error.InvalidSelfImage, dispatch(a, wrong, 0, &.{0}));
+    try t.expectEqual(7, try dispatchOn(a, wrong, 0, &.{7}));
+    const source = try sourceBits(a, wrong, 5, 256);
+    defer a.free(source);
+    try t.expectEqual(wrong, try sourceImage(source, 5));
+    source[255] = 1;
+    try t.expectError(error.InvalidEncoding, sourceImage(source, 5));
     try t.expectError(error.InvalidSelector, dispatch(a, image(), 1, &.{0}));
     try t.expectEqual(11, try dispatch(a, image(), 2, &.{ 0, 4, 11 }));
     const samples = @import("accelerator.zig").Samples{ .k = 1, .gap = 0.5, .flat_corners = .{ .n = 2, .data = &.{ 0, 1, 1, 0 } }, .samples = &.{.{ .n = 4, .data = &.{ 0, 1, 1, 2, 1, 0, 2, 1, 1, 2, 0, 1, 2, 1, 1, 0 } }} };

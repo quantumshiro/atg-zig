@@ -1,4 +1,4 @@
-//! Closed checks emitted from the executable §16 witnesses.
+//! Closed checks emitted from the executable §§14–16 witnesses.
 const std = @import("std");
 const atg = @import("atg");
 const Allocator = std.mem.Allocator;
@@ -42,6 +42,7 @@ pub fn emit(a: Allocator, w: *Writer) !void {
         \\end Section16Check
         \\
     );
+    try feedback(a, w);
 }
 
 fn universal(a: Allocator, w: *Writer) !void {
@@ -332,4 +333,226 @@ fn prime(a: Allocator, w: *Writer) !void {
     , .{ g.num, z.num, l.num });
     for (lifts, coeffs) |v, u| try w.print(" + ({d})*({d})", .{ v, u });
     try w.writeAll(" := by decide +kernel\n");
+}
+
+fn values(w: *Writer, items: anytype) !void {
+    try w.writeByte('[');
+    for (items, 0..) |v, i| {
+        if (i != 0) try w.writeAll(", ");
+        try w.print("{d}", .{v});
+    }
+    try w.writeByte(']');
+}
+
+fn booleans(w: *Writer, v: []const u1) !void {
+    try w.writeByte('[');
+    for (v, 0..) |x, i| {
+        if (i != 0) try w.writeAll(", ");
+        try w.writeAll(if (x == 1) "true" else "false");
+    }
+    try w.writeByte(']');
+}
+
+fn feedback(a: Allocator, w: *Writer) !void {
+    try w.writeAll(
+        \\namespace DescentCheck
+        \\noncomputable section
+        \\open AtgCheck.StageDescent
+        \\
+    );
+    const D = atg.descent;
+    const power = D.clock.Power;
+    const parameters = D.clock.Parameters{ .first = 4096, .cutoff = 32, .w = 2, .b0 = 1, .d = try power.init(1, 25), .kappa = try power.init(9, 100) };
+    var clock = try D.clock.Schedule.init(a, parameters);
+    defer clock.deinit();
+    try clock.verify(a, parameters);
+    const first = clock.levels[0];
+    const last = clock.levels[3];
+    try w.print(
+        \\def fixture : Schedule := ⟨{d}, {d}, {d}, {d}, {d}, by decide, by decide, by decide⟩
+        \\theorem descent_rows : (List.range 5).map fixture.g = [{d}, {d}, {d}, {d}, {d}] := by decide +kernel
+        \\theorem descent_last : fixture.J = {d} := by
+        \\  have yes : 3 < fixture.J := (fixture.last 3).mpr (by decide +kernel)
+        \\  have no : ¬ 4 < fixture.J := mt (fixture.last 4).mp (by decide +kernel)
+        \\  omega
+        \\theorem exact_width : ({d}-1:ℕ)^100 < {d}^109 ∧ {d}^109 ≤ {d}^100 := by decide +kernel
+        \\theorem first_delay : fixture.g {d} = {d} ∧ {d}^25 ≤ {d}^24 := by decide +kernel
+        \\
+    , .{ parameters.first, parameters.first, parameters.w, parameters.b0, parameters.cutoff, first.height, first.child, clock.levels[1].child, clock.levels[2].child, clock.terminal, clock.levels.len, last.width, last.height, last.height, last.width, first.due.?, first.delay, first.delay, first.height });
+    const rates = D.rates.Rates{ .n = 4, .e = 8, .a = try power.init(1, 1), .kappa = try power.init(1, 16), .epsilon = try power.init(1, 1) };
+    const step = try rates.step(64);
+    try w.print(
+        \\theorem descent_budget : ({d}-1:ℕ)^2 < 2*(8+64/16)^2 ∧ 2*(8+64/16)^2 ≤ {d}^2 ∧ ({d}:ℕ) = 2*(8+64/16) := by decide +kernel
+        \\
+    , .{ step.initial_budget, step.initial_budget, step.after });
+    const cp = D.change.Parameters{ .rails = 3, .path_rate = 11, .precision = 5012, .shift_rate = 6, .descriptor_bits = 1 };
+    const z = try cp.window(10, 17);
+    try w.print(
+        \\def window : Window := ⟨{d}, 10, 17, {d}, {d}, by decide, by decide, by decide, by decide⟩
+        \\theorem window_lower : window.low = ({d}:ℤ) ∧ window.high = {d} ∧ window.bits = {d} := by decide +kernel
+        \\theorem window_grid : window.budget {d} = {d} ∧ window.c * window.U = {d} := by decide +kernel
+        \\
+    , .{ cp.rails, cp.path_rate, cp.precision, z.lower, z.upper, z.path_bits, z.max_increment, z.denominator, z.routing_bits });
+    var sp = try D.splice.Plan.init(a, .{ .side = 4, .axes = 1, .rails = 1, .requests = 3 }, 2);
+    defer sp.deinit();
+    const bounds = try sp.price(a, 10, 80, Q.int(2));
+    try w.print(
+        \\theorem axial_total : ({d}:ℕ) = 2*{d}*{d} - 2*{d} := by decide +kernel
+        \\theorem rail_rebate : (2-({d}:ℚ)/{d})*{d} = ({d}+2*{d}-80/4)/{d} := by norm_num
+        \\#print axioms descent_last
+        \\#print axioms window_grid
+        \\#print axioms rail_rebate
+        \\end
+        \\end DescentCheck
+        \\
+    , .{ bounds.projected.num, bounds.scale, sp.rails, sp.pairs, bounds.delta.num, bounds.delta.den, sp.rails, bounds.projected.num, sp.pairs, bounds.scale });
+    try wires(a, w);
+    try recorded(a, w);
+    try controller(a, w);
+    try w.writeAll(
+        \\#print axioms tiled_consistency
+        \\#print axioms observed_slices
+        \\#print axioms identity_plus
+        \\end
+        \\end FeedbackCheck
+        \\
+    );
+}
+
+fn wires(a: Allocator, w: *Writer) !void {
+    const C = atg.controller;
+    try w.writeAll(
+        \\namespace FeedbackCheck
+        \\noncomputable section
+        \\open AtgCheck.Feedback
+        \\
+    );
+    const key = try C.balance.bin(19, 4);
+    try w.print(
+        \\theorem balance_bucket : Balance.bin (L:=4) (b:=8) (x:=19) (by decide) (by decide) = some ({d}, {d}) := by decide +kernel
+        \\
+    , .{ (key >> 65) - 1, key & ((1 << 65) - 1) });
+    var h = try C.router.Hardware.init(a, .{ .factors = 2, .bundles = 2, .intervals = 2, .quantum = 1 }, .{});
+    defer h.deinit();
+    const dest = [_]usize{ 1, 0, 1, 1, 0, 1, 0, 0 };
+    var p = try h.configure(a, &dest);
+    defer p.deinit();
+    try p.verify(a, h, &dest);
+    try w.writeAll("def requested : Fin 8 → ℕ := !");
+    try values(w, &dest);
+    try w.writeAll("\ndef delivered : Fin 8 → Fin 8 := !");
+    try values(w, p.order);
+    try w.writeAll(
+        \\
+        \\theorem interval_destination : ∀ i, requested (delivered i) = i.val/4 := by decide +kernel
+        \\theorem interval_unique : ∀ i j, delivered i = delivered j → i = j := by decide +kernel
+        \\
+    );
+    const spec = C.packing.Parameters{ .factors = 2, .quantum = 2, .lambda = 4, .per_factor = 4 };
+    var messages = try C.packing.Packing.init(a, spec, &.{ .{ .from = 1, .to = 0, .bits = 1 }, .{ .from = 0, .to = 1, .bits = 1 } });
+    defer messages.deinit();
+    const input = try messages.encode(a, &.{ 1, 1 });
+    defer a.free(input);
+    const output = try messages.pins(a, input);
+    defer a.free(output);
+    try w.print("def layout : Tape {d} := ⟨{d}, {d}, by decide, by decide⟩\n", .{ input.len, spec.lambda, output.len });
+    try w.writeAll("def active : Word 4 := !");
+    try booleans(w, input);
+    try w.writeAll("\ntheorem duplicated_tape : List.ofFn (layout.encode active) = ");
+    try booleans(w, output);
+    try w.writeAll(" := by decide +kernel\n");
+    const size = try C.scale.Depth.init(3, 1024, 512);
+    try w.print(
+        \\theorem rounded_depth : 512*2^({d}-1) < (256:ℕ)*{d} ∧ 256*{d} ≤ (512:ℕ)*2^{d} := by decide +kernel
+        \\
+    , .{ size.depth, size.numerator, size.numerator, size.depth });
+}
+
+fn recorded(a: Allocator, w: *Writer) !void {
+    const C = atg.controller;
+    const d = C.trace.Device{ .mode = .side, .machine = .{ .bits = 8, .capacity = 1, .steps = 1, .code = &.{.{ .op = .accept }}, .input = &.{1} }, .outputs = &.{0} };
+    const b = C.trace.Limits{ .tile = 4 };
+    var t = try C.trace.Trace.issue(a, d, b, &.{0});
+    defer t.deinit();
+    try t.local(a, d, b, &.{0});
+    var addresses: [8]usize = undefined;
+    var reads: [8]u128 = undefined;
+    var written: [8]u128 = undefined;
+    for (t.rows, &addresses, &reads, &written) |v, *x, *y, *z| {
+        x.* = v.address;
+        y.* = v.before;
+        z.* = v.after;
+    }
+    try w.writeAll("def cells : Fin 8 → ℕ := !");
+    try values(w, &addresses);
+    try w.writeAll("\ndef before : Fin 8 → ℕ := !");
+    try values(w, &reads);
+    try w.writeAll("\ndef after : Fin 8 → ℕ := !");
+    try values(w, &written);
+    const exchanges = try t.shape.grid.messages(a);
+    defer a.free(exchanges);
+    try w.print(
+        \\
+        \\theorem tile_xor : (Tiles.peer (a:=1) (b:=2) 2 ({d}, 3)).1.val = {d} ∧ ({d}:ℕ) = 2*4 := by decide +kernel
+        \\def simulate : ℕ → ℕ → ℕ
+        \\  | 0 => fun _ => 0
+        \\  | i+1 => fun x => if h : i < 8 then
+        \\      if cells ⟨i,h⟩ = x then after ⟨i,h⟩ else simulate i x
+        \\    else simulate i x
+        \\theorem simulated (n x : ℕ) : Memory.history cells after n x = simulate n x := by
+        \\  induction n with
+        \\  | zero => rfl
+        \\  | succ n ih =>
+        \\    simp only [Memory.history, simulate, ih]
+        \\theorem tiled_reads : ∀ i, before i = simulate i.val (cells i) := by decide +kernel
+        \\theorem tiled_consistency : Memory.adjacent (Memory.last (b:=3) cells before after) := by
+        \\  apply (Memory.final (b:=3) cells before after).mpr
+        \\  intro i
+        \\  rw [simulated]
+        \\  exact tiled_reads i
+        \\
+    , .{ exchanges[0].from, exchanges[0].to, t.tape.records.len });
+}
+
+fn integerList(w: *Writer, items: anytype) !void {
+    try w.writeByte('[');
+    for (items, 0..) |x, j| {
+        if (j != 0) try w.writeAll(", ");
+        const z = try x.toDyadic();
+        if (z.exp < 0 or z.exp > 24) return error.InvalidExponent;
+        try w.print("{d}", .{z.m << @intCast(z.exp)});
+    }
+    try w.writeByte(']');
+}
+
+fn controller(a: Allocator, w: *Writer) !void {
+    const C = atg.controller;
+    const source = try C.sourceBits(a, C.image(), 5, 256);
+    defer a.free(source);
+    const labels = [_]C.side.Label{ .{ .word = .{ .length = 1, .value = 0 }, .exponent = 0 }, .{ .word = .{ .length = 1, .value = 1 }, .exponent = 0 } };
+    const theta = [_]C.side.Label{.{ .word = .{ .length = 0, .value = 0 }, .exponent = 0 }};
+    const cat = C.side.Catalog{ .selectors = &labels, .descriptors = &theta, .width = 1, .pins = &.{ .{ .literal = 0 }, .{ .source = 0 } } };
+    const graph = atg.program.Program{ .bits = 3, .pins = &.{ 0, 1, 2 }, .gates = &.{ .equal(0, 1), .pin(2, 1) } };
+    const m = C.model.Model{ .rails = 1, .catalog = cat, .source = source, .graph = graph, .settings = &.{.{ .key = .{ .old = 0 }, .exponent = 0, .task = graph }} };
+    const layout = C.jobs.Layout{ .axes = 1, .p = 1, .intervals = 1, .channels = .{ .factors = 1, .quantum = 1, .lambda = 8, .per_factor = 16 } };
+    var h = try C.jobs.Hardware.init(a, layout, .{});
+    defer h.deinit();
+    var result = try C.execution.self(a, h, m, .{});
+    defer result.deinit();
+    var capture = try C.capture.observe(a, h, m, result, .{});
+    defer capture.deinit();
+    try w.writeAll("def original : List ℤ := ");
+    try integerList(w, capture.original);
+    try w.writeAll("\ndef observed : Fin 4 → ℤ := !");
+    try integerList(w, result.z);
+    try w.writeAll("\ndef reduced : Fin 4 → ℤ := !");
+    try integerList(w, result.comparison.reduced);
+    try w.print(
+        \\
+        \\def gate (i : ℕ) : ℤ := if i/2 = i%2 then 1 else 0
+        \\theorem observed_slices : original = (List.range 68).map (fun i => if i < 4 then gate i else if (i-4)/4 = 4*(i%4)+3 then gate (i%4) else 0) := by decide +kernel
+        \\theorem identity_plus : ∀ i, observed i = gate i.val + reduced i := by decide +kernel
+        \\theorem public_witnesses : ({d}:ℕ) = 1+1 ∧ ({d}:ℕ) = 2 ∧ ({d}:ℕ) = 4+2*16*4 := by decide +kernel
+        \\
+    , .{ result.stats.selectors, result.stats.receipts, capture.visits });
 }
