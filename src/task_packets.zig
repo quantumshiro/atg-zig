@@ -205,6 +205,7 @@ pub const Report = struct {
 pub const Program = struct {
     arena: std.heap.ArenaAllocator,
     plan: tasks.Plan,
+    log_h: u6,
     workers: []Worker,
     report: Report,
 
@@ -261,7 +262,7 @@ pub const Program = struct {
             c.query += 1;
         }
         for (workers, slots) |w, c| if (c.header != w.init.len or c.query != w.queries.len) return error.InconsistentPlan;
-        return .{ .arena = arena, .plan = p, .workers = workers, .report = report };
+        return .{ .arena = arena, .plan = p, .log_h = b.log_h, .workers = workers, .report = report };
     }
 };
 

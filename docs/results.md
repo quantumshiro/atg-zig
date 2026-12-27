@@ -110,7 +110,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 11.1 p.51 | One compression step | [`tag_cpu.Shape.hardware`](../src/tag_cpu.zig) | [`Processor.size`](../verify/AtgCheck/TagSize.lean) | Compiles the signed RAM to a uniform trivalent circuit with nonswitchable tags. Lean proves uniqueness of stable tags and memory traces and the circuit size formula under the word and height bounds. |
+| Lemma 11.1 p.51 | One compression step | [`islands.family.emit`](../src/islands.zig) | [`compile`](../verify/AtgCheck/IslandCompiler.lean) | Schedules the packed verifiers, then builds a common signed RAM for the chosen order. Lean proves the cutoffs, path preservation and tag circuit size under the bounds on task work, traffic and word programs. |
 
 ## Section 12
 

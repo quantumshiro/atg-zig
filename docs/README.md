@@ -18,6 +18,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Substitute weighted templates in a signed program | [Precision and path counts](substitution.md) |
 | Pack sparse inputs or lift a fixed sorter | [Graph advice and sorting](sorting.md) |
 | Check short task traces in packets | [Dictionary windows and memory logs](task-packets.md) |
+| Schedule a family of packet verifiers | [Block caps and cyclic placement](islands.md) |
 | Compile a signed RAM with exact permutations | [Tagged sorting and the uniform circuit](tag-ram.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Pack and replace six-point wire groups | [Rational grids, slots and energy](shrink.md) |

@@ -61,6 +61,7 @@ import AtgCheck.TagSize
 import AtgCheck.TagRouteControl
 import AtgCheck.PacketBuilt
 import AtgCheck.TagRouteLayer
+import AtgCheck.IslandReduction
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
