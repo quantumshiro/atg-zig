@@ -1,0 +1,19 @@
+//! Executable value graphs for Section 10, including every permitted
+//! histogram and digit level of a finite six-point step.
+pub const graph = @import("factor_graph.zig");
+pub const fusion = @import("factor_fusion.zig");
+pub const family = @import("factor_family.zig");
+pub const trace = @import("factor_trace.zig");
+pub const Graph = graph.Graph;
+pub const View = graph.View;
+pub const Limits = graph.Limits;
+pub const fromLayout = graph.fromLayout;
+pub const compile = fusion.compile;
+pub const generate = family.generate;
+
+test {
+    _ = graph;
+    _ = fusion;
+    _ = family;
+    _ = trace;
+}
