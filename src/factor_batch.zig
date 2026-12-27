@@ -49,6 +49,17 @@ pub const Batch = struct {
         return rows;
     }
 
+    /// Exact contract work per external assignment, including rejections.
+    pub fn work(b: Batch, limit: u128) !u128 {
+        var total: u128 = 0;
+        for (b.buckets) |v| {
+            const i = v.program.image;
+            const count = try ram.Counter.assignments(i.menus, (limit - total) / i.steps);
+            total += count * i.steps;
+        }
+        return total;
+    }
+
     /// Sum the signed and unsigned RAM evaluations. Charge every
     /// attempted branch at the clock length of its own processor.
     pub fn contract(b: Batch, a: A, open: []const u1, steps: u128) !tasks.Result {

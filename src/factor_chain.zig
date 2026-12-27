@@ -434,11 +434,20 @@ test "a low correction leaves the active branch and retains its original exponen
     sub.book = menu;
     var result = try compile(a, x, &.{ .{ .substitute = sub }, .normalize }, .{});
     defer result.deinit();
+    const search = @import("factor_search.zig");
+    const measured = try search.Cost.measure(result, 1 << 38);
+    try t.expect(measured.kept > 0 and measured.discarded > 0);
+    try t.expectError(error.OperationBudgetExceeded, search.Cost.measure(result, measured.total() - 1));
+    var best = try search.find(a, x, .{ .actions = &.{.{ .substitute = sub }}, .depth = 1 });
+    defer best.deinit();
+    try t.expect(best.complete and best.infeasible == 0 and best.saved() == 0);
     try t.expect(result.stats.discarded > 0);
     try t.expect(result.stats.kept > 0);
     for ([_]u1{ 0, 1 }) |pin| {
         var y = try result.replay(a, x, &.{pin}, 1 << 38);
         defer y.deinit();
+        try t.expectEqual(measured.kept, y.kept.work);
+        try t.expectEqual(measured.discarded, y.discarded.work);
         var exact = try Sum.fromAtom(a, .{ .m = if (pin == 0) 17 else -16, .exp = -6 });
         defer exact.deinit(a);
         try t.expect(try exact.eql(a, y.kept.value));

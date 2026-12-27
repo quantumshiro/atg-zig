@@ -293,6 +293,26 @@ pub const Counter = struct {
         c.* = undefined;
     }
 
+    // The same radix calculation drives the planner and the executor.
+    fn radix(m: code.Menu, cap: u128) !u128 {
+        var total: u128 = 0;
+        for (m.alternatives) |branch| {
+            if (branch.active.len >= 128) return error.OperationBudgetExceeded;
+            const paths = @as(u128, 1) << @intCast(branch.active.len);
+            if (paths > cap - total) return error.OperationBudgetExceeded;
+            total += paths;
+        }
+        return total;
+    }
+
+    pub fn assignments(menus: []const code.Menu, limit: u128) !u128 {
+        for (menus) |m| if (m.alternatives.len == 0) return 0;
+        if (limit == 0) return error.OperationBudgetExceeded;
+        var count: u128 = 1;
+        for (menus) |m| count *= try radix(m, limit / count);
+        return count;
+    }
+
     pub fn init(a: A, menus: []const code.Menu, limit: u128) !Counter {
         var arena = std.heap.ArenaAllocator.init(a);
         errdefer arena.deinit();
@@ -305,16 +325,9 @@ pub const Counter = struct {
         var count: u128 = 1;
         if (limit == 0) return error.OperationBudgetExceeded;
         for (menus, totals, buffers) |m, *v, *scratch| {
-            var total: u128 = 0;
+            const total = try radix(m, limit / count);
             var length: usize = 0;
-            const cap = limit / count;
-            for (m.alternatives) |branch| {
-                if (branch.active.len >= 128) return error.OperationBudgetExceeded;
-                const paths = @as(u128, 1) << @intCast(branch.active.len);
-                if (paths > cap - total) return error.OperationBudgetExceeded;
-                total += paths;
-                length = @max(length, branch.traffic);
-            }
+            for (m.alternatives) |branch| length = @max(length, branch.traffic);
             v.* = total;
             scratch.* = try mem.alloc(u1, length);
             count *= total;

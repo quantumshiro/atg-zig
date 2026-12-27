@@ -4,6 +4,9 @@
 def alter(body, mutant):
     tests = {}
     for header, old, new in (
+        ("theorem chain_winner :", " = winner", " = start"),
+        ("theorem chain_saving :", " + 40", " + 39"),
+        ("theorem chain_work :", "work corrected.2", "0"),
         ("theorem chain_kept :", "17/64", "16/64"),
         ("theorem chain_cut :", "-1/64", "1/64"),
         ("theorem chain_positive :", "(-2:ℤ)", "(-3:ℤ)"),
