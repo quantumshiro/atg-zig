@@ -75,6 +75,7 @@ import AtgCheck.TagRouteAccounts
 import AtgCheck.TagRouteEndpoints
 import AtgCheck.RegularValence
 import AtgCheck.SourceRelay
+import AtgCheck.TagRouteLiveProgram
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
