@@ -114,8 +114,8 @@ pub const equations = [_]Display{
     display("12.1", 55, "potential.probes.Experiment.measure"),
     display("13.1", 57, "stage.Stage.evaluate"),
     display("13.2", 61, "potential.chains"),
-    display("15.1", 70, "rails.recover"),
-    display("15.2", 72, "pipeline.run"),
+    display("15.1", 70, "controller.capture.observe"),
+    display("15.2", 72, "controller.execution.self"),
     display("16.1", 75, "shared.Target.prices"),
     display("16.2", 76, "bounds.directSum"),
     display("16.3", 77, "radix.Products"),
@@ -195,7 +195,7 @@ test "every numbered statement and display resolves through the public API" {
     inline for (results) |item| _ = api(item.id);
     inline for (equations) |item| _ = equationApi(item.id);
     try std.testing.expect(result("15.1") == null);
-    try std.testing.expectEqualStrings("rails.recover", equation("15.1").?.zig);
+    try std.testing.expectEqualStrings("controller.capture.observe", equation("15.1").?.zig);
     try std.testing.expectEqualStrings("Definition", result("5.1").?.kind);
     try std.testing.expect(equation("5.1") == null);
 }

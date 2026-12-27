@@ -34,6 +34,8 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Verify the exterior sum after substitution | [Graph blocks and path counts](task-sum.md) |
 | Select and check chains of distance probes | [Local distance probes](probes.md) |
 | Route fields through a port graph | [Port routing and symbolic sizes](ports.md) |
+| Execute the descent through decreasing tag heights | [Stage changes and error accumulation](descent.md) |
+| Run the self-referential controller | [Selector copies, trace projection and rail identity](feedback.md) |
 | Check conditional acceleration and feedback | [Lean guarantees and parameters](acceleration.md) |
 | Replay multiprecision stages and check the final identity | [Rail recovery](rail-replay.md) |
 | Check errors and wiring substitutions | [Finite compression](finite-acceleration.md) |
