@@ -79,12 +79,12 @@ theorem load (i : Fin (T n)) : ((rails a room).schedule i).length ≤ 2*m := by
   change ∑ j ∈ s, ((rails a room).labels j).length ≤ _
   simpa [length,mul_comm] using Nat.mul_le_mul_left 2 count
 
-def layout {y : Display (board a room).Input a.frame.Index (V n) (D n)}
+def layoutFor {D₁ : ℕ → ℕ} {y : Display (board a room).Input a.frame.Index (V n) (D₁ n)}
     (p : Catalog y.Port a.frame.Index) (header : p.bits ≤ b.D n)
     (chip : Dispatch.Chip (board a room))
     (rom : 824*m+12 ≤ a.board.commands) (clock : 824*m+11 ≤ a.board.steps)
     (jobs : p.Kept (b.E n) → Dispatch.Load (board a room)) :
-    Dispatch.Layout (board a room) p where
+    Dispatch.Layout (D:=D₁) (y:=y) (board a room) p where
   header := header
   chip := chip
   rails := rails a room
@@ -95,6 +95,14 @@ def layout {y : Display (board a room).Input a.frame.Index (V n) (D n)}
     have := load a room i
     omega
   load := jobs
+
+def layout {y : Display (board a room).Input a.frame.Index (V n) (D n)}
+    (p : Catalog y.Port a.frame.Index) (header : p.bits ≤ b.D n)
+    (chip : Dispatch.Chip (board a room))
+    (rom : 824*m+12 ≤ a.board.commands) (clock : 824*m+11 ≤ a.board.steps)
+    (jobs : p.Kept (b.E n) → Dispatch.Load (board a room)) :
+    Dispatch.Layout (D:=D) (y:=y) (board a room) p :=
+  layoutFor a room (D₁:=D) (y:=y) p header chip rom clock jobs
 
 end Bank
 end AtgCheck.Feedback.Bridge.Platform

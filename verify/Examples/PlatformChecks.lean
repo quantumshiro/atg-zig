@@ -1,4 +1,5 @@
 import AtgCheck.PlatformSynthesis
+import AtgCheck.PlatformReports
 
 /-! Regression tests with no cube or price hypotheses. -/
 noncomputable section
@@ -52,5 +53,27 @@ example : ¬ ∃ f : Bool → Word 3 → Prop,
   intro h
   obtain ⟨_,bad⟩ := h false (by decide)
   exact bad true rfl rfl
+
+/-- An absent exponent accepts no packet, including the idle word. -/
+example : ∃ d : Link.Report (fun _ : Fin 7 => False) 3,
+    ∀ w, ∃ r, ¬Link.Projection.row (fun w => ∃ i, False ∧ w = d.send i)
+      (fun z w => w ∘ d.scan.terminal z) r (w ∘ d.scan.terminal r) := by
+  obtain ⟨d⟩ := Link.Report.compile (m:=3) (fun _ : Fin 7 => False) (by decide)
+  refine ⟨d,fun w => ?_⟩
+  by_contra! h
+  exact ((Link.Projection.exact _ _ d.separates w).mp h).choose_spec.1
+
+/-- Two distinct matching pairs survive. The third is rejected even
+though every pair has its own well-formed encoding. -/
+example : ∃ d : Link.Report (fun i : Fin 3 => i.val < 2) 2,
+    Fintype.card d.scan.Bit = 5 ∧ Fintype.card (Option d.scan.Row) = 4 ∧
+    d.send 0 ≠ d.send 1 ∧
+    ∀ i, (∀ r, Link.Projection.row (fun w => ∃ j : Fin 3, j.val < 2 ∧ w = d.send j)
+      (fun z w => w ∘ d.scan.terminal z) r (d.send i ∘ d.scan.terminal r)) ↔ i.val < 2 := by
+  obtain ⟨d⟩ := Link.Report.compile (m:=2) (fun i : Fin 3 => i.val < 2) (by decide)
+  refine ⟨d,d.width,by rw [Fintype.card_option,d.count],d.send.injective.ne (by decide),?_⟩
+  intro i
+  apply (Link.Projection.exact _ _ d.separates (d.send i)).trans
+  exact ⟨fun ⟨_,h,e⟩ => (d.send.injective e).symm ▸ h, fun h => ⟨i,h,rfl⟩⟩
 
 end AtgCheck.Feedback.Bridge

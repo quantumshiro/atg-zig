@@ -100,6 +100,52 @@ pub fn main(init: std.process.Init) !void {
         \\#print axioms AtgCheck.Feedback.Bridge.Platform.demand
         \\#print axioms AtgCheck.Feedback.Bridge.Platform.blocked
         \\#print axioms AtgCheck.Feedback.Bridge.Platform.boundary_from_gap
+        \\#print axioms AtgCheck.TagRoute.Call.Seed.runs
+        \\#print axioms AtgCheck.TagRoute.Call.Seed.unity
+        \\#print axioms AtgCheck.TagRoute.Call.Center.opposite
+        \\#print axioms AtgCheck.TagRoute.Call.Center.bill
+        \\#print axioms AtgCheck.TagRoute.Call.Center.joined
+        \\#print axioms AtgCheck.TagRoute.Call.Center.patch
+        \\#print axioms AtgCheck.TagRoute.Call.Center.invoke
+        \\#print axioms AtgCheck.TagRoute.Call.Center.jobs
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.eventual
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.chip
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.stage
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.charge
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.machine
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.sources
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.second
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.targets
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.accuracy
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.fit
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.blocked
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.family
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.from_gap
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.cutPass
+        \\#print axioms AtgCheck.Feedback.Controller.transport
+        \\#print axioms AtgCheck.Feedback.correction
+        \\#print axioms AtgCheck.Feedback.Bridge.Installation.requires_correction
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Bank.layoutFor
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.detectable
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.remainder
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Scan.build
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Scan.live
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Report.compile
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Report.separates
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Report.channel
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Report.addresses
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Report.length
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.Report.fits
+        \\#print axioms AtgCheck.Feedback.Bridge.Script.same
+        \\#print axioms AtgCheck.Feedback.Bridge.Catalog.checker
+        \\#print axioms AtgCheck.Feedback.Bridge.Link.scanner
+        \\#print axioms AtgCheck.Feedback.Bridge.report_budget
+        \\#print axioms AtgCheck.Feedback.Bridge.Socket.place
+        \\#print axioms AtgCheck.Feedback.Bridge.Socket.read
+        \\#print axioms AtgCheck.Feedback.Bridge.Socket.access
+        \\#print axioms AtgCheck.Feedback.Bridge.Socket.capacity
+        \\#print axioms AtgCheck.Feedback.Bridge.Socket.mount
+        \\#print axioms AtgCheck.Feedback.Bridge.Socket.generated
         \\
     );
     try w.writeAll("#audit_atg\n");

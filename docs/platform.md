@@ -2,7 +2,7 @@
 
 [`Platform.from_gap`](../verify/AtgCheck/PlatformCompile.lean) chooses one routing kit using the squared cube gap. Given the local data below, it constructs `Supply` and `Install` on the same board, obtains a compressed successor in that board's archive and proves the [size, price and self-application bounds](pipeline.md#accounting-across-heights). The theorem fixes the scale threshold before quantifying over platforms.
 
-**Two different models are involved.** [The OpenAI compiler](#witnesses-in-the-openai-model) produces both stages from the gap for its own worker and graph types. For the RAM board in this repository, Lean generates the scalar reductions and the truth tables for specified observations. It still needs physical calls and deployment information. Both constructions use classical choice. They give no Zig runtime bound for finding witnesses.
+**Two different models are involved.** [The OpenAI compiler](#witnesses-in-the-openai-model) produces both stages from the gap for its own worker and graph types. On the [chosen RAM board](#a-ram-board-at-every-large-scale), Lean proves the two interfaces for separate archives and identifies a necessary correction for joint compilation. Both constructions use classical choice. They give no Zig runtime bound for finding witnesses.
 
 | Lean input | What it must contain | What Lean constructs |
 |---|---|---|
@@ -18,6 +18,35 @@
 - [Compiler.loop](../verify/AtgCheck/PlatformWitness.lean) feeds the test of that same fast circuit to the second compiler and loads the resulting plan into its own test. `Loop.cancel` proves the return-rail estimate with precision $rE$.
 
 OpenAI uses `Scale.Taggable`, `Scale.Prepared` and `Scale.Plan`. The local predicates quantify over `Board.Archive`, `Platform.Machine` and `Dispatch.Second`. In particular, a table lookup at an exterior coordinate is a mathematical function. A local RAM program needs addresses and a cost bound for obtaining its value.
+
+## A RAM board at every large scale
+
+[Rig.from_gap](../verify/AtgCheck/PlatformFamily.lean) chooses a common routing kit, descent configuration and pass count. At each sufficiently large scale it cycles through the coordinate unit vectors in dimension $b.k$ and places the two endpoints of each axis at opposite vectors. [Rig.board](../verify/AtgCheck/PlatformRig.lean) assigns $m=b.k\,b.p(n)$ axes per worker with $E=Tm$. Each worker has $2m$ rail pins, $h+14$ bits per word, $824m+12+P(A,n)$ command slots, $b.L(n)$ steps and a bucket of size $b.pw(n)$. Lean checks the address space and the time to compare the rails.
+
+The same board admits two different readings of a stored digit $d$. Every digit function fits the declared size and replication bounds in both archives.
+
+| Archive | Coefficient | Result at all sufficiently large scales |
+|---|---|---|
+| [Rig.store](../verify/AtgCheck/PlatformImage.lean) | $d$ | Sources and Supply hold. The rounded boot graph precludes Targets. |
+| [Rig.lifted](../verify/AtgCheck/PlatformCut.lean) | $2^{V^4+2z}d$ with $z=20E$ | Targets holds. Every term vanishes in the second reduction, leaving only the physical identity branch. |
+
+### What the first pass pays for
+
+[Rig.machine](../verify/AtgCheck/PlatformSourceBoard.lean) reduces the integer value modulo $2^{4096E}$. A digit $d$ is the sum of indicators $[i<d]$ over $4096E$-bit indices. The [two wires per axis](../verify/AtgCheck/PlatformCenter.lean) compare the exterior bits with their copies at the center. Only the matching copy contributes. [Center.jobs](../verify/AtgCheck/PlatformRound.lean) chooses an integer number of tagged jobs so their volume $U$ lies between the scheduled volume and twice that volume. The next volume covers $U$, $2E$ endpoints and $4098E$ path bits.
+
+[Center.invoke](../verify/AtgCheck/PlatformSignal.lean) uses identity tags at depth zero. Each height preserves the residue. The archive stores a function of the input and exterior coordinate. Its size field counts the path bits for **one coefficient**. It omits the space for a table of all coefficients and the cost of computing an entry. This proof gives no Zig evaluation time bound.
+
+### Why the two passes cannot be combined here
+
+[Rig.blocked](../verify/AtgCheck/PlatformJoint.lean) exhibits a fitting graph in the first archive for which even a single second pass is impossible. [Installation.requires_correction](../verify/AtgCheck/PlatformCorrection.lean) applies to any board at sufficiently large scales with slow descriptor growth. If the graph agrees with the network up to a multiple of $2^{920E}$ and an error of at most $2^{-920E}$ at every input and coordinate, the controller preserves enough accuracy to contradict its own identity $Z=I+F$. This argument uses no price hypothesis.
+
+[Platform.remainder](../verify/AtgCheck/PlatformRemainder.lean) applies the result to Theorem 9.1 under the routing, alignment, growth and rate hypotheses. If both interfaces hold, descent produces a fitting successor and a particular input and coordinate where every allowed decomposition $x-y=C+G+L$ satisfies
+
+$$
+\forall g\in 2^{1000E}\mathbb Z,\qquad |C-g|>2^{-1000E}.
+$$
+
+A joint construction therefore needs a genuine correction in the first pass. Increasing the ROM or changing the addresses of the rounded graph cannot close this gap.
 
 ## Signed transitions
 
@@ -53,6 +82,18 @@ Two weighted paths in one round retain the residue and remove the high multiple.
 
 [`Second.install`](../verify/AtgCheck/PlatformInstall.lean) builds the script, plan and controller from these choices. Its inputs still include the task catalog, per-port paths, message bounds, rail addresses, a local rule list for each assignment, charges against the job table and proofs for the report fields and each job. The same instruction list must realize those checks for every source. The board must have sufficient command, clock and address capacity. The `Chip` conditions are lower bounds on available resources. They do not prove an upper bound on the cost of constructing the board itself.
 
+### Three-pin tests for retained settings
+
+[Catalog.checker](../verify/AtgCheck/PlatformReportBudget.lean) fixes an old exponent and encodes the old label and descriptor together. The encoding works across all scripts and source words for that catalog. Set $r$ equal to the catalog bit count plus the descriptor bit count plus two. The encoder uses $2r+1$ checked bits and $r+2$ tests, each reading three pins.
+
+[Scan.build](../verify/AtgCheck/PlatformScan.lean) reads the binary digits of the number of matching pairs. A step doubles the live assignments and adds one if the digit is set. A separate idle assignment supplies this extra branch. The last test excludes the idle assignment. [Report.compile](../verify/AtgCheck/PlatformReports.lean) bijects the matching pairs with the live assignments and extends the encoding injectively to the other pairs. This includes empty fibers and repeated exponents.
+
+For a bounded catalog and slow descriptor growth, [report_budget](../verify/AtgCheck/PlatformReportBudget.lean) proves that the graph bits and report fit the tape limit together and $412(r+2)+12\le B$ for all sufficiently large scales. This last inequality covers the report tests alone. [Report.addresses](../verify/AtgCheck/PlatformScanner.lean) generates the checks given access to the specified triples and padding bits. The full schedule adds one test per padding bit and all job instructions.
+
+For the dyadic binary catalog, [Socket.generated](../verify/AtgCheck/PlatformMount.lean) constructs a physical output for every setting. Each job has zero free graph bits. [Socket.place](../verify/AtgCheck/PlatformSocket.lean) extends the map from one worker's bucket to the first copy of the tape to a permutation. Every report and padding bit is readable on that worker for any source. The [capacity proof](../verify/AtgCheck/PlatformSocketSize.lean) includes all padding and one additional three-pin table for the digit. Across $T$ workers, the conservative command bound for a single setting is at most $B$.
+
+This construction supplies the report checks and space for a digit test. The test must still return the correct graph digit at every accepted word. A full installation must also realize the direct permutation through the allocator and use a common instruction schedule for all sources. The identity branch has its own ROM requirement, discussed below.
+
 ## Why the platform matters
 
 The [archive interface](../verify/AtgCheck/FeedbackBridgeArchive.lean) permits arbitrary state types. The [board interface](../verify/AtgCheck/FeedbackBridgeBoard.lean) requires only a positive command count. The [checked examples](../verify/Examples/PlatformLimits.lean) isolate storage, command capacity and input visibility.
@@ -72,7 +113,7 @@ Run `zig build verify-negative` for the main theorem and its axiom audit. With t
 
 ```sh
 cd verify
-lake build AtgCheck.PlatformBoundary AtgCheck.PlatformWitness AtgCheck.PlatformRails
+lake build AtgCheck.PlatformFamily AtgCheck.PlatformMount AtgCheck.PlatformWitness
 lake env lean -DautoImplicit=false -DwarningAsError=true Examples/PlatformLimits.lean
 lake env lean -DautoImplicit=false -DwarningAsError=true Examples/PlatformChecks.lean
 ```
