@@ -40,6 +40,8 @@ pub fn emit(a: Allocator, w: *Writer) !void {
     });
     try checkScalars(a, w);
     try w.writeAll(
+        \\theorem exact_ops : Family.Specializations := Family.specializations
+        \\#print axioms exact_ops
         \\theorem round_trips : Inverses Kernels.encode Kernels.decode := AtgCheck.Zig.inverse
         \\theorem color_splice : Sign.Splice Kernels.splitSign := Sign.splice_correct
         \\theorem subset_order : Combinations.Bijection Kernels.subsetIndex Kernels.subset := Combinations.source_order
@@ -94,6 +96,25 @@ fn checkScalars(a: Allocator, w: *Writer) !void {
         "init", "pow2",     "normalize",       "add",        "sub",    "combine",    "neg", "mul", "div",
         "eql",  "multiple", "denominatorBits", "logAbsCeil", "height", "toRational",
     });
+    try factory(w, doc, "Family", "Ops", "Ops", &.{ "fromInt", "eql", "check", "add", "sub", "neg", "mul", "div", "pow", "conj" });
+    try factory(w, doc, "Family", "PrimeField", "Residue", &.{ "int", "eql", "add", "sub", "neg", "mul", "div" });
+    try factory(w, doc, "Family", null, "Trial", &.{"isPrime"});
+}
+
+fn factory(w: *Writer, doc: Document, language: []const u8, maker: ?[]const u8, scope: []const u8, methods: []const []const u8) !void {
+    const name = maker orelse scope;
+    if (maker != null) {
+        try w.print("def ast_{s}_factory : Family.Factory := ", .{name});
+        try doc.writeFactory(w, name);
+        try w.print("\ntheorem checked_{s}_factory : {s}.{s}.context = ast_{s}_factory :=\n  by rfl\n#print axioms checked_{s}_factory\n", .{ name, language, scope, name, name });
+    }
+    for (methods) |m| {
+        try w.print("def ast_{s}_{s} : Tokens := ", .{ name, m });
+        try doc.write(w, if (maker != null) try doc.factoryMethod(name, m) else try doc.root(m));
+        try w.print("\ntheorem checked_{s}_{s} : {s}.Aligned ast_{s}_{s} {s}.{s}.{s} ", .{ name, m, language, name, m, language, scope, m });
+        try w.print("{s}.{s}.{c}{s}Correct :=\n", .{ language, scope, std.ascii.toUpper(m[0]), m[1..] });
+        try w.print("  ⟨by rfl,by rfl,{s}.{s}.{s}_correct⟩\n#print axioms checked_{s}_{s}\n", .{ language, scope, m, name, m });
+    }
 }
 
 fn record(w: *Writer, doc: Document, name: []const u8, scope: []const u8, fields: []const u8, constant: []const u8, methods: []const []const u8) !void {

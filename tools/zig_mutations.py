@@ -4,9 +4,9 @@
 def alter(body, mutant):
     checks = {}
 
-    def change(name, old, new, *, occurrence=None):
+    def change(name, old, new, *, occurrence=None, ty="Tokens"):
         nonlocal mutant
-        start = f"def ast_{name} : Tokens := "
+        start = f"def ast_{name} : {ty} := "
         end = f"theorem checked_{name} : "
         if body.count(start) != 1 or body.count(end) != 1:
             raise SystemExit(f"Missing Zig source proof for {name}")
@@ -65,4 +65,24 @@ def alter(body, mutant):
     change("Dyadic_logAbsCeil", "@clz", "@ctz")
     change("Dyadic_height", "@max", "@min")
     change("Dyadic_toRational", "126", "127")
+    change("Ops_factory", "@typeInfo", "@typeName", ty="Family.Factory")
+    change("Ops_fromInt", "cast", "floor")
+    change("Ops_eql", "#bool_or", "#bool_and")
+    change("Ops_check", "#bool_or", "#bool_and")
+    change("Ops_add", "add", "sub", occurrence=2)
+    change("Ops_sub", "sub", "add", occurrence=2)
+    change("Ops_neg", "negate", "abs")
+    change("Ops_mul", "mul", "add", occurrence=2)
+    change("Ops_div", "@divTrunc", "@divFloor")
+    change("Ops_pow", "#assign_shr", "#assign_shl")
+    change("Ops_conj", "@hasDecl", "@hasField")
+    change("PrimeField_factory", "300_000", "3_000", ty="Family.Factory")
+    change("PrimeField_int", "@mod", "@rem")
+    change("PrimeField_eql", "#equal_equal", "#bang_equal")
+    change("PrimeField_add", "#add", "#sub")
+    change("PrimeField_sub", "#sub", "#add")
+    change("PrimeField_neg", "i128", "i32")
+    change("PrimeField_mul", "#mul", "#add")
+    change("PrimeField_div", "2", "1")
+    change("Trial_isPrime", "#less_or_equal", "#less_than")
     return mutant, checks

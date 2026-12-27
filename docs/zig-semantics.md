@@ -50,6 +50,12 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | Dyadic.multiple, denominatorBits | [Scalar.Dyad grid membership](../verify/AtgCheck/ZigDyadMultiple.lean) | Membership in $2^e\mathbb{Z}$ for all i64 exponents and exact exponent of the reduced denominator |
 | Dyadic.logAbsCeil, height | [Scalar.Dyad magnitude and height](../verify/AtgCheck/ZigDyadHeight.lean) | Least signed exponent bounding the nonzero magnitude, or null at zero. Height is the least nonnegative exponent bounding both magnitude and denominator. |
 | Dyadic.toRational | [Scalar.Dyad.toRational_correct](../verify/AtgCheck/ZigDyadToRational.lean) | Reduced fraction whenever its two i128 fields fit, including $-2^{127}$ |
+| [Ops.fromInt, eql, check, add, sub, neg, mul, conj](../verify/AtgCheck/ZigGenericDispatch.lean) | [Family.specializations](../verify/AtgCheck/ZigFamilies.lean) | Dispatch selects the exact signed or record method. Success respects the mathematical operation on the stored value. Equality is exact and conjugation is the identity for these types. |
+| Ops.div | [Family.Ops.div_correct](../verify/AtgCheck/ZigGenericDivision.lean) | Rejects a zero divisor. Signed division checks the minimum integer divided by minus one before taking a remainder. Each exact specialization has a separate quotient theorem. |
+| Ops.pow | [Family.Ops.pow_correct](../verify/AtgCheck/ZigGenericPower.lean) | Binary powering gives the mathematical power in any monoid with a valid representation and multiplicative law, or a declared arithmetic failure. |
+| isPrime | [Family.Trial.isPrime_correct](../verify/AtgCheck/ZigTrialPrime.lean) | Agreement with `Nat.Prime` on every u32 input within 32,767 loop iterations |
+| PrimeField.int, eql, add, sub, neg, mul | [Family.Residue](../verify/AtgCheck/ZigResidueArithmetic.lean) | Exact residues and equality on canonical representatives. Widening and reduction fit even at the upper limit of a u32 modulus. |
+| PrimeField.div | [Family.Residue.div_correct](../verify/AtgCheck/ZigResidueDivision.lean) | Exact division in `ZMod` for prime modulus and nonzero divisor, including modulus two. Zero takes the error branch. |
 
 ## Reading a theorem
 
@@ -105,6 +111,21 @@ Three boundary cases illustrate the guarantees.
 - [Exact division](../verify/AtgCheck/ZigDyadProduct.lean) distinguishes $1/3$ from a power of two beyond the exponent range. The first has no finite dyadic expansion. The second returns `Overflow`. A zero divisor returns `DivisionByZero` before checking divisibility.
 
 The [height theorem](../verify/AtgCheck/ZigDyadBound.lean) says that `heightValue x ≤ j` holds exactly when the reduced denominator and absolute value of $x$ are both at most $2^j$. This holds for every natural $j$, including zero. All 15 exact methods have source proofs. The floating-point conversion is outside this fragment.
+
+## Generic exact arithmetic
+
+[Family.Specializations](../verify/AtgCheck/ZigFamilies.lean) connects the source methods of `Ops(K)` to four interpretations. The [interface](../verify/AtgCheck/ZigExactOps.lean) relates the stored Zig value to its mathematical value. Each successful operation must preserve that relation. A failed operation must report an allowed error. Neither a safety trap nor a timeout is allowed. A zero divisor has its own exact rule.
+
+| Type passed to `Ops` | Mathematical values | Possible arithmetic failures away from zero divisors |
+|---|---|---|
+| [Signed integer](../verify/AtgCheck/ZigSignedOps.lean) of width at least two | Integers embedded into any characteristic-zero field | Overflow or non-exact division |
+| [Rational](../verify/AtgCheck/ZigFractionOps.lean) | Reduced rational numbers | Overflow |
+| [Dyadic](../verify/AtgCheck/ZigDyadicOps.lean) | Dyadic rationals | Overflow or non-exact division |
+| [PrimeField](../verify/AtgCheck/ZigResidueOps.lean) | `ZMod m` with prime `m` | None |
+
+The [factory checks](../verify/AtgCheck/ZigGenericKernel.lean) cover the compile-time parameters, aliases, declarations preceding the returned struct, its constants and fields, and all matched methods. The interpreter retains the branches for floating-point and complex arithmetic as closed syntax. Those branches would trap if evaluated. The proofs exclude them for each exact specialization. `Ops.abs`, real and complex arithmetic, and conversions to floating point remain outside the claim.
+
+For `Ops.pow`, the `usize` bit width suffices as the iteration budget. The rational methods additionally need 512 iterations for their gcd calls. The prime-field proof requires a word width of at least 32. [Residue.accepted_iff](../verify/AtgCheck/ZigResidueOps.lean) connects the trial loop to the field laws, using 32,767 iterations for the compile-time predicate. The source trace checks the requested compiler branch quota. The theorem counts loop iterations in the interpreter and makes no claim about Zig's internal quota accounting.
 
 ## Element pointers and lowering
 

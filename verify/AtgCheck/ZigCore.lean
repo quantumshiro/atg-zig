@@ -13,6 +13,7 @@ import AtgCheck.ZigRationalOrder
 import AtgCheck.ZigDyadToRational
 import AtgCheck.ZigScalarRoundTrips
 import AtgCheck.ZigRoundTransfer
+import AtgCheck.ZigFamilies
 
 /-! Public interface for the first source-level kernels. The fresh
 Zig output supplies only the token traces. Its proof obligations

@@ -68,6 +68,62 @@ pub const Document = struct {
         return self.lookup(container.ast.members, name);
     }
 
+    const Factory = struct {
+        prototype: Index,
+        prelude: []const Index,
+        members: []const Index,
+    };
+
+    /// Only the direct final "return struct { ... };" pattern is accepted.
+    /// Both short node lists may be backed by the caller's scratch buffers.
+    fn factory(self: Document, name: []const u8, scratch: *[2][2]Index) !Factory {
+        const tree = self.tree;
+        const root_node = try self.root(name);
+        if (tree.nodeTag(root_node) != .fn_decl) return error.MissingFactory;
+        const proto, const body = tree.nodeData(root_node).node_and_node;
+        const statements = tree.blockStatements(&scratch[0], body) orelse return error.MissingFactory;
+        if (statements.len == 0) return error.MissingFactory;
+        const last = statements[statements.len - 1];
+        if (tree.nodeTag(last) != .@"return") return error.MissingFactory;
+        const out = tree.nodeData(last).opt_node.unwrap() orelse return error.MissingFactory;
+        const record = tree.fullContainerDecl(&scratch[1], out) orelse return error.MissingFactory;
+        if (record.layout_token != null or record.ast.arg.unwrap() != null or
+            tree.tokenTag(record.ast.main_token) != .keyword_struct) return error.UnsupportedRecord;
+        return .{ .prototype = proto, .prelude = statements[0 .. statements.len - 1], .members = record.ast.members };
+    }
+
+    pub fn factoryMethod(self: Document, name: []const u8, member: []const u8) !Index {
+        var scratch: [2][2]Index = undefined;
+        const body = try self.factory(name, &scratch);
+        const node = try self.lookup(body.members, member);
+        if (self.tree.nodeTag(node) != .fn_decl) return error.MissingFunction;
+        return node;
+    }
+
+    /// Render the generic function's signature, all local declarations
+    /// preceding its return and every non-method declaration in the struct.
+    /// This keeps aliases and compile-time guards in the checked context.
+    pub fn writeFactory(self: Document, w: *std.Io.Writer, name: []const u8) !void {
+        var scratch: [2][2]Index = undefined;
+        const body = try self.factory(name, &scratch);
+        try w.writeAll("(");
+        try self.write(w, body.prototype);
+        try w.writeAll(",[");
+        for (body.prelude, 0..) |node, i| {
+            if (i != 0) try w.writeAll(",\n    ");
+            try self.write(w, node);
+        }
+        try w.writeAll("],[");
+        var first = true;
+        for (body.members) |node| {
+            if (self.tree.nodeTag(node) == .fn_decl) continue;
+            if (!first) try w.writeAll(",\n    ");
+            try self.write(w, node);
+            first = false;
+        }
+        try w.writeAll("])");
+    }
+
     /// Emit every field in order, including any initializer. Methods
     /// and constants are selected separately by their lexical names.
     pub fn writeFields(self: Document, w: *std.Io.Writer, record: []const u8) !void {
@@ -189,4 +245,37 @@ test "scalar records retain all fields and distinguish struct from union" {
     try t.expect(std.mem.indexOf(u8, out.written(), "number_literal") != null);
     try t.expect(std.mem.indexOf(u8, out.written(), "fn_decl") == null);
     try t.expectError(error.UnsupportedRecord, doc.writeFields(&out.writer, "B"));
+}
+
+test "generic method extraction includes its factory's lexical context" {
+    const t = std.testing;
+    const a = t.allocator;
+    var doc = try Document.parse(a, "pub fn Make(comptime K: type) type { const T = K; return struct { x: T, fn get() void {} }; } " ++
+        "pub fn Other(comptime K: type) type { return struct { fn get() void {} }; } " ++
+        "pub fn Bad() type { return union { fn get() void {} }; } fn get() void {}");
+    defer doc.deinit();
+    var out: std.Io.Writer.Allocating = .init(a);
+    defer out.deinit();
+    try doc.writeFactory(&out.writer, "Make");
+    for ([_][]const u8{ "#fn_proto_simple", "comptime", "T", "K", "#container_field_init" }) |token| {
+        try t.expect(std.mem.indexOf(u8, out.written(), token) != null);
+    }
+    try t.expect(std.mem.indexOf(u8, out.written(), "get") == null);
+    const member = try doc.factoryMethod("Make", "get");
+    try t.expect(member != try doc.root("get"));
+    try t.expect(member != try doc.factoryMethod("Other", "get"));
+    try t.expectError(error.UnsupportedRecord, doc.factoryMethod("Bad", "get"));
+    try t.expectError(error.MissingFactory, doc.factoryMethod("get", "get"));
+}
+
+test "generic method extraction rejects indirect returns and duplicate names" {
+    const t = std.testing;
+    const a = t.allocator;
+    var doc = try Document.parse(a, "fn Duplicate() type { return struct { fn get() void {} fn get() void {} }; } " ++
+        "fn Indirect() type { const T = struct { fn get() void {} }; return T; } " ++
+        "fn Value() type { return struct { const get = 0; }; }");
+    defer doc.deinit();
+    try t.expectError(error.AmbiguousDeclaration, doc.factoryMethod("Duplicate", "get"));
+    try t.expectError(error.MissingFactory, doc.factoryMethod("Indirect", "get"));
+    try t.expectError(error.MissingFunction, doc.factoryMethod("Value", "get"));
 }
