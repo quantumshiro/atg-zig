@@ -10,6 +10,7 @@ const help =
     \\
     \\  price      Compute planar prices and an optional cut rank.
     \\  compress   Search and verify an exact contraction. Up to 16 bits.
+    \\  eval       Evaluate a supplied source and show exact signed digits.
     \\  plan       Inspect settings and resource requirements before replay.
     \\  self       Generate all retained settings and replay self-application.
     \\  digit      Compile a retained digit and run it on the signed RAM.
@@ -18,12 +19,13 @@ const help =
     \\Examples: atg price examples/json/triangle.json
     \\          atg compress examples/json/wire.json
     \\          atg digit examples/json/digit.json
+    \\          atg eval examples/json/parity.json
     \\          atg plan examples/json/self.json
     \\          atg self examples/json/self.json
     \\
 ;
 
-const Command = enum { price, compress, digit, plan, self };
+const Command = enum { price, compress, digit, plan, eval, self };
 
 fn explain(err: anyerror) []const u8 {
     return switch (err) {
@@ -34,6 +36,10 @@ fn explain(err: anyerror) []const u8 {
         error.StreamTooLong => "The input exceeds the 2 MiB limit.",
         error.FileNotFound => "Check the input path or use - to read from stdin.",
         error.InvalidIndex, error.DuplicateIndex => "Site and wire indices start at zero. Check the index range and duplicates.",
+        error.InvalidCoordinate => "Coordinate numbers run from zero to 2^(2*axes) minus one.",
+        error.MissingSource => "The eval command needs a source array. See examples/json/parity.json.",
+        error.UnexpectedSource => "Use eval to supply source bits. The self and plan commands use the controller image.",
+        error.InvalidFrame => "Use a positive number of axes and expose two rail bits per axis.",
         error.InvalidSource => "A source pin must refer to a position in source.",
         error.InvalidGate => "Use up to three ids and exactly 2^arity entries from -1, 0, 1.",
         error.InvalidDimension => "Every label dimension must be positive.",
@@ -111,6 +117,38 @@ const Self = struct {
     side_width: usize,
     pins: []const ctl.side.Pin,
     axes: usize,
+    coordinate: usize = 0,
+    source: ?[]const u1 = null,
+
+    fn compile(d: Self, gpa: A, a: A, command: Command) !ctl.auto.Plan {
+        const input = ctl.auto.Problem{ .rails = d.axes, .graph = try d.graph.make(a), .catalog = try catalog(a, d) };
+        if (d.axes == 0 or d.axes > input.graph.bits / 2) return error.InvalidFrame;
+        if (d.coordinate >= @as(usize, 1) << @intCast(2 * d.axes)) return error.InvalidCoordinate;
+        if (command == .eval) {
+            return ctl.auto.Plan.compile(gpa, .{
+                .rails = input.rails,
+                .graph = input.graph,
+                .catalog = input.catalog,
+                .settings = &.{},
+                .source = d.source orelse return error.MissingSource,
+            }, .{});
+        }
+        if (d.source != null) return error.UnexpectedSource;
+        return ctl.auto.Plan.compileFor(gpa, input, .{});
+    }
+
+    fn entry(d: Self, result: ctl.model.Result) Entry {
+        const i = d.coordinate;
+        return .{ .coordinate = i, .zhat = result.zhat[i].digits.items, .reduced = result.reduced[i].digits.items, .high = result.high[i].digits.items, .low = result.low[i].digits.items };
+    }
+};
+
+const Entry = struct {
+    coordinate: usize,
+    zhat: []const atg.wide.Digit,
+    reduced: []const atg.wide.Digit,
+    high: []const atg.wide.Digit,
+    low: []const atg.wide.Digit,
 };
 
 fn catalog(a: A, d: anytype) !ctl.side.Catalog {
@@ -170,14 +208,23 @@ fn calculate(gpa: A, command: Command, raw: []const u8) ![]u8 {
             try result.verify(gpa, program);
             return json(gpa, .{ .verified = true, .operations_before = result.before, .operations_after = result.after, .trials = result.trials, .exponent = result.step.exponent, .program = try Program.view(result.step.program, a) });
         },
-        .plan, .self => {
+        .eval, .plan, .self => {
             const d = try parse(Self, a, raw);
-            var generated = try ctl.auto.Plan.compileFor(gpa, .{
-                .rails = d.axes,
-                .graph = try d.graph.make(a),
-                .catalog = try catalog(a, d),
-            }, .{});
+            var generated = try d.compile(gpa, a, command);
             defer generated.deinit();
+            if (command == .eval) {
+                const source = d.source orelse return error.MissingSource;
+                var result = try generated.evaluate(gpa, source, .{});
+                defer result.deinit();
+                try result.verify(gpa, try generated.model(source), .{});
+                return json(gpa, .{
+                    .comparison_verified = true,
+                    .settings = generated.settings.len,
+                    .entry = d.entry(result),
+                    .compilation = generated.stats,
+                    .comparison = result.stats,
+                });
+            }
             if (command == .plan) {
                 const b = ctl.auto.RunLimits{};
                 const estimate = try generated.estimate(gpa, b.execution);
@@ -194,6 +241,9 @@ fn calculate(gpa: A, command: Command, raw: []const u8) ![]u8 {
             const result = run_report.result;
             return json(gpa, .{
                 .identity_verified = true,
+                .entry = d.entry(result.comparison),
+                .identity = @as(u1, @intFromBool(ctl.diagonal(d.coordinate, d.axes))),
+                .z = result.z[d.coordinate].digits.items,
                 .settings = generated.settings.len,
                 .compilation = generated.stats,
                 .layout = run_report.layout,
@@ -224,4 +274,15 @@ test "JSON rejects typos, invalid gates and oversized graphs" {
     try t.expectError(error.CliLimit, calculate(t.allocator, .compress,
         \\{"bits":17,"pins":[],"gates":[]}
     ));
+}
+
+test "source and coordinate checks precede replay" {
+    const t = std.testing;
+    const base =
+        \\{"axes":1,"graph":{"bits":2,"pins":[0,1],"gates":[]},"selectors":[0],"descriptors":[0],"side_width":0,"pins":[]
+    ;
+    try t.expectError(error.UnexpectedSource, calculate(t.allocator, .self, base ++ ",\"source\":[1]}"));
+    try t.expectError(error.UnexpectedSource, calculate(t.allocator, .plan, base ++ ",\"source\":[]}"));
+    try t.expectError(error.InvalidCoordinate, calculate(t.allocator, .eval, base ++ ",\"source\":[],\"coordinate\":4}"));
+    try t.expectError(error.MissingSource, calculate(t.allocator, .eval, base ++ "}"));
 }

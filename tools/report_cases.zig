@@ -76,6 +76,7 @@ pub fn emit(a: std.mem.Allocator, w: *Writer) !void {
         \\theorem cover_count : ((List.range 16).filter fun x => covered x = 1).length = 4 := by decide
         \\
     );
+    try parity(a, w);
     var idx = try reports.Index.init(a, &.{ 0, 0, 0 }, &.{0}, 0, .{});
     defer idx.deinit();
     var guards: [4]factor.Check = undefined;
@@ -132,4 +133,35 @@ pub fn emit(a: std.mem.Allocator, w: *Writer) !void {
         \\end FiniteReport
         \\
     );
+}
+
+// The zero tape condition in Rig.sampled leaves exactly one port word.
+// Here we evaluate the resulting Boolean graph for each source word.
+fn parity(a: std.mem.Allocator, w: *Writer) !void {
+    const label = atg.controller.side.Label{ .word = .{ .length = 0, .value = 0 }, .exponent = 0 };
+    var p = try atg.controller.auto.Plan.compile(a, .{
+        .rails = 1,
+        .source = &.{ 0, 0, 0 },
+        .settings = &.{},
+        .catalog = .{ .selectors = &.{label}, .descriptors = &.{label}, .width = 3, .pins = &.{ .{ .source = 0 }, .{ .source = 1 }, .{ .source = 2 } } },
+        .graph = .{ .bits = 5, .pins = &.{ 0, 1, 2, 3, 4 }, .gates = &.{try atg.program.Gate.init(&.{ 2, 3, 4 }, &.{ 0, 1, 1, 0, 1, 0, 0, 1 })} },
+    }, .{});
+    defer p.deinit();
+    if (p.settings.len != 1 or p.settings[0].task.gates.len != 1 or p.settings[0].exponent != 0) return error.InvalidGate;
+    const g = p.settings[0].task.gates[0];
+    if (g.arity != 3) return error.InvalidGate;
+    var fields: [3]factor.Ref = undefined;
+    for (&fields, g.ids) |*dst, pin| dst.* = .{ .rail = pin };
+    try tables(w, "parityGate", &.{try factor.Check.gate(g, &fields)}, 5, 0);
+    for (0..8) |x| {
+        const src = [_]u1{ @truncate(x >> 2), @truncate(x >> 1), @truncate(x) };
+        var r = try p.evaluate(a, &src, .{});
+        defer r.deinit();
+        try r.verify(a, try p.model(&src), .{});
+        const expected = @popCount(x) % 2;
+        var value = try atg.wide.Sum.fromAtom(a, .{ .m = expected, .exp = 0 });
+        defer value.deinit(a);
+        for (r.reduced) |entry| if (!try entry.eql(a, value)) return error.InvalidReport;
+        try w.print("theorem sample_parity_{d} : (run parityGate {d}).toNat = {d} ∧ ({d}+{d}+{d} : ℕ) % 2 = {d} := by decide\n", .{ x, packedWord(&src) << 2, expected, src[0], src[1], src[2], expected });
+    }
 }

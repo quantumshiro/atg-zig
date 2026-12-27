@@ -1,0 +1,16 @@
+{
+  "axes": 1,
+  "graph": {
+    "bits": 5,
+    "pins": [0, 1, 2, 3, 4],
+    "gates": [
+      {"ids": [2, 3, 4], "data": [0, 1, 1, 0, 1, 0, 0, 1]}
+    ]
+  },
+  "selectors": [0],
+  "descriptors": [0],
+  "side_width": 3,
+  "pins": [{"source": 0}, {"source": 1}, {"source": 2}],
+  "source": [1, 0, 0],
+  "coordinate": 0
+}

@@ -11,5 +11,6 @@
   "descriptors": [0],
   "side_width": 2,
   "pins": [{"source": 0}, {"source": 1}],
-  "axes": 1
+  "axes": 1,
+  "coordinate": 2
 }

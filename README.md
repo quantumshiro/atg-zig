@@ -11,6 +11,7 @@ With Zig 0.16.0, run a calculation from the repository root. The JSON commands a
 | Compute a triangle's weight and cut rank | `zig build cli -- price examples/json/triangle.json` |
 | Find and verify a smaller circuit | `zig build cli -- compress examples/json/wire.json` |
 | Compile and run a digit on a signed RAM | `zig build worker` |
+| Inspect the exact result on your input | `zig build cli -- eval examples/json/parity.json` |
 | Estimate a controller's resource needs | `zig build cli -- plan examples/json/self.json` |
 | [Build a board and check self-application](docs/second-pass.md) | `zig build cli -- self examples/json/self.json` |
 | Run the quick checks | `zig build smoke` |
@@ -47,7 +48,7 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 ## Open problems
 
 - **General compression.** Construct the [necessary correction](docs/platform.md#why-the-two-passes-cannot-be-combined-here) and bound the evaluation cost of each compressed coefficient.
-- **Uniform controllers.** Place [finite digit checks](docs/report-worker.md) and their work tables on the [same RAM board](docs/platform.md#three-pin-tests-for-retained-settings) within the budgets at every sufficiently large scale.
+- **Uniform controllers.** Extend the [common board for stored three-bit functions](docs/platform.md#a-common-board-for-stored-three-bit-functions) to arbitrary starting networks and prove the local tests work for every admissible placement.
 - **Proof coverage.** Extend the [Zig source proofs](docs/zig-semantics.md) to the circuit compiler, rounding and memory operations.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.

@@ -4,6 +4,7 @@
 def alter(body, mutant):
     tests = {}
     for header, old, new in (
+        ("theorem sample_parity_1 :", "toNat = 1", "toNat = 0"),
         ("theorem cover_all :", "x / 4", "x / 3"),
         ("theorem cover_count :", "length = 4", "length = 5"),
         ("theorem packet_count :", "length = 3", "length = 4"),

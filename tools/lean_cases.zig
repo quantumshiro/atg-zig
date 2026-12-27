@@ -158,6 +158,33 @@ pub fn main(init: std.process.Init) !void {
         \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.exact
         \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.absolute
         \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.disjoint
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.read
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.cluster
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.panel
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Panel.shared
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Panel.padding
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Panel.total
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Panel.charge
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.fair
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.route
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.caps
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.fits
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.generated
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.Plan.pay
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.Plan.tests
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Loopback.Plan.install
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Sample.build
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Sample.test
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.selected
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.retained
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.run
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.installation
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.stable
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.call
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.localMachine
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.together
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.compatible
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.sampled_from_gap
         \\
     );
     try w.writeAll("#audit_atg\n");

@@ -90,6 +90,10 @@ Set `ATG_LEAN_JOBS=1` to compile one module at a time on a memory-constrained ma
 
 These are mathematical statements. General lemmas apply when their hypotheses hold. The generated cases check particular inputs. The project does not translate the full operational semantics of Zig into Lean.
 
+## Controller verification
+
+[Rig.sampled_from_gap](AtgCheck/PlatformCompatible.lean) constructs the [common board for stored three-bit functions](../docs/platform.md#a-common-board-for-stored-three-bit-functions). [Rig.together](AtgCheck/PlatformSampleCalls.lean) combines the physical stages with installation for every stored sample. [PlatformCover](AtgCheck/PlatformCover.lean) proves that summing disjoint three-pin settings recovers a visible predicate. The [Zig generator](../tools/report_cases.zig) exports the two four-input settings, the parity gate and signed RAM traces. Lean checks the 16 cover inputs and all eight parity inputs. The negative suite includes altered parity and cover assertions.
+
 ## Integrated examples
 
 **Circuits and recovery.** The [generator](../tools/lean_cases.zig) emits all 16 entries of a two-step circuit with a rank-one correction. Lean reconstructs the input matrices and correction factors, then applies `slice_paths` to check each path sum. The rail example cuts an internal wire using `pipeline.run` and verifies the recovery equation, divisibility and error size for all four entries over the rationals.

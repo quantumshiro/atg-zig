@@ -27,11 +27,12 @@ pub fn build(b: *std.Build) void {
     b.step("install-cli", "Install the atg executable").dependOn(&install_cli.step);
     const cli_tests = b.addTest(.{ .root_module = cli_mod });
     const run_cli_tests = b.addRunArtifact(cli_tests);
-    const smoke = b.step("smoke", "Run CLI checks and all four JSON examples");
+    const smoke = b.step("smoke", "Run CLI checks and all five JSON examples");
     smoke.dependOn(&run_cli_tests.step);
     for ([_]struct { cmd: []const u8, path: []const u8, expect: []const u8 }{
         .{ .cmd = "price", .path = "triangle.json", .expect = "\"weight\": 1.5" },
         .{ .cmd = "compress", .path = "wire.json", .expect = "\"verified\": true" },
+        .{ .cmd = "eval", .path = "parity.json", .expect = "\"comparison_verified\": true" },
         .{ .cmd = "plan", .path = "self.json", .expect = "\"assignments\": 12" },
         .{ .cmd = "self", .path = "self.json", .expect = "\"identity_verified\": true" },
         .{ .cmd = "digit", .path = "digit.json", .expect = "\"value\": 1" },
