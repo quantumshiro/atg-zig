@@ -76,6 +76,9 @@ import AtgCheck.TagRouteEndpoints
 import AtgCheck.RegularValence
 import AtgCheck.SourceRelay
 import AtgCheck.TagRouteLiveProgram
+import AtgCheck.FeedbackBridgeLoaded
+import AtgCheck.TagRoutePrepared
+import AtgCheck.ZigTensorPairing
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
