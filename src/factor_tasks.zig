@@ -5,6 +5,7 @@ const std = @import("std");
 const math = std.math;
 const A = std.mem.Allocator;
 const t = std.testing;
+const boundary = @import("factor_boundary.zig");
 const graph = @import("factor_graph.zig");
 const family = @import("factor_family.zig");
 const tasks = @import("tasks.zig");
@@ -21,6 +22,11 @@ pub const Item = struct {
     assignment: ?[]const usize = null,
     /// Preserve the originating setting number after dropping terms.
     origin: ?usize = null,
+    /// Inherited shared cut messages, including both arguments.
+    cuts: ?boundary.Boundary = null,
+    pub fn outside(item: Item) boundary.Boundary {
+        return item.cuts orelse .{ .pins = item.view.open };
+    }
 };
 
 pub const Config = struct {
@@ -48,9 +54,10 @@ pub const Alternative = struct {
     exponent: i256,
     layout: tasks.Layout,
     plan: tasks.Plan,
+    roles: ?[]const sum.Role = null,
 
     pub fn block(x: Alternative) sum.Block {
-        return .{ .layout = x.layout, .recipes = x.plan.recipes };
+        return .{ .layout = x.layout, .recipes = x.plan.recipes, .roles = x.roles };
     }
 };
 
@@ -201,8 +208,10 @@ const Catalog = struct {
 
 const Bindings = std.ArrayList(tasks.Binding);
 
-fn installPins(mem: A, temp: A, j: Assignment, gs: []const Group, q: usize, rows: []Bindings) ![]const tasks.Open {
+fn installPins(mem: A, temp: A, j: Assignment, gs: []const Group, q: usize, rows: []Bindings, active: usize) ![]const tasks.Open {
     const g = j.item.view;
+    const cuts = j.item.outside();
+    const ports = try cuts.addresses(temp);
     // Recover task ownership in logical order before assembling ports.
     const owner = try temp.alloc(usize, g.open);
     for (g.sites, 0..) |s, i| for (s.open) |pin| {
@@ -226,15 +235,25 @@ fn installPins(mem: A, temp: A, j: Assignment, gs: []const Group, q: usize, rows
         v.* = .{ .legs = d.legs, .owners = group };
         base += d.legs * d.intervals;
     }
+    var links: Bindings = .empty;
     for (g.sites, rows) |s, *r| {
+        links.clearRetainingCapacity();
         var first: usize = 0;
         while (first < s.open.len) {
             const p = s.open[first];
             var count: usize = 1;
-            while (count < q - p % q and count < s.open.len - first and s.open[first + count] == p + count) count += 1;
-            try r.append(mem, .{ .port = .{ .open = intervals[p / q] }, .first = p % q, .count = count });
+            if (p < cuts.pins) {
+                while (count < q - p % q and count < s.open.len - first and s.open[first + count] == p + count) count += 1;
+                try links.append(temp, .{ .port = .{ .open = intervals[p / q] }, .first = p % q, .count = count });
+            } else {
+                const port = ports[p - cuts.pins];
+                while (count < port.width - port.offset and count < s.open.len - first and s.open[first + count] == p + count) count += 1;
+                const end = tasks.Endpoint{ .message = active + port.packet, .lane = port.lane };
+                try links.append(temp, .{ .port = if (port.receive) .{ .receive = end } else .{ .send = end }, .first = port.offset, .count = count });
+            }
             first += count;
         }
+        try r.insertSlice(mem, 0, links.items);
     }
     return bases;
 }
@@ -284,6 +303,24 @@ fn installWires(mem: A, j: Assignment, rows: []Bindings, bound: usize) ![]const 
     return messages.items;
 }
 
+fn installCuts(mem: A, j: Assignment, active: []const tasks.Message) ![]const tasks.Message {
+    const packets = j.item.outside().packets;
+    if (packets.len == 0) return active;
+    const messages = try mem.alloc(tasks.Message, active.len + packets.len);
+    @memcpy(messages[0..active.len], active);
+    for (packets, messages[active.len..]) |q, *dst| {
+        const src = j.owner(q.fields[0].from);
+        const target = j.owner(q.fields[0].to);
+        const widths = try mem.alloc(usize, q.fields.len);
+        for (q.fields, widths) |f, *w| {
+            if (j.owner(f.from) != src or j.owner(f.to) != target) return error.SplitCut;
+            w.* = f.width;
+        }
+        dst.* = .{ .from = src, .to = target, .widths = widths, .shift = q.shift, .padding = q.padding };
+    }
+    return messages;
+}
+
 fn layout(c: *Catalog, j: Assignment, gs: []const Group, cfg: Config, remaining: usize) !tasks.Layout {
     const g = j.item.view;
     const mem = c.mem;
@@ -292,8 +329,11 @@ fn layout(c: *Catalog, j: Assignment, gs: []const Group, cfg: Config, remaining:
     const temp = scratch.allocator();
     const rows = try temp.alloc(Bindings, g.sites.len);
     @memset(rows, .empty);
-    const bases = try installPins(mem, temp, j, gs, cfg.q, rows);
-    const messages = try installWires(mem, j, rows, remaining);
+    const outside = j.item.outside();
+    if (outside.fields > remaining or outside.packets.len > remaining - outside.fields) return error.RecordLimit;
+    const active = try installWires(mem, j, rows, remaining - outside.fields - outside.packets.len);
+    const bases = try installPins(mem, temp, j, gs, cfg.q, rows, active.len);
+    const messages = try installCuts(mem, j, active);
     const positions = try mem.alloc(tasks.Position, g.sites.len);
     const known = try temp.alloc(?usize, g.recipes.len);
     @memset(known, null);
@@ -308,14 +348,26 @@ fn layout(c: *Catalog, j: Assignment, gs: []const Group, cfg: Config, remaining:
 /// Read back every query against its source site. These tests are
 /// independent of the decision to coalesce or split message records.
 pub fn check(a: A, g: graph.View, p: tasks.Plan) !void {
-    if (p.report.open != g.open or p.report.traffic != g.shared or p.report.padding != 0 or p.queries.len != g.sites.len) return error.InconsistentPlan;
+    return checkCuts(a, g, .{ .pins = g.open }, p);
+}
+
+pub fn checkCuts(a: A, g: graph.View, cuts: boundary.Boundary, p: tasks.Plan) !void {
+    try cuts.validate(a, g);
+    if (p.report.open != cuts.pins or p.report.traffic != try math.add(usize, g.shared, cuts.traffic) or p.report.padding != cuts.traffic - cuts.active or p.queries.len != g.sites.len) return error.InconsistentPlan;
+    const ports = try cuts.addresses(a);
+    defer a.free(ports);
     const cursor = try a.alloc(usize, g.sites.len);
     defer a.free(cursor);
     for (g.sites, p.queries, cursor) |s, q, *k| {
         if (s.recipe >= g.recipes.len or q.recipe >= p.recipes.len or
             !std.mem.eql(u1, p.recipes[q.recipe].header, g.recipes[s.recipe].header)) return error.InvalidRecipe;
         if (q.locations.len != g.recipes[s.recipe].inputs or q.locations.len < s.open.len) return error.InvalidArity;
-        for (s.open, q.locations[0..s.open.len]) |pin, v| if (!v.open or pin != v.index) return error.InvalidPin;
+        for (s.open, q.locations[0..s.open.len]) |pin, v| {
+            if (pin >= g.open) return error.InvalidPin;
+            if (pin < cuts.pins) {
+                if (!v.open or pin != v.index) return error.InvalidPin;
+            } else if (v.open or v.index != g.shared + ports[pin - cuts.pins].bit) return error.WrongBinding;
+        }
         k.* = s.open.len;
     }
     var first: usize = 0;
@@ -336,7 +388,7 @@ pub fn check(a: A, g: graph.View, p: tasks.Plan) !void {
 
 pub fn compile(a: A, items: []const Item, cfg: Config) !Terminal {
     if (items.len > cfg.terms) return error.SettingLimit;
-    const pins = cfg.pins orelse if (items.len == 0) return error.InvalidPinCount else items[0].view.open;
+    const pins = cfg.pins orelse if (items.len == 0) return error.InvalidPinCount else items[0].outside().pins;
     var store = try graph.Store.init(a);
     errdefer store.deinit();
     const mem = store.mem();
@@ -347,10 +399,12 @@ pub fn compile(a: A, items: []const Item, cfg: Config) !Terminal {
     var records = cfg.records;
     for (items, out, 0..) |item, *z, i| {
         const g = item.view;
-        if (g.open != pins) return error.PinMismatch;
+        const outside = item.outside();
+        if (outside.pins != pins) return error.PinMismatch;
         if (g.sites.len > left) return error.PositionLimit;
         left -= g.sites.len;
         try g.validate(a, cfg.graph);
+        try outside.validate(a, g);
         const job = try Assignment.init(item, cfg);
         const bound = @min(cfg.plan.records, records);
         const l = try layout(&catalog, job, gs, cfg, bound);
@@ -359,9 +413,16 @@ pub fn compile(a: A, items: []const Item, cfg: Config) !Terminal {
         // Prepared recipes may move as the catalog grows. Point every
         // plan at the final slice before publishing the result.
         const p = try tasks.Plan.issue(mem, l, catalog.recipes.items, cap);
-        try check(a, g, p);
+        try checkCuts(a, g, outside, p);
         records -= p.report.records;
         z.* = .{ .origin = item.origin orelse i, .exponent = item.exponent, .layout = l, .plan = p };
+        if (outside.packets.len != 0) {
+            const roles = try mem.alloc(sum.Role, l.messages.len);
+            const split = roles.len - outside.packets.len;
+            @memset(roles[0..split], .active);
+            @memset(roles[split..], .cut);
+            z.roles = roles;
+        }
     }
     const recipes = catalog.recipes.items;
     for (out) |*z| z.plan.recipes = recipes;

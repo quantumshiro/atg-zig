@@ -66,6 +66,7 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | Tensor.sameShape, eql | [Dense.Ten equality](../verify/AtgCheck/ZigTensorEquality.lean) | Shape rejection precedes entry reads. Tensors on the same format compare as functions on all coordinates. |
 | Tensor.supportSize | [Dense.Ten.supportSize_correct](../verify/AtgCheck/ZigTensorSupport.lean) | Cardinality of the nonzero support. The counter fits at every iteration. |
 | Tensor.scale, add, sub, combine | [Dense.Ten arithmetic](../verify/AtgCheck/ZigTensorArithmetic.lean) | Pointwise right multiplication, addition and subtraction. The unselected branch cannot raise an error. |
+| Tensor.product | [Dense.Ten.product_correct](../verify/AtgCheck/ZigTensorProduct.lean), [all_products](../verify/AtgCheck/ZigTensorPairedTable.lean) | Each leg pairs a left and a right coordinate. Covers the reverse digit loop, all four scalar families, shape errors, allocation and cleanup. |
 | Tensor.inner | [Dense.Ten.inner_correct](../verify/AtgCheck/ZigTensorInner.lean) | Sum of the entrywise products after applying conjugation to each left argument, or a declared arithmetic failure |
 
 ## Reading a theorem

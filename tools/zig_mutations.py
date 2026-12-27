@@ -116,4 +116,5 @@ def alter(body, mutant):
     change("Tensor_sub", "true", "false")
     change("Tensor_combine", "sub", "add")
     change("Tensor_inner", "conj", "neg")
+    change("Tensor_product", "#div", "#mod")
     return mutant, checks

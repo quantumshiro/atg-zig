@@ -382,6 +382,20 @@ fn trial(a: A, ab: bool, rev: bool, via: motif.Via, scale: usize) !void {
     const settings = reports.Settings{ .counts = counts, .levels = levels };
     var stage = try compile(a, g, old.view, b, settings, cfg);
     defer stage.deinit();
+    // Even an empty field carries two endpoint positions. Inherited
+    // cuts and the source factors must follow exactly the same map.
+    const boundary = @import("factor_boundary.zig");
+    const endpoints = [_]boundary.Field{
+        .{ .from = arc.from * n + src.lane, .to = arc.to * n + (src.lane ^ arc.shift), .width = 0 },
+    };
+    const prior = try boundary.Boundary.init(0, &.{.{ .fields = &endpoints, .padding = 2 }}, .{});
+    var scratch = std.heap.ArenaAllocator.init(a);
+    defer scratch.deinit();
+    const moved = try prior.through(scratch.allocator(), stage.step, .{});
+    try moved.validate(a, stage.output.view);
+    try t.expectEqual(2, moved.traffic);
+    const fwd = try pack.image(.{ .base = arc.from, .lane = src.lane }, stage.step.decision.placement);
+    try t.expectEqual(fwd.base * pack.shape.residual + fwd.lane, moved.packets[0].fields[0].from);
     const acc = stage.accounting;
     try t.expectEqual(2, acc.halves);
     try t.expectEqual(8, acc.fixed);

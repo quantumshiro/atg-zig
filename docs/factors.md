@@ -100,6 +100,8 @@ The graph uses one private slot for each opened half-bit. The two ends of a loca
 
 Generation computes the full family to keep truncation observable. `Term.keep` records both correction cutoffs. Structural checks, the population and exponent limits and the per-tree budgets must hold for the full family. Exceeding a budget stops enumeration with an error. A small finite instance can use more message bits after substitution. For a saving, separately check the full [round bounds](halving.md).
 
+Use [degree restoration and lane regrouping](factor-lift.md) to transfer the site tables and their shared cut packets between layouts.
+
 ## Compile the result to RAM
 
 [`terminal.fromFamily`](../src/factor_tasks.zig) uses all retained settings when the third argument is `true`. Set it to `false` to include the discarded terms as well. Supply the original `groups` and common interval size `q` for a task block with several legs. By default every logical pin is its own group. For an arbitrary list of graphs and per-position worker numbers use `terminal.compile`. Both entry points read back every query, check that each group and its legs reach one worker, and build a shared trie from the actual postfix trees.

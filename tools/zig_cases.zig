@@ -128,7 +128,7 @@ fn checkTensor(a: Allocator, w: *Writer) !void {
         try doc.write(w, try doc.root(name));
     }
     try w.writeAll(" := ⟨⟨rfl,rfl,rfl,rfl⟩,rfl,rfl⟩\n");
-    try factory(w, doc, "Dense", "Tensor", "Ten", &.{ "init", "fromSlice", "clone", "deinit", "get", "set", "sameShape", "eql", "supportSize", "scale", "add", "sub", "combine", "inner" });
+    try factory(w, doc, "Dense", "Tensor", "Ten", &.{ "init", "fromSlice", "clone", "deinit", "get", "set", "sameShape", "eql", "supportSize", "scale", "add", "sub", "combine", "inner", "product" });
 }
 
 fn factory(w: *Writer, doc: Document, language: []const u8, maker: ?[]const u8, scope: []const u8, methods: []const []const u8) !void {
