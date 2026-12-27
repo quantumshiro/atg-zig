@@ -170,7 +170,7 @@ pub const Program = struct {
         const instructions = try a.alloc(ram.Instruction, x.shape.code);
         errdefer a.free(instructions);
         @memcpy(instructions[0..p.image.code.len], p.image.code);
-        @memset(instructions[p.image.code.len..], .{ .op = .accept });
+        @memset(instructions[p.image.code.len..], .{ .op = .reject });
         const input = try a.alloc(u128, x.shape.data);
         errdefer a.free(input);
         @memcpy(input[0..p.image.data.len], p.image.data);

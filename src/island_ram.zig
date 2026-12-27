@@ -126,6 +126,8 @@ test "island_ram dispatches independent alternatives, canonical messages and tab
     try t.expectEqual(6, img.stats.table_words);
     try t.expectEqual(2, img.stats.message_words);
     try t.expectEqual(2, img.stats.active);
+    try t.expectEqual(img.data.len + 2, img.capacity);
+    try t.expectEqual(0, img.menus[1].offset);
     try p.verify(a, &blocks, d, cap);
     var e = try Counter.init(a, img.menus, 12);
     defer e.deinit();
@@ -276,4 +278,80 @@ test "island_ram ordinary stage settings bind two programs across two cells befo
     config[0] ^= 1;
     try t.expectError(error.InvalidDescriptor, s.verify(a, &rows));
     try t.expectError(error.InvalidDescriptor, path.check(a, s, 0, rows[0], &open, &choices));
+}
+
+test "island_ram splits an unaligned message over two words inside 286 padded bits" {
+    const a = t.allocator;
+    const crossing = tasks.Layout{ .tasks = 1, .q = 1, .bases = &.{}, .messages = &.{
+        .{ .from = 0, .to = 0, .widths = &.{ 2, 2 }, .shift = 1, .padding = 143 },
+    }, .positions = &.{
+        .{ .task = 0, .recipe = 0, .fields = &.{.{ .port = .{ .send = .{ .message = 0, .lane = 0 } } }} },
+        .{ .task = 0, .recipe = 0, .fields = &.{.{ .port = .{ .send = .{ .message = 0, .lane = 1 } } }} },
+        .{ .task = 0, .recipe = 0, .fields = &.{.{ .port = .{ .receive = .{ .message = 0, .lane = 0 } } }} },
+        .{ .task = 0, .recipe = 0, .fields = &.{.{ .port = .{ .receive = .{ .message = 0, .lane = 1 } } }} },
+    } };
+    var keys = [_]tree.Prepared{try (tree.Tree{ .nodes = &binary }).prepare(a, key_cap)};
+    defer keys[0].deinit();
+    var d = try tree.Dictionary.compile(a, &keys, dict_cap);
+    defer d.deinit();
+    var f = try tasks.Plan.issue(a, crossing, &keys, task_cap);
+    defer f.deinit();
+    const blocks = [_]Block{.{ .settings = &.{.{ .plan = f }} }};
+    var p = try Program.compile(a, &blocks, d, .{ .bits = 16 });
+    defer p.deinit();
+    try t.expectEqual(6, p.image.stats.spans);
+    try t.expectEqual(18, p.image.stats.message_words);
+    const total = try p.contract(a, &.{}, 16 * p.image.steps);
+    try t.expectEqual(16, total.assignments);
+    try t.expectEqual(9, total.surviving);
+    try t.expectEqual(9, total.value);
+    var word: [286]u1 = @splat(0);
+    word[0] = 1;
+    word[143] = 1;
+    word[144] = 1;
+    const choices = [_]Choice{.{ .setting = 0, .shared = &word }};
+    var x = try p.run(a, &.{}, &choices);
+    defer x.deinit();
+    try x.verify(a, p, p.layout(), &.{}, &choices);
+    try t.expectEqual(1, x.sign());
+    const indices = p.image.menus[0].alternatives[0].guesses;
+    try t.expectEqual(1, x.guesses[indices[8]]);
+    try t.expectEqual(32768, x.guesses[indices[9]]);
+    for ([_]usize{ 1, 7, 17 }) |i| {
+        x.guesses[indices[i]] = 1;
+        try t.expect(try x.loaded.machine.execute(a, x.guesses) == null);
+        try t.expectError(error.InvalidPadding, p.decode(a, p.layout(), x.guesses));
+        x.guesses[indices[i]] = 0;
+    }
+    try x.verify(a, p, p.layout(), &.{}, &choices);
+}
+
+test "island_ram tagged settings preserve distinct same-sign witnesses" {
+    const a = t.allocator;
+    const layout = Layout{ .pins = 1, .shape = .{ .bits = 8, .code = 40, .data = 12, .capacity = 14, .steps = 28 } };
+    var h = try layout.hardware(a, .{ .height = 8, .width = 8 }, .{ .wires = 4_000_000, .gates = 2_000_000, .incidences = 1_000_000 });
+    defer h.deinit();
+    var keys = [_]tree.Prepared{ try (tree.Tree{ .nodes = &leaf }).prepare(a, key_cap), try (tree.Tree{ .nodes = &binary }).prepare(a, key_cap) };
+    defer for (&keys) |*k| k.deinit();
+    var d = try tree.Dictionary.compile(a, &keys, dict_cap);
+    defer d.deinit();
+    var f = try tasks.Plan.issue(a, pair, &keys, task_cap);
+    defer f.deinit();
+    var g = try tasks.Plan.issue(a, loop, &keys, task_cap);
+    defer g.deinit();
+    const fixed = Setting{ .plan = f, .external = &.{1}, .fixed = &.{.{ .physical = 0, .value = 1 }} };
+    var p = try Program.compile(a, &.{.{ .settings = &.{ fixed, .{ .plan = g } } }}, d, .{ .bits = 8 });
+    defer p.deinit();
+    try t.expect(std.meta.eql(layout, p.layout()));
+    const fst = [_]Choice{.{ .setting = 1, .shared = &.{ 0, 0, 0 } }};
+    const snd = [_]Choice{.{ .setting = 1, .shared = &.{ 1, 0, 0 } }};
+    var x = (try h.prove(a, p, &.{1}, &fst)).?;
+    defer x.deinit();
+    var y = (try h.prove(a, p, &.{1}, &snd)).?;
+    defer y.deinit();
+    try t.expectEqual(-1, try x.check(a, h, p, &.{1}, &fst));
+    try t.expectEqual(-1, try y.check(a, h, p, &.{1}, &snd));
+    try t.expect(try h.prove(a, p, &.{0}, &snd) == null);
+    std.mem.swap([]u1, &x.path, &y.path);
+    try t.expectError(error.UnrelatedPath, x.check(a, h, p, &.{1}, &fst));
 }

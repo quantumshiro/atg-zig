@@ -50,6 +50,7 @@ pub fn main(init: std.process.Init) !void {
     try @import("tag_ram_cases.zig").emit(a, w);
     try @import("packets_cases.zig").emit(a, w);
     try @import("islands_cases.zig").emit(a, w);
+    try @import("island_ram_cases.zig").emit(a, w);
     try @import("zig_cases.zig").emit(a, w);
     try sortedCertificate(a, w);
     try compactCertificate(a, w);

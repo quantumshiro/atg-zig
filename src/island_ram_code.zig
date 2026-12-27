@@ -299,7 +299,7 @@ const Builder = struct {
         const p = t.plan;
         const map = try t.inverse(s.a);
         defer s.a.free(map);
-        const o = Origin{ .pins = map, .base = base, .workspace = s.workspace };
+        const o = Origin{ .pins = map, .base = base, .workspace = 0 };
         const n = words(p.report.traffic, bits);
         s.u.message_words = try math.add(usize, s.u.message_words, n);
         const guesses = try s.mem.alloc(usize, n);
@@ -347,7 +347,9 @@ const Builder = struct {
             }
             try s.put(.reject, 0);
         }
-        const start = s.workspace;
+        // All active messages are stored before their first read. Each
+        // partial address goes through a store before its OR or indirect
+        // load. Later blocks can therefore reuse the exact same scratch.
         var work: usize = 0;
         var peak: usize = if (n == 0) 1 else 0;
         for (branches, x.settings, 0..) |*out, t, i| {
@@ -361,8 +363,8 @@ const Builder = struct {
         if (n > 1) for (branches[1..]) |next| {
             s.code.items[next.start - 1].arg = s.pc();
         };
-        if (work > s.b.capacity - start) return error.CapacityLimit;
-        s.workspace += work;
-        return .{ .width = try x.width(), .alternatives = branches, .peak = peak, .offset = start, .workspace = work };
+        if (work > s.b.capacity) return error.CapacityLimit;
+        s.workspace = @max(s.workspace, work);
+        return .{ .width = try x.width(), .alternatives = branches, .peak = peak, .offset = 0, .workspace = work };
     }
 };

@@ -110,7 +110,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 11.1 p.51 | One compression step | [`islands.family.emit`](../src/islands.zig) | [`compile`](../verify/AtgCheck/IslandCompiler.lean) | Schedules the packed verifiers, then builds a common signed RAM for the chosen order. Lean proves the cutoffs, path preservation and tag circuit size under the bounds on task work, traffic and word programs. |
+| Lemma 11.1 p.51 | One compression step | [`island_ram.Program.compile`](../src/island_ram.zig) | [`complete`](../verify/AtgCheck/IslandRam.lean) | Compiles graph blocks to a common tagged RAM and verifies the exact signed sum and support. Lean proves this finite identity, the stopping bounds and, with the packed word-program and traffic hypotheses, the asymptotic circuit size. |
 
 ## Section 12
 

@@ -1,6 +1,6 @@
 # One compression step
 
-[`atg.islands`](../src/islands.zig) implements the cutoffs, transfer costs and cyclic assignment in Section 11. The input is a family of [task plans](tasks.md) for the compressed graph blocks. Use [`atg.island_ram`](../src/island_ram.zig) for the resulting signed machine and [`atg.tag_cpu`](tag-ram.md) for its uniform hardware.
+[`atg.islands`](../src/islands.zig) implements the cutoffs, transfer costs and cyclic assignment in Section 11. The input is a family of [task plans](tasks.md) for the compressed graph blocks. Use [`atg.island_ram`](island-ram.md) for the resulting signed machine and [`atg.tag_cpu`](tag-ram.md) for its uniform hardware.
 
 ## Stop and assign
 
