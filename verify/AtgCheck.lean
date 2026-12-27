@@ -72,6 +72,7 @@ import AtgCheck.FusionRouting
 import AtgCheck.IslandRam
 import AtgCheck.TerminalFusion
 import AtgCheck.TagRouteAccounts
+import AtgCheck.TagRouteEndpoints
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows
