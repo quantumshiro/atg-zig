@@ -224,6 +224,16 @@ test "one public term sums distinct old traces with equal pins, plus one identit
     for (exact.z, compact.z) |x, y| try t.expect(try x.eql(a, y));
     projected.workers.kernel.projected.bits = 0;
     try t.expectError(error.ProgramTooLong, self(a, h, model, projected));
+    const dict = @import("feedback_dictionary.zig");
+    var im = try dict.Image.init(a, dict.size);
+    defer im.deinit();
+    projected.workers.kernel = .{ .dictionary = im.code };
+    var shared = try self(a, h, model, projected);
+    defer shared.deinit();
+    try shared.verify(a, h, model, projected);
+    for (exact.z, shared.z) |x, y| try t.expect(try x.eql(a, y));
+    im.code[17] ^= 1;
+    try t.expectError(error.InvalidDictionary, self(a, h, model, projected));
     bits[0] ^= 1;
     var other = try run(a, h, model, .{});
     defer other.deinit();

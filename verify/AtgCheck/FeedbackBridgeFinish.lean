@@ -1,4 +1,4 @@
-import AtgCheck.FeedbackBridgeDecoder
+import AtgCheck.FeedbackBridgeEngine
 
 /-! The side graph, public selectors, and firmware are fixed before the
 universal quantifier on read-only inputs. Construct all four fields of
@@ -21,23 +21,19 @@ structure Installation (b : Budget) (n : ℕ)
   capacity : Bounded b n catalog
   reduced : y.Reduced catalog (b.z n)
   script : Script catalog
-  inputs : ℕ
-  classes : ℕ
-  decoder : Decoder catalog inputs classes
-  wiring : Placement (decoder.boot script)
-  consistent : decoder.Consistent wiring
+  engine : Engine script
 
 namespace Installation
 variable (r : Installation (D:=D) b n y)
 
-def cpu := (r.decoder.boot r.script).system
+def cpu := r.engine.boot.system
 
-def code := r.decoder.program r.wiring
+def code := r.engine.code
 
 omit [NormedAddCommGroup F] [InnerProductSpace ℝ F] in
 theorem identity : (r.cpu.controller r.code).Z (network board.devices) =
     frame.Y ℝ + (r.cpu.plan r.code).reduced :=
-  r.decoder.self r.wiring r.consistent
+  r.engine.self
 
 def premises (a : b.Admits n) (room : b.D n+1 ≤ b.m n)
     (op : Opposite F frame) (count : b.E n = Fintype.card frame.J)
@@ -53,9 +49,9 @@ def premises (a : b.Admits n) (room : b.D n+1 ≤ b.m n)
   accelerator := y.a
   system := r.cpu
   saving := save
-  comparison := (r.decoder.boot r.script).comparison r.reduced a.old
+  comparison := r.engine.boot.comparison r.reduced a.old
   paths q x := r.capacity.cost room y.short (r.cpu.main q) x
-  execute := ⟨r.code,r.decoder.universal r.wiring r.consistent⟩
+  execute := ⟨r.code,r.engine.universal⟩
 
 end Installation
 end AtgCheck.Feedback.Bridge

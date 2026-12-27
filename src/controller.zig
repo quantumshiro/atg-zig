@@ -11,6 +11,7 @@ pub const tiles = @import("feedback_tiles.zig");
 pub const trace = @import("feedback_trace.zig");
 pub const transport = @import("feedback_transport.zig");
 pub const side = @import("feedback_side.zig");
+pub const dictionary = @import("feedback_dictionary.zig");
 pub const decoder = @import("feedback_decoder.zig");
 pub const factor = @import("feedback_factor.zig");
 pub const schema = @import("feedback_schema.zig");

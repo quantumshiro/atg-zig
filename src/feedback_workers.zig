@@ -8,6 +8,7 @@ const math = std.math;
 const pg = @import("program.zig");
 const jobs = @import("feedback_jobs.zig");
 const trace = @import("feedback_trace.zig");
+const dictionary = @import("feedback_dictionary.zig");
 const decoder = @import("feedback_decoder.zig");
 const factor = @import("feedback_factor.zig");
 const schema = @import("feedback_schema.zig");
@@ -25,9 +26,17 @@ pub const Kernel = union(enum) {
     ram: factor.Limits,
     tables,
     projected: decoder.Limits,
+    /// Borrow this immutable image for the lifetime of the plan.
+    dictionary: []const u1,
+
+    fn validate(k: Kernel) !void {
+        if (k == .dictionary) try dictionary.verify(k.dictionary);
+    }
+
     fn run(k: Kernel, a: A, ops: []const Check, x: factor.Input) !i8 {
         return switch (k) {
             .ram => |b| factor.execute(a, ops, x, b),
+            .dictionary => |code| dictionary.run(code, ops, x),
             .tables => factor.product(ops, x),
             .projected => |b| blk: {
                 var p = try decoder.Program.compile(a, ops, b);
@@ -77,6 +86,7 @@ pub const Plan = struct {
     }
 
     pub fn compile(a: A, h: jobs.Hardware, term: pg.Program, d: trace.Device, b: Limits) !Plan {
+        try b.kernel.validate();
         var spec = try schema.Schema.init(a, h.layout, term, d, b.trace);
         errdefer spec.deinit();
         var allocation = try jobs.Plan.issue(a, h.layout, spec.public(), b.jobs);
@@ -352,6 +362,7 @@ pub fn decodeRails(index: usize, out: [][2]u1) void {
 }
 
 pub fn identity(a: A, h: jobs.Hardware, ends: []const [2]u1, kernel: Kernel) !i8 {
+    try kernel.validate();
     const l = h.layout;
     const s = try l.shape();
     if (ends.len != s.rails) return error.InvalidShape;

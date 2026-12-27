@@ -10,6 +10,8 @@ def alter(body, mutant):
         ("theorem pilot_size :", "378,188", "378,189"),
         ("theorem pilot_table :", "[-1,1,1,-1]", "[1,1,1,-1]"),
         ("theorem pilot_self :", "true = (-1)", "true = (1)"),
+        ("theorem pilot_rank :", "val = 68", "val = 69"),
+        ("theorem pilot_rom :", "false] = (-1)", "false] = (1)"),
     ):
         if body.count(header) != 1:
             raise ValueError(f"Missing assertion {header}")

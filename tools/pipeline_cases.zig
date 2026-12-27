@@ -57,5 +57,18 @@ pub fn emit(a: std.mem.Allocator, w: *std.Io.Writer) !void {
         \\theorem pilot_table : firmware.length = 8 ∧ ([0,1,2,3].map fun j => AtgCheck.Feedback.Bridge.sign (byte firmware (2*j)) (byte firmware (2*j+1))) = [-1,1,1,-1] := by decide +kernel
         \\
     );
-    try w.print("theorem pilot_self : localSign firmware false = ({d}) ∧ localSign firmware true = ({d}) := by decide +kernel\nend FinitePipeline\n", .{ try p.self(&.{0}, &.{}), try p.self(&.{1}, &.{}) });
+    try w.print("theorem pilot_self : localSign firmware false = ({d}) ∧ localSign firmware true = ({d}) := by decide +kernel\n", .{ try p.self(&.{0}, &.{}), try p.self(&.{1}, &.{}) });
+    const dict = atg.controller.dictionary;
+    var im = try dict.Image.init(a, dict.size);
+    defer im.deinit();
+    const id = try dict.number(parity.table);
+    try w.writeAll("open AtgCheck.Feedback.Bridge.Dictionary\ndef digits : Fin 8 → Fin 3 := ![2,1,1,2,0,0,0,0]\n");
+    try w.print("theorem pilot_rank : size = {d} ∧ (rank digits).val = {d} := by decide +kernel\n", .{ im.code.len, id });
+    try w.writeAll("def cells : List Bool := [");
+    for (im.code[16 * id ..][0..16], 0..) |b, i| {
+        if (i != 0) try w.writeByte(',');
+        try w.print("{}", .{b == 1});
+    }
+    try w.writeAll("]\ndef unpack (w : Fin 3 → Bool) := AtgCheck.Feedback.Bridge.sign (byte cells (2*(row w).val)) (byte cells (2*(row w).val+1))\n");
+    try w.print("theorem pilot_rom : unpack ![false,false,false] = ({d}) ∧ unpack ![false,false,true] = ({d}) ∧ unpack ![true,false,false] = 0 := by decide +kernel\nend FinitePipeline\n", .{ try im.self(&.{parity}, &.{0}, &.{}), try im.self(&.{parity}, &.{1}, &.{}) });
 }
