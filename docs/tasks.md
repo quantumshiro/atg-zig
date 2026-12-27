@@ -83,6 +83,29 @@ test "sum a tied selector at the site" {
 
 `Prepared` borrows the full immutable tree. `evaluate` computes one answer directly with a stack bounded by the node count. `Dictionary.compile` tabulates every assignment to every supplied recipe. It merges repeated keys. Raw `lookup` returns zero for unknown or malformed strings. A missing recipe during a structured `query` is an error. The separate preparation and advice budgets protect the host during construction.
 
+## Compile a dense ternary table
+
+Use [`atg.task_truth.compile`](../src/task_truth.zig) to turn a table of $2^n$ entries into a prepared dictionary recipe. Row order is most significant bit first. The recipe owns all its data.
+
+```zig
+test "a signed lookup on five inputs" {
+    var data: [32]i8 = @splat(1);
+    data[7] = 0;
+    data[19] = -1;
+    const a = std.testing.allocator;
+    var row = try atg.task_truth.compile(a, 5, &data, .{
+        .key_bits = 8192, .scratch_bits = 256, .operations = 10000,
+    });
+    defer row.deinit();
+    try std.testing.expectEqual(-1,
+        try row.prepared.evaluate(a, &.{ 1, 0, 0, 1, 1 }));
+}
+```
+
+Up to four arguments fit a single leaf. Larger tables use two guarded branches per split. Each guard admits exactly one value of its private bit. The inactive branch returns one and the active branch reads the remaining address. The tree size is linear in the number of rows. Enumerating the local sums can cost quadratically many operations in that row count. The key, scratch and operation budgets still apply.
+
+`Builder` lets a caller combine these tables with earlier prepared subtrees in one arena. `append` copies the rows and renumbers child references. Call `finish` and then `Tree.prepare` before use.
+
 ## Custom layouts
 
 1. Give each `Open` base a list of owners, one per interval on all its legs. Pin order is base, leg, interval, bit.
@@ -98,6 +121,7 @@ The work model charges the actual input bits, ports, open intervals, field spans
 |---|---|
 | Prefix-free headers, lengths and malformed keys | [TaskKey](../verify/AtgCheck/TaskKey.lean) |
 | Trie execution and postfix interpretation | [TaskTrie](../verify/AtgCheck/TaskTrie.lean), [TaskTree](../verify/AtgCheck/TaskTree.lean) |
+| Dense tables of any arity, guarded splits and query correctness | [TaskTruth](../verify/AtgCheck/TaskTruth.lean), [serialized example](../tools/task_truth_cases.zig) |
 | Local sums, sign and exact recovery | [TaskTable](../verify/AtgCheck/TaskTable.lean) |
 | Endpoint counts and XOR-translated widths | [TaskPorts](../verify/AtgCheck/TaskPorts.lean) |
 | Unique trace and task grouping | [TaskAgreement](../verify/AtgCheck/TaskAgreement.lean) |

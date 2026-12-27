@@ -81,6 +81,7 @@ pub const tasks = @import("tasks.zig");
 pub const task_packets = @import("task_packets.zig");
 pub const task_sum = @import("task_sum.zig");
 pub const task_tree = @import("task_tree.zig");
+pub const task_truth = @import("task_truth.zig");
 pub const planes = @import("planes.zig");
 pub const rounds = @import("rounds.zig");
 pub const potential = @import("potential.zig");
