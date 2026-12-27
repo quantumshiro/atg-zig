@@ -1,6 +1,7 @@
 //! Executable value graphs for Section 10, including every permitted
 //! histogram and digit level of a finite six-point step.
 pub const source = @import("factor_source.zig");
+pub const chain = @import("factor_chain.zig");
 pub const lift = @import("factor_lift.zig");
 pub const pad = @import("factor_pad.zig");
 pub const boundary = @import("factor_boundary.zig");
@@ -19,6 +20,7 @@ pub const generate = family.generate;
 
 test {
     _ = source;
+    _ = chain;
     _ = lift;
     _ = pad;
     _ = graph;

@@ -80,6 +80,7 @@ import AtgCheck.FeedbackBridgeLoaded
 import AtgCheck.TagRoutePrepared
 import AtgCheck.LiftContraction
 import AtgCheck.TagRouteGaps
+import AtgCheck.ChainExecution
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

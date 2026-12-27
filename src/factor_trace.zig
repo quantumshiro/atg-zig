@@ -149,7 +149,7 @@ fn readPoints(mem: A, a: A, stage: f.Stage, view: g.View, settings: reports.Sett
         const top = prep.tree.nodes[prep.tree.nodes.len - 1];
         const kids: []const tree.Child = switch (top.body) {
             .leaf => |l| blk: {
-                if (l.legs != 0 or summed != 0 or l.data[0] != @as(i8, @intFromBool(level == 0))) return error.WrongConstant;
+                if (l.legs != 0 or l.copies != 1 or summed != 0 or l.data[0] != @as(i8, @intFromBool(level == 0))) return error.WrongConstant;
                 break :blk &.{};
             },
             .join => |join| blk: {
@@ -188,7 +188,7 @@ fn inherited(mem: A, a: A, audit: *Audit, source: g.View, stage: f.Stage, points
     for (source.sites, inputs, 0..) |site, args, i| {
         const recipe = source.recipes[site.recipe];
         const nodes = recipe.tree.nodes;
-        if (args.len == 0 and nodes.len == 1 and nodes[0].body == .leaf and nodes[0].body.leaf.data[0] == 1) continue;
+        if (args.len == 0 and nodes.len == 1 and nodes[0].body == .leaf and std.mem.allEqual(i8, nodes[0].body.leaf.data, 1)) continue;
         const dst = try p.image(.{ .base = i / source.lanes, .lane = i % source.lanes }, stage.step.decision.placement);
         try points[dst.base * p.shape.residual + dst.lane].consume(a, audit, recipe, args, lim);
     }

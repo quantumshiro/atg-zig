@@ -228,7 +228,7 @@ const Work = struct {
             const p0 = &w.points[id];
             const src = old.recipes[s0.recipe];
             // A unit scalar has no open arguments or incident fields.
-            if (src.inputs == 0 and src.tree.nodes.len == 1 and src.tree.nodes[0].body == .leaf and src.tree.nodes[0].body.leaf.data[0] == 1) continue;
+            if (src.inputs == 0 and src.tree.nodes.len == 1 and src.tree.nodes[0].body == .leaf and std.mem.allEqual(i8, src.tree.nodes[0].body.leaf.data, 1)) continue;
             try p0.child(try p0.builder.append(src), fs.items);
         }
     }

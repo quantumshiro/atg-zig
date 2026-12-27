@@ -85,6 +85,8 @@ test "a nonzero level and two selectors" {
 }
 ```
 
+For several steps, [compile a chain](chain.md) to two RAM programs and keep the discarded terms at their original powers.
+
 ## Choose one setting or enumerate all of them
 
 | API | Contract |
