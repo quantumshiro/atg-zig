@@ -83,6 +83,10 @@ fn checkScalars(a: Allocator, w: *Writer) !void {
     try record(w, doc, "Rational", "Fraction", "rationalFields", "ratConstant", &.{
         "int", "init", "normalized", "add", "sub", "mul", "div", "neg", "eql", "order",
     });
+    try record(w, doc, "Dyadic", "Dyad", "dyadicFields", "dyadConstant", &.{
+        "init", "pow2",     "normalize",       "add",        "sub",    "combine",    "neg", "mul", "div",
+        "eql",  "multiple", "denominatorBits", "logAbsCeil", "height", "toRational",
+    });
 }
 
 fn record(w: *Writer, doc: Document, name: []const u8, scope: []const u8, fields: []const u8, constant: []const u8, methods: []const []const u8) !void {

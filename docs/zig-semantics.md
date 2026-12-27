@@ -40,6 +40,13 @@ The theorem names in this table live in `AtgCheck.Zig`. The [core imports](../ve
 | [Rational.int, init, normalized](../src/algebra.zig) | `Scalar.Fraction.int_correct`, `init_correct`, `normalized_correct` | All i128 numerator and denominator pairs. Reports a zero divisor or unrepresentable reduced pair. The private i256 helper has a separate raw result covering its extreme values. |
 | Rational.add, sub, mul, div | [Scalar.Fraction binary operations](../verify/AtgCheck/ZigRationalArithmetic.lean) | Exact arithmetic on every representable pair of canonical rationals, including denominator sign, division by zero and final cast overflow |
 | Rational.neg, eql, order | [Scalar.Fraction comparisons and sign](../verify/AtgCheck/ZigRationalOrder.lean) | Exact negation with overflow, agreement of structural and rational equality, and exact comparison by cross-products |
+| [Dyadic.init, pow2, normalize](../verify/AtgCheck/ZigDyadKernel.lean) | `Scalar.Dyad.init_correct`, `pow2_correct`, `normalize_correct` | All constructor inputs. Unique odd coefficient or canonical zero. The private normalizer has an additional result for every i256 and i64 pair. |
+| Dyadic.add, sub, combine | [Scalar.Dyad addition](../verify/AtgCheck/ZigDyadCombine.lean) | Exact sum or difference, with overflow exactly when no canonical representation fits. Includes zero and the early gap test. |
+| Dyadic.neg, eql | [Scalar.Dyad sign and equality](../verify/AtgCheck/ZigDyadBasic.lean) | Negation of every valid operand fits. Structural equality is equivalent to equality as rationals. |
+| Dyadic.mul, div | `Scalar.Dyad.mul_correct`, [div_correct](../verify/AtgCheck/ZigDyadDivision.lean) | Exact product and quotient with distinct zero divisor, non-dyadic quotient and overflow errors |
+| Dyadic.multiple, denominatorBits | [Scalar.Dyad grid membership](../verify/AtgCheck/ZigDyadMultiple.lean) | Membership in $2^e\mathbb{Z}$ for all i64 exponents and exact exponent of the reduced denominator |
+| Dyadic.logAbsCeil, height | [Scalar.Dyad magnitude and height](../verify/AtgCheck/ZigDyadHeight.lean) | Least signed exponent bounding the nonzero magnitude, or null at zero. Height is the least nonnegative exponent bounding both magnitude and denominator. |
+| Dyadic.toRational | [Scalar.Dyad.toRational_correct](../verify/AtgCheck/ZigDyadToRational.lean) | Reduced fraction whenever its two i128 fields fit, including $-2^{127}$ |
 
 ## Reading a theorem
 
@@ -79,6 +86,18 @@ The [scalar interpreter](../verify/AtgCheck/ZigScalarEval.lean) uses the same si
 `Scalar.Fraction.pair q` stores Lean's reduced numerator and positive denominator. `Representable q` states that both fit i128. Public binary methods take any two such values. The proofs allow intermediate denominators larger than i128 and prove that the widened i256 operations used by these methods are safe. The output must fit after reduction. For instance, negating a reduced numerator of `minInt(i128)` returns `Overflow`. Division by zero has its own error even though Lean's rational division is total.
 
 The [private normalizer](../verify/AtgCheck/ZigNormalizeRaw.lean) additionally accepts arbitrary i256 pairs. Its raw formula retains all casts and division checks. In particular, a gcd of `2^255` cannot be cast to i256. The [public refinement](../verify/AtgCheck/ZigNormalize.lean) excludes this case by proving strict magnitude bounds at the caller.
+
+## Exact dyadics
+
+A pair $(m,e)$ denotes $m\,2^e$. The [normal form](../verify/AtgCheck/ZigDyad.lean) requires an odd coefficient or the pair $(0,0)$. A valid pair also fits i128 and i32. The theorem `Scalar.Dyad.unique` compares unbounded normal forms. It lets the proofs conclude that a failed field check rules out every valid representation of the mathematical value.
+
+Three boundary cases illustrate the guarantees.
+
+- [Normalization](../verify/AtgCheck/ZigDyadNormalize.lean) can accept an even coefficient as small as `minInt(i128)`. Removing the trailing zero bits gives $-1$ and increases the exponent by 127. An exponent above `maxInt(i32)` after normalization causes `Overflow`.
+- For the [gap test](../verify/AtgCheck/ZigDyadGap.lean), suppose both coefficients are nonzero and the exponents differ by at least 128. In units of the smaller power, the larger term has magnitude at least $2^{128}$. The smaller term is odd and has magnitude strictly below $2^{127}$. Their sum or difference remains odd and too large to fit, even with cancellation.
+- [Exact division](../verify/AtgCheck/ZigDyadProduct.lean) distinguishes $1/3$ from a power of two beyond the exponent range. The first has no finite dyadic expansion. The second returns `Overflow`. A zero divisor returns `DivisionByZero` before checking divisibility.
+
+The [height theorem](../verify/AtgCheck/ZigDyadBound.lean) says that `heightValue x ≤ j` holds exactly when the reduced denominator and absolute value of $x$ are both at most $2^j$. This holds for every natural $j$, including zero. All 15 exact methods have source proofs. The floating-point conversion is outside this fragment.
 
 ## Element pointers and lowering
 
