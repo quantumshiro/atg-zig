@@ -128,7 +128,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.distribute`](../src/descent.zig) | [`descent`](../verify/AtgCheck/StageDescentMachine.lean) | From per-stage replacements and bounds, proves uniform precision, the common denominator, price saving and asymptotic size after iteration, including binary switches and SIMD grouping. |
+| Lemma 14.1 p.65 | Descent to smaller stages | [`descent.machine.execute`](../src/descent.zig) | [`descent`](../verify/AtgCheck/StageDescentMachine.lean) | Checks stage contractions, assignments, delays and integer scale bounds on supplied transitions. Lean proves uniform precision and price saving, the common denominator and the iterated size estimate given the per-stage constructions. |
 
 ## Section 16
 

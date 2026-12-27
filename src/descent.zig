@@ -1,6 +1,20 @@
 //! Finite scheduling, volume bookkeeping, and catalyst splicing (§§13–14).
 //! Asymptotic constants such as W, b₀ and d are supplied by the caller.
+pub const clock = @import("stage_descent_schedule.zig");
+pub const rates = @import("stage_descent_rate.zig");
+pub const distribution = @import("stage_descent_cells.zig");
+pub const splice = @import("stage_descent_splice.zig");
+pub const lanes = @import("stage_descent_lanes.zig");
+pub const ledger = @import("stage_descent_ledger.zig");
+pub const cost = @import("stage_descent_cost.zig");
+pub const change = @import("stage_descent_change.zig");
+pub const run = @import("stage_descent_run.zig");
+pub const machine = @import("stage_descent_machine.zig");
+
 const std = @import("std");
+test {
+    std.testing.refAllDecls(@This());
+}
 const math = std.math;
 const alg = @import("algebra.zig");
 const finite = alg.Ops(f64).check;
