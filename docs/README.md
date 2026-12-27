@@ -17,6 +17,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Compute beyond 128 bits | [Multiprecision contractions](wide.md) |
 | Substitute weighted templates in a signed program | [Precision and path counts](substitution.md) |
 | Pack sparse inputs or lift a fixed sorter | [Graph advice and sorting](sorting.md) |
+| Compile a signed RAM with exact permutations | [Tagged sorting and the uniform circuit](tag-ram.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Pack and replace six-point wire groups | [Rational grids, slots and energy](shrink.md) |
 | Compile histograms and digit reports over all graph blocks | [Six-point reports](shrink-reports.md) |

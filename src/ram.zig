@@ -88,12 +88,12 @@ pub const Machine = struct {
     fn mask(self: Machine) u128 {
         return @as(u128, math.maxInt(u128)) >> @intCast(128 - self.bits);
     }
-    fn prepare(self: Machine, a: Allocator) ![]u128 {
+    fn prepare(self: Machine, a: Allocator, full: bool) ![]u128 {
         if (self.bits < 5 or self.bits > 128 or self.steps == 0 or self.code.len == 0 or self.input.len > self.capacity) return error.InvalidMachine;
         const start = try math.mul(usize, self.code.len, 2);
         const len = try math.add(usize, start, self.capacity);
         if (len - 1 > self.mask() or @as(u128, self.steps) * 4 - 1 > self.mask()) return error.WordTooSmall;
-        const data = try a.alloc(u128, len);
+        const data = try a.alloc(u128, if (full) len else start + self.input.len);
         errdefer a.free(data);
         for (self.code, 0..) |instr, i| {
             if (instr.arg > self.mask() or (instr.indirect and !instr.memoryOperand())) return error.InvalidInstruction;
@@ -162,7 +162,7 @@ pub const Machine = struct {
     /// A proposed execution has a word slot at every step. Unused slots,
     /// including those after halt, must be zero. Rejected paths return null.
     pub fn execute(self: Machine, a: Allocator, guesses: []const u128) !?Trace {
-        const data = try self.prepare(a);
+        const data = try self.prepare(a, true);
         defer a.free(data);
         var bus = Bus{ .allocator = a, .memory = data };
         defer bus.log.deinit(a);
@@ -173,11 +173,30 @@ pub const Machine = struct {
         return .{ .allocator = a, .sign = end.sign, .steps = end.steps, .accesses = try bus.log.toOwnedSlice(a) };
     }
 
+    /// Program words followed by the input. All addresses beyond this
+    /// prefix are implicitly zero up to the declared capacity.
+    pub fn image(self: Machine, a: Allocator) ![]u128 {
+        return self.prepare(a, false);
+    }
+
     pub fn verify(self: Machine, a: Allocator, guesses: []const u128, trace: Trace) !bool {
-        const initial = try self.prepare(a);
+        const initial = try self.image(a);
         defer a.free(initial);
+        if (!try self.processor(a, guesses, trace)) return false;
+        return routing.memoryTrace(a, initial, 2 * self.code.len + self.capacity, trace.accesses);
+    }
+
+    /// Check only local transitions, instruction fetches and padding.
+    /// The caller must additionally check sorted memory adjacency.
+    pub fn checkProcessor(self: Machine, a: Allocator, guesses: []const u128, trace: Trace) !bool {
+        const words = try self.image(a);
+        defer a.free(words);
+        return self.processor(a, guesses, trace);
+    }
+
+    fn processor(self: Machine, a: Allocator, guesses: []const u128, trace: Trace) !bool {
         if (trace.steps > self.steps or trace.accesses.len > @as(u128, trace.steps) * 4) return false;
-        if (!try routing.memoryTrace(a, initial, initial.len, trace.accesses)) return false;
+        for (trace.accesses) |r| if (r.before > self.mask() or r.after > self.mask()) return false;
         var bus = Bus{ .allocator = a, .claimed = trace.accesses };
         const end = self.process(&bus, guesses) catch |err| switch (err) {
             error.InvalidTrace, error.InvalidShape, error.Rejected => return false,

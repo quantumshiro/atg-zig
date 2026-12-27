@@ -72,6 +72,18 @@ pub const Plan = struct {
             p.stats.calls * p.base > @as(u128, p.padded) * p.stats.call_layers) return error.InvalidBound;
     }
 
+    /// Run the fixed permutation schedule on one row per padded position.
+    /// Each call receives a disjoint window within its layer. This is
+    /// the common schedule used for values, witness tags and circuit wires.
+    /// On failure the scratch rows may have been changed.
+    pub fn visit(p: Plan, comptime Row: type, a: Allocator, rows: []Row, context: anytype, device: anytype) !void {
+        try p.verify();
+        if (rows.len != p.padded) return error.InvalidShape;
+        const tmp = try a.alloc(Row, p.padded);
+        defer a.free(tmp);
+        try lift(Row, p.base, rows, tmp, context, device);
+    }
+
     /// Each device call receives exactly base indices and the same
     /// immutable comparison context. It may return an error. The input
     /// remains unchanged on all failures, including a faulty device.
@@ -80,11 +92,9 @@ pub const Plan = struct {
         if (records.len != p.length) return error.InvalidShape;
         const ids = try a.alloc(usize, p.padded);
         defer a.free(ids);
-        const tmp = try a.alloc(usize, p.padded);
-        defer a.free(tmp);
         for (ids, 0..) |*v, i| v.* = i;
         const ctx = Order(T, less){ .data = records };
-        try lift(p.base, ids, tmp, ctx, device);
+        try p.visit(usize, a, ids, ctx, device);
         for (ids, 0..) |v, i| {
             if (v >= p.padded or (i > 0 and !ctx.before(ids[i - 1], v))) return error.InvalidSort;
         }
@@ -104,16 +114,16 @@ fn Order(comptime T: type, comptime less: fn (T, T) bool) type {
     };
 }
 
-fn lift(base: usize, ids: []usize, tmp: []usize, ctx: anytype, device: anytype) !void {
+fn lift(comptime Row: type, base: usize, ids: []Row, tmp: []Row, ctx: anytype, device: anytype) !void {
     if (ids.len == base) return device.sort(ids, ctx);
     const shape = try Shape.init(ids.len, base);
     const r = shape.rows;
-    for (0..shape.columns) |i| try lift(base, ids[i * r ..][0..r], tmp[0..r], ctx, device);
+    for (0..shape.columns) |i| try lift(Row, base, ids[i * r ..][0..r], tmp[0..r], ctx, device);
     for (ids, 0..) |v, i| tmp[shape.transpose(i)] = v;
-    for (0..shape.columns) |i| try lift(base, tmp[i * r ..][0..r], ids[0..r], ctx, device);
+    for (0..shape.columns) |i| try lift(Row, base, tmp[i * r ..][0..r], ids[0..r], ctx, device);
     for (ids, 0..) |*v, i| v.* = tmp[shape.transpose(i)];
-    for (0..shape.columns) |i| try lift(base, ids[i * r ..][0..r], tmp[0..r], ctx, device);
-    for (0..shape.columns - 1) |i| try lift(base, ids[i * r + r / 2 ..][0..r], tmp[0..r], ctx, device);
+    for (0..shape.columns) |i| try lift(Row, base, ids[i * r ..][0..r], tmp[0..r], ctx, device);
+    for (0..shape.columns - 1) |i| try lift(Row, base, ids[i * r + r / 2 ..][0..r], tmp[0..r], ctx, device);
 }
 
 pub const Device = struct {
