@@ -95,4 +95,6 @@ A descriptor's `old` array lists signed cut paths with the exterior coordinate v
 
 [`Series.Config.descent`](../verify/AtgCheck/StageDescentMachine.lean) proves Lemma 14.1 from a per-stage construction `Builds`. It uses [a signed layer comparison](../verify/AtgCheck/StageDescentLayer.lean) and [the telescope](../verify/AtgCheck/StageDescentChain.lean). [`Series.Config.accelerate`](../verify/AtgCheck/StageDescent.lean) iterates this result, pays for the switches and obtains one stage of size at most $eh^\epsilon$. For every fixed nonrail assignment it supplies $X-Y=C+G+L$, a strict spectral saving for $C$, a common denominator, $2^{1000E}$ divisibility for $G$ and $|L|\le 2^{-1000E}$.
 
+[The common schedule](pipeline.md#accounting-across-heights) derives `Builds` from a `Factory` with a single state sequence for all nonrail inputs. `Protocol.descend` turns the tagged step and its physical restrictions into the wiring bound.
+
 The local construction includes the earlier compression, replacement tables, discarded wiring and hardware bounds. Zig accepts these data and independently contracts both trivalent stages. The theorem applies when the local hypotheses hold. Neither claim supplies a fast replacement for every arbitrary input. See [the controller](feedback.md) for how the saving enters the diagonal argument.

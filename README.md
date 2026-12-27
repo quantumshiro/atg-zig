@@ -24,14 +24,15 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 - **[Replay compression stages](docs/rail-replay.md).** Track large signed path counts, residuals and divisibility through the final identity.
 - **[Restore port wiring](docs/ports.md).** Compile finite lane layouts into port routes and trace every field back to its original wire.
 - **[Search for cheaper schedules](docs/chain.md#search-for-a-shorter-execution).** Compare RAM step counts for graph changes, including the cost of replaying discarded terms.
+- **[Compile tagged permutations](docs/pipeline.md).** Generate switch settings and inspect how the conditional proof accounts for all heights and the final controller.
 - **[Run the controller](docs/feedback.md).** Allocate tasks, route messages and check the identity when the controller reads its own program.
 - **[Check both circuits](docs/circuit.md).** Evaluate finite paths and inspect the assumptions behind the asymptotic bounds in Section 17.
 - **[Verify results](verify/README.md).** Recompute outputs from gate tables in Lean and check error bounds and correction costs.
 
 ## Open problems
 
-- **General compression.** Connect the finite wiring code to the [conditional Lean construction](docs/acceleration.md) and match the paper’s input format and size parameters.
-- **Uniform controllers.** Derive the placement, decoding and cost guarantees for the same controller at all sufficiently large scales.
+- **General compression.** Construct the signed stages and the physical connections required by [the uniform bound](docs/pipeline.md#accounting-across-heights) for each eligible graph.
+- **Uniform controllers.** Fit the second compression and its worker assignments into the same budget at every sufficiently large scale.
 - **Proof coverage.** Extend the [Zig source proofs](docs/zig-semantics.md) to the circuit compiler, rounding and memory operations.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.

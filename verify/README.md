@@ -1,5 +1,7 @@
 # Verify Zig results with Lean
 
+[From cube exclusion to self-application](../docs/pipeline.md) lists the hypotheses of `Bridge.conditional` and `Bridge.extend` and distinguishes the uniform proofs from the finite Zig cases.
+
 ## Run the checks
 
 Start at the project root with Zig 0.16.0, Python 3.9 or later, Git and elan, the Lean toolchain manager. The first run needs network access to prepare Mathlib, Lean’s mathematics library.

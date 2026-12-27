@@ -83,6 +83,10 @@ Here $F=(1,0,0,1)$ and $Z=(2,0,0,2)$. [`execution.self`](../src/feedback_executi
 
 A public selector chooses either the identity branch or a retained key $(j_0,\xi,\tau_1)$. The old selector and descriptor form a **separate** pair. The side program checks the pair, the exponent and the emitted pins. Equal outputs from different pairs still contribute separately. In each `program.Program` list both ends of each rail first, followed by the side pins. The default worker kernel uses signed RAM. Set `workers.Limits.kernel` to `.tables` for direct evaluation of the same local checks.
 
+## Choose a worker kernel
+
+`workers.kernel` in the execution limits defaults to signed RAM. Use `.tables` for direct evaluation, `.{ .projected = .{} }` to remove irrelevant pins and tabulate a short rule, or `.{ .dictionary = image.code }` for a shared image of all signed three-input tables. [The dictionary example](pipeline.md#a-common-program-for-signed-gates) covers ownership, bit order, gate bounds and the proof for arbitrary source words. `Plan.steps` reports the reference RAM bound across kernels.
+
 ## Verify the hypotheses
 
 - The source image is copied as data by [`dispatchCopy`](../src/controller.zig). The graph, public advice and catalog parameters are fixed before reading it.

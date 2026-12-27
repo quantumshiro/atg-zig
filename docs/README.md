@@ -22,6 +22,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Generate a signed RAM from task settings | [Direct programs, path sums and processor checks](island-ram.md) |
 | Compile a signed RAM with exact permutations | [Tagged sorting and the uniform circuit](tag-ram.md) |
 | Scan delayed RAM accesses through packed permutations | [Delayed sorting and memory verification](delayed.md) |
+| Compile permutations and trace the assumptions in Sections 10–15 | [From cube exclusion to self-application](pipeline.md) |
 | Compress a circuit | [Zig examples and results](compression.md) |
 | Pack and replace six-point wire groups | [Rational grids, slots and energy](shrink.md) |
 | Construct six local maps and sum the ordered term choices | [Six-point values](motif.md) |

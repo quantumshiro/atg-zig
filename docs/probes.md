@@ -42,6 +42,8 @@ This example exercises packing and pricing. The chosen distances have no certifi
 
 ## Layout and advice
 
+For a requested permutation, [compile the switch settings](pipeline.md#from-tags-to-switches) with `potential.probes.switches.Network.compile`. Call `Network.complete` on an existing sparse route.
+
 | API | Purpose |
 |---|---|
 | [`Blueprint.init(g, W)`](../src/probe_plan.zig) | Compute $D=2^{\lfloor g/(9\cdot2^W)\rfloor}$ in logarithmic form. `counts(j)` gives the exact base-two exponents of group count, group width and total slots in stage $j$. |

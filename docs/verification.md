@@ -54,8 +54,8 @@
 
 | Area | Current scope | Next objective |
 |---|---|---|
-| Wiring substitutions (§§10–14) | Pack slots, choose a global placement, construct a word mesh, restore a finite layout and check the bit map. Lean proves a conditional compression cycle in OpenAI’s model. | Close the fixed-degree port comparison and the size and description bounds for the paper’s parameters. |
-| Self-reference (§15) | A finite controller allocates tasks, routes messages and runs on its own code. | Construct the required placements and cost bounds uniformly from the exclusion hypothesis. |
+| Wiring substitutions (§§10–14) | [A common policy](pipeline.md) handles every tag permutation at all sufficiently large heights. Lean sums local costs and bounds the released graph. | Construct `Platform.Supply` for the paper’s input family, including the first compression, physical connections and size bounds. |
+| Self-reference (§15) | Lean compiles signed local rules, proves execution on all source words and specializes to the common program. | Construct `Platform.Install` uniformly, including the second compression, traffic estimates and locally verifiable placements. |
 | Large inputs | [Multiprecision](wide.md) covers networks, signed programs, descriptor sums, compression stages and [rail replay](rail-replay.md). | Reduce the cost of enumerating outputs and verify larger controllers symbolically. |
 | Zig correctness | Selected source functions have proofs over their stated domains. | Derive placement assumptions from input data and verify program semantics, including rounding and memory operations. |
 

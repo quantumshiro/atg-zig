@@ -2,6 +2,8 @@
 
 [Theorem 9.1](results.md) concerns a hypothetical failure of the next flat. The argument ultimately rules out that failure. A user of the Zig library can run finite searches and replay the results independently of that hypothesis.
 
+For the paper's elementary factors, [the proof across Sections 10–15](pipeline.md) separates the geometric policy, the signed stages and the final installation. The worker bounds below use OpenAI's scale conventions.
+
 ## What the Lean proof supplies
 
 Fix $k\ge 2$. Suppose that every modular price on the corners of a $(k+1)$-cube misses some squared distance by more than $2^{-g}$. [Mesh.missing_iff](../verify/AtgCheck/Mesh.lean) relates existence of such a g to exclusion of the next flat. The following proofs use the gap directly or apply the corresponding conditional upstream theorem.
