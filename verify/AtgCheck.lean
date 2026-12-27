@@ -92,6 +92,7 @@ import AtgCheck.PlatformBoundary
 import AtgCheck.PlatformRails
 import AtgCheck.PlatformFamily
 import AtgCheck.PlatformMount
+import AtgCheck.PlatformDigit
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

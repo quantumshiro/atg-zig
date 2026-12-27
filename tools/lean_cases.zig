@@ -38,6 +38,7 @@ pub fn main(init: std.process.Init) !void {
     try @import("lift_cases.zig").emit(a, w);
     try @import("chain_cases.zig").emit(a, w);
     try @import("pipeline_cases.zig").emit(a, w);
+    try @import("report_cases.zig").emit(a, w);
     try @import("load_cases.zig").emit(a, w);
     try @import("probe_cases.zig").emit(a, w);
     try @import("shrink_cases.zig").emit(a, w);
@@ -146,6 +147,10 @@ pub fn main(init: std.process.Init) !void {
         \\#print axioms AtgCheck.Feedback.Bridge.Socket.capacity
         \\#print axioms AtgCheck.Feedback.Bridge.Socket.mount
         \\#print axioms AtgCheck.Feedback.Bridge.Socket.generated
+        \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.residue_bit
+        \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.position
+        \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.borrow
+        \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.Signed.extract
         \\
     );
     try w.writeAll("#audit_atg\n");

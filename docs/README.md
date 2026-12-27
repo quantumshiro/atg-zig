@@ -4,6 +4,8 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 
 | Goal | Guide |
 |---|---|
+| Calculate from a JSON file or stdin | [Command line](cli.md) |
+| Compile a graph digit and reuse its checks | [Signed RAM worker](report-worker.md) |
 | Call the library from another project | [Setup and first calculation](getting-started.md#use-atg-zig-in-another-project) |
 | Compute widths and per-copy lower bounds | [Geometry and stability](width.md) |
 | Compare labeled point configurations | [Isometric placements and tensor prices](hilbert.md) |

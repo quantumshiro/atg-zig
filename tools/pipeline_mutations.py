@@ -4,6 +4,11 @@
 def alter(body, mutant):
     tests = {}
     for header, old, new in (
+        ("theorem packet_count :", "length = 3", "length = 4"),
+        ("theorem packet_exact :", " = true", " = false"),
+        ("theorem report_row_1 :", " = true", " = false"),
+        ("theorem report_trace :", " = false", " = true"),
+        ("theorem report_negative :", "(-37)", "(-36)"),
         ("theorem pilot_rows :", "[3,0,2,1]", "[1,3,2,0]"),
         ("theorem pilot_full :", "x.length == 4", "x.length == 3"),
         ("theorem pilot_dest :", "[1,3,2,0]", "[3,0,2,1]"),

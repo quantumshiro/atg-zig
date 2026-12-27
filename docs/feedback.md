@@ -8,6 +8,8 @@ $$
 
 The contradiction in the paper requires **both** this identity and a strict spectral saving with the prescribed errors. A finite example can demonstrate the identity alone.
 
+For a standalone graph with a known old exponent, [compile one retained digit](report-worker.md). The example uses the same checks for multiple source words.
+
 ## Run one rail
 
 The example uses two old selectors and one accelerator descriptor. One side pin is fixed to zero. The other reads from the actual program image. The compressed branch checks equality of the rail ends and requires the side pin to be one.

@@ -8,6 +8,8 @@ Run commands from the project root.
 
 | Goal | Command |
 |---|---|
+| Run all [JSON examples](cli.md) and quick checks | `zig build smoke` |
+| Run the [digit worker](report-worker.md) | `zig build worker` |
 | Run the demo | `zig build demo` |
 | Run the Zig tests | `zig build test --summary all` |
 | Test with optimizations and safety checks | `zig build test -Doptimize=ReleaseSafe` |
@@ -18,7 +20,26 @@ For the last two commands, [set up Lean and Mathlib](../verify/README.md) first.
 
 If the global cache is read-only, run `export ZIG_GLOBAL_CACHE_DIR="$PWD/.zig-cache/global"` before building.
 
+## Browse the API
+
+Build a searchable reference directly from the Zig sources. Serve it locally so the browser can load the WebAssembly and source archive.
+
+~~~sh
+zig build api
+python3 -m http.server 8000 --bind 127.0.0.1 --directory zig-out/docs
+~~~
+
+Open [the local reference](http://127.0.0.1:8000/) and search for `Target`, `accelerator` or `controller`. Stop the server with Ctrl+C.
+
 ## Use atg-zig in another project
+
+The [example client](../examples/client) has its own build and dependency manifest. Run it directly from this checkout.
+
+~~~sh
+(cd examples/client && zig build run)
+~~~
+
+Expect `weight=1.50 cut_rank=2 operations=28->4`. To use the client in a separate directory, change the dependency path to the location of this library.
 
 1. Add `.atg = .{ .path = "../atg-zig" }` to `.dependencies` in your project’s `build.zig.zon`. Adjust the relative path to match your checkout.
 2. In `build.zig`, register the module after defining the executable `exe`. Use the same `target` and `optimize` settings as your executable.
