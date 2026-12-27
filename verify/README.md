@@ -2,6 +2,8 @@
 
 [From cube exclusion to self-application](../docs/pipeline.md) lists the hypotheses of `Bridge.conditional` and `Bridge.extend` and distinguishes the uniform proofs from the finite Zig cases.
 
+[Constructing Supply and Install](../docs/platform.md) explains `Platform.from_gap` and includes instructions for the two examples that test its scope.
+
 ## Run the checks
 
 Start at the project root with Zig 0.16.0, Python 3.9 or later, Git and elan, the Lean toolchain manager. The first run needs network access to prepare Mathlib, Lean’s mathematics library.

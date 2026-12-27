@@ -86,6 +86,7 @@ import AtgCheck.ChainFreeze
 import AtgCheck.FeedbackBridgeSupport
 import AtgCheck.FeedbackBridgeInduction
 import AtgCheck.FeedbackBridgePins
+import AtgCheck.PlatformCompile
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

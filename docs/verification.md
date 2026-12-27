@@ -54,8 +54,8 @@
 
 | Area | Current scope | Next objective |
 |---|---|---|
-| Wiring substitutions (§§10–14) | [A common policy](pipeline.md) handles every tag permutation at all sufficiently large heights. Lean sums local costs and bounds the released graph. | Construct `Platform.Supply` for the paper’s input family, including the first compression, physical connections and size bounds. |
-| Self-reference (§15) | Lean compiles signed local rules, proves execution on all source words and specializes to the common program. | Construct `Platform.Install` uniformly, including the second compression, traffic estimates and locally verifiable placements. |
+| Wiring substitutions (§§10–14) | [A common policy](pipeline.md) handles every tag permutation at all sufficiently large heights. Lean sums local costs and bounds the released graph. | Generate the [signed transitions and local pin maps](platform.md#signed-transitions) for every eligible starting graph. |
+| Self-reference (§15) | Lean compiles signed local rules, proves execution on all source words and specializes to the common program. | Derive [the second compression](platform.md#the-second-compression), the job budgets and local checks for each eligible successor. |
 | Large inputs | [Multiprecision](wide.md) covers networks, signed programs, descriptor sums, compression stages and [rail replay](rail-replay.md). | Reduce the cost of enumerating outputs and verify larger controllers symbolically. |
 | Zig correctness | Selected source functions have proofs over their stated domains. | Derive placement assumptions from input data and verify program semantics, including rounding and memory operations. |
 

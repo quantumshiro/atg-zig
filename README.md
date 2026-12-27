@@ -31,8 +31,8 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 
 ## Open problems
 
-- **General compression.** Construct the signed stages and the physical connections required by [the uniform bound](docs/pipeline.md#accounting-across-heights) for each eligible graph.
-- **Uniform controllers.** Fit the second compression and its worker assignments into the same budget at every sufficiently large scale.
+- **General compression.** Generate the signed transitions and physical pin maps required by [the uniform bound](docs/platform.md#signed-transitions) for each eligible graph.
+- **Uniform controllers.** Derive [the second compression and its job tables](docs/platform.md#the-second-compression) within the worker and traffic budgets at all sufficiently large scales.
 - **Proof coverage.** Extend the [Zig source proofs](docs/zig-semantics.md) to the circuit compiler, rounding and memory operations.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.

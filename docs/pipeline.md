@@ -1,12 +1,12 @@
 # From cube exclusion to self-application
 
-The conditional argument in Sections 10–15 uses a single set of routing parameters across increasingly large instances. [`Bridge.conditional`](../verify/AtgCheck/FeedbackBridgePipeline.lean) separates the choice of those parameters from two local construction problems. The proof works with a hypothetical obstruction to a flat in dimension $k+1$.
+The conditional argument in Sections 10–15 uses a single set of routing parameters across increasingly large instances. [`Platform.from_gap`](platform.md) chooses those parameters and derives `Supply` and `Install` given the local data below. The proof works with a hypothetical obstruction to a flat in dimension $k+1$.
 
 | Question | What the library establishes | What the caller or a further proof must provide |
 |---|---|---|
 | How do tags become switch settings? | A valid partial matching extends to a permutation in each switch group. One geometric policy handles all tag permutations at every sufficiently large height. | Zig takes the exponent $W$ and the requested permutation. Lean's existence proof gives no computable threshold for choosing $W$ from a gap. |
-| How much does the descent cost? | A uniform bound of $e h^\epsilon$ including switches, a common precision bound and a strict correction saving, assuming the local construction. | `Platform.Supply` must build the signed initial stage and the transitions with physical wiring and cost estimates for every eligible graph. |
-| How does the controller run on itself? | Compilation from signed local rules, correctness for every source word, then the exact identity $Z=I+F$ on the program itself. | `Platform.Install` must produce the second compression, traffic bounds, placements and local rules within the same budget for each eligible output. |
+| How much does the descent cost? | A uniform bound of $e h^\epsilon$ including switches, a common precision bound and a strict correction saving, assuming the local construction. | `Platform.Sources` must provide the first compression, the physical pin maps and the local cost increments for each eligible graph. |
+| How does the controller run on itself? | Compilation from signed local rules, correctness for every source word, then the exact identity $Z=I+F$ on the program itself. | `Platform.Targets` must provide the second compression, capped job tables and readable rules for every eligible successor. |
 
 ## From tags to switches
 
@@ -83,6 +83,6 @@ To use the lookup kernel in [`controller.execution.self`](feedback.md), set `lim
 
 ## Where the contradiction enters
 
-[`Bridge.extend`](../verify/AtgCheck/FeedbackBridgeInduction.lean) assumes the current price, the width margin, subpolynomial descriptor growth and a local construction `make`. Under exclusion of the next flat, it obtains a gap, chooses the routing hardware and combines the local constructions at arbitrarily large scales with the Section 15 obstruction. This proves the next flat **conditional on `make`**. The missing uniform constructions are precisely the supply and installation obligations in the first table. Using the final flat theorem to dismiss the gap would provide no algorithm for building either one.
+[`Bridge.extend`](../verify/AtgCheck/FeedbackBridgeInduction.lean) assumes the current price, the width margin, subpolynomial descriptor growth and a local construction `make`. Under exclusion of the next flat, it obtains a gap, chooses the routing hardware and combines the local constructions at arbitrarily large scales with the Section 15 obstruction. This proves the next flat **conditional on `make`**. The [platform construction](platform.md) reduces these obligations to signed transitions and local second-pass data. A family supplying those data at arbitrarily large scales is still required. Using the final flat theorem to dismiss the gap would provide no algorithm for building either one.
 
 Run `zig build test` and `zig build verify-negative`. [Generated cases](../tools/pipeline_cases.zig) compare sample rows, destinations, symbolic heights, signed table encodings and self-application against Lean. They complement the abstract proofs. Full Zig execution semantics remain outside this check.
