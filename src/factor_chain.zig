@@ -44,6 +44,8 @@ pub const Action = union(enum) {
     normalize,
     /// Discard entirely idle bases before restoring a small degree.
     compact,
+    /// Restrict shared bits forced by the support of an endpoint.
+    freeze,
     degree: @import("restore.zig").Options,
     regroup: struct { overhead: usize = 0, parameters: @import("lanes.zig").Parameters, options: @import("repack.zig").Options = .{} },
     substitute: Substitution,
@@ -61,6 +63,7 @@ pub const Limits = struct {
     positions: usize = 1 << 23,
     /// Reissue each histogram and digit combination and verify slices.
     readback: bool = false,
+    freeze_work: u128 = 1 << 24,
 };
 
 pub const Stats = struct {
@@ -68,6 +71,8 @@ pub const Stats = struct {
     positions: usize = 0,
     added_units: usize = 0,
     removed_units: usize = 0,
+    frozen_bits: usize = 0,
+    freeze_work: u128 = 0,
     expansions: usize = 0,
     relay_bits: usize = 0,
     kept: usize = 0,
@@ -299,6 +304,18 @@ const Build = struct {
     }
     fn apply(b: *Build, input: Piece, op: Action, out: *std.ArrayList(Piece)) !void {
         if (b.stats.generated >= b.cap.generated) return error.SettingLimit;
+        if (op == .freeze) {
+            var room = b.cap.freeze_work - b.stats.freeze_work;
+            const g = try @import("factor_freeze.zig").round(b.a, b.mem, input.view, b.cap.graph, &room);
+            b.stats.freeze_work = b.cap.freeze_work - room;
+            b.stats.frozen_bits = try math.add(usize, b.stats.frozen_bits, input.view.shared - g.shared);
+            var q = input;
+            if (g.shared != input.view.shared) {
+                q.view = g;
+                q.layout = null;
+            }
+            return b.emit(q, true, out);
+        }
         if (op == .compact) return b.emit(try b.compact(input), true, out);
         if (op == .normalize) {
             var q = input;
@@ -308,7 +325,7 @@ const Build = struct {
         const x = try b.regular(input);
         const cfg = lift.Config{ .prior = x.cuts, .graph = b.cap.graph, .cuts = b.cap.cuts };
         const r = switch (op) {
-            .compact, .normalize => unreachable,
+            .compact, .normalize, .freeze => unreachable,
             .substitute => |u| return b.expand(x, u, out),
             .degree => |opts| try lift.restoreDegree(b.a, x.layout.?, x.view, opts, cfg),
             .regroup => |u| try lift.regroup(b.a, x.layout.?, x.view, u.overhead, u.parameters, u.options, cfg),
@@ -506,4 +523,70 @@ test "degree restoration before two compacted substitutions with read-only pins"
         try t.expectEqual(27, r.kept.value.logFloor().?);
     }
     try t.expectError(error.OperationBudgetExceeded, y.replay(a, x, &.{ 0, 0 }, 1));
+}
+
+test "freezing a subfield preserves the free leg and conflicting supports" {
+    const a = t.allocator;
+    const l = Layout{ .bases = 2, .lanes = 1, .arcs = &.{
+        .{ .from = 0, .to = 1, .shift = 0, .widths = &.{3} },
+        .{ .from = 0, .to = 1, .shift = 0, .widths = &.{0} },
+        .{ .from = 1, .to = 0, .shift = 0, .widths = &.{0} },
+        .{ .from = 1, .to = 0, .shift = 0, .widths = &.{0} },
+    } };
+    const lim = (graph.Limits{}).lookup;
+    var left = try truth.compile(a, 3, &.{ 0, 0, 0, 0, 1, -1, 0, 0 }, lim);
+    defer left.deinit();
+    for ([_][8]i8{
+        .{ 1, 1, -1, 1, -1, 1, 1, 1 },
+        .{ 1, 1, 1, 1, 0, 0, 0, 0 },
+        .{ 0, 0, 0, 0, 0, 0, 0, 0 },
+    }, 0..) |values, i| {
+        var right = try truth.compile(a, 3, &values, lim);
+        defer right.deinit();
+        var g = try graph.fromLayout(a, l, .{ .legs = &.{ 0, 0 }, .sites = &.{ 0, 1 }, .recipes = &.{ left.prepared, right.prepared } }, .{});
+        defer g.deinit();
+        const x = Input{ .layout = l, .view = g.view };
+        var y = try compile(a, x, &.{ .freeze, .normalize, .compact }, .{});
+        defer y.deinit();
+        var z = try y.replay(a, x, &.{}, 1 << 22);
+        defer z.deinit();
+        if (i == 0) {
+            try t.expectEqual(2, y.stats.frozen_bits);
+            try t.expectEqual(2, z.kept.paths);
+            try t.expectEqual(-1, z.kept.value.signum());
+            try t.expectEqual(1, z.kept.value.logFloor().?);
+        } else try t.expectEqual(0, z.kept.paths);
+    }
+}
+
+test "support restriction preserves all pairs of ternary unary factors" {
+    const a = t.allocator;
+    const l = Layout{ .bases = 2, .lanes = 1, .arcs = &.{
+        .{ .from = 0, .to = 1, .shift = 0, .widths = &.{1} },
+        .{ .from = 0, .to = 1, .shift = 0, .widths = &.{0} },
+        .{ .from = 1, .to = 0, .shift = 0, .widths = &.{0} },
+        .{ .from = 1, .to = 0, .shift = 0, .widths = &.{0} },
+    } };
+    const lim = (graph.Limits{}).lookup;
+    const vals = [_]i8{ -1, 0, 1 };
+    for (0..81) |k| {
+        const m = [2]i8{ vals[k % 3], vals[k / 3 % 3] };
+        const n = [2]i8{ vals[k / 9 % 3], vals[k / 27] };
+        var left = try truth.compile(a, 1, &m, lim);
+        defer left.deinit();
+        var right = try truth.compile(a, 1, &n, lim);
+        defer right.deinit();
+        var g = try graph.fromLayout(a, l, .{ .legs = &.{ 0, 0 }, .sites = &.{ 0, 1 }, .recipes = &.{ left.prepared, right.prepared } }, .{});
+        defer g.deinit();
+        var pool = std.heap.ArenaAllocator.init(a);
+        defer pool.deinit();
+        var budget: u128 = 256;
+        const result = try @import("factor_freeze.zig").round(a, pool.allocator(), g.view, .{}, &budget);
+        const y = try result.contract(a, &.{}, 1 << 20);
+        const first = m[0] * n[0];
+        const second = m[1] * n[1];
+        try t.expectEqual(first + second, y.value);
+        try t.expectEqual(@abs(first) + @abs(second), y.surviving);
+        try t.expectEqual(@as(usize, @intFromBool(first * second != 0)), result.shared);
+    }
 }

@@ -27,6 +27,7 @@ Start with the [demo](getting-started.md#run-the-demo-and-tests) if you have Zig
 | Construct six local maps and sum the ordered term choices | [Six-point values](motif.md) |
 | Start with replicated gates and subdivide loops | [Initial value graph and regularization](factor-source.md) |
 | Restore degree and carry shared cuts between stages | [Value-preserving changes of layout](factor-lift.md) |
+| Search for cheaper RAM programs and eliminate forced bits | [Bounded schedule search](chain.md#search-for-a-shorter-execution) |
 | Compose graph changes and keep discarded terms executable | [Successive substitutions and RAM output](chain.md) |
 | Assemble the whole graph and enumerate the local digit levels | [Graph substitution](factors.md) |
 | Compile histograms and digit reports over all graph blocks | [Six-point reports](shrink-reports.md) |

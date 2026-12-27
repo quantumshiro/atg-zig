@@ -6,9 +6,9 @@ const A = std.mem.Allocator;
 const t = std.testing;
 
 pub const Options = struct {
-    actions: []const chain.Action = &.{ .compact, .normalize, .{ .degree = .{} } },
+    actions: []const chain.Action = &.{ .freeze, .compact, .normalize, .{ .degree = .{} } },
     depth: usize = 2,
-    attempts: usize = 12,
+    attempts: usize = 20,
     limits: chain.Limits = .{},
 };
 
@@ -62,6 +62,8 @@ pub const Result = struct {
             error.OpenLimit,
             error.BitLimit,
             error.ReadLimit,
+            error.NodeLimit,
+            error.RecipeLimit,
             error.CodeLimit,
             error.DataLimit,
             error.HeaderLimit,
@@ -197,7 +199,7 @@ test "schedule search keeps an executable baseline when cut short or capped" {
     try t.expectEqual(v.work, r.baseline);
     var all = try find(a, x, .{});
     defer all.deinit();
-    try t.expect(all.complete and all.attempted == 12 and all.saved() >= 40);
+    try t.expect(all.complete and all.attempted == 20 and all.saved() >= 40);
     try t.expectError(error.InvalidDegree, find(a, x, .{ .actions = &.{ .compact, .{ .degree = .{ .degree = 3 } } } }));
     var q = try find(a, x, .{ .attempts = 0 });
     defer q.deinit();
@@ -205,4 +207,37 @@ test "schedule search keeps an executable baseline when cut short or capped" {
     var empty = try find(a, x, .{ .actions = &.{} });
     defer empty.deinit();
     try t.expect(empty.complete and empty.indices.len == 0);
+}
+
+test "schedule search propagates a forced bit through a signed chain" {
+    const a = t.allocator;
+    var s = try @import("factor_source.zig").compile(a, .{
+        .bits = 3,
+        .pins = &.{0},
+        .copies = 1,
+        .shifts = &.{ 0, 0, 0 },
+        .vertices = &.{
+            .{ .ids = &.{1}, .data = &.{ 0, 1 } },
+            .{ .ids = &.{ 1, 2 }, .data = &.{ 1, 0, 0, 1 } },
+            .{ .ids = &.{ 0, 2 }, .data = &.{ 1, -1, -1, 1 } },
+        },
+    }, .{});
+    defer s.deinit();
+    const x = chain.Input{ .layout = s.layout, .view = s.view };
+    var r = try find(a, x, .{ .actions = &.{.freeze} });
+    defer r.deinit();
+    try t.expect(r.complete and r.saved() > 0);
+    try t.expectEqualSlices(usize, &.{ 0, 0 }, r.indices);
+    try t.expectEqual(2, r.output.stats.frozen_bits);
+    try t.expectEqual(128, r.baseline);
+    try t.expectEqual(18, r.cost.total());
+    for ([_]u1{ 0, 1 }) |pin| {
+        var y = try r.output.replay(a, x, &.{pin}, 1 << 22);
+        defer y.deinit();
+        try t.expectEqual(1, y.kept.paths);
+        try t.expectEqual(if (pin == 0) @as(i8, -1) else 1, y.kept.value.signum());
+    }
+    var q = try find(a, x, .{ .actions = &.{.freeze}, .limits = .{ .freeze_work = 0 } });
+    defer q.deinit();
+    try t.expect(q.complete and q.infeasible == 2 and q.saved() == 0);
 }

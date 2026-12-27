@@ -82,6 +82,7 @@ import AtgCheck.LiftContraction
 import AtgCheck.TagRouteGaps
 import AtgCheck.ChainExecution
 import AtgCheck.ChainSearch
+import AtgCheck.ChainFreeze
 import AtgCheck.TwoBanks
 import AtgCheck.ColumnStable
 import AtgCheck.BinaryRows

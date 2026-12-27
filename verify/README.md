@@ -104,6 +104,7 @@ OpenAI’s [specification](vendor/openai/OAI/NumberTheory/HeckeWeil/Flats/Spec.l
 
 - [Zig source proofs](../docs/zig-semantics.md) compare parsed declarations with typed programs and prove their behavior in the modeled domains.
 - [ChainExecution](AtgCheck/ChainExecution.lean) composes local certificates and accounts for discarded terms at the level where they leave the computation.
+- [ChainFreeze](AtgCheck/ChainFreeze.lean) proves the restriction rule for forced coordinates. [ChainSearch](AtgCheck/ChainSearch.lean) counts RAM ticks on both banks and proves minimality over a list of candidates.
 - [TagRouteGaps](AtgCheck/TagRouteGaps.lean) relates physical histories with gaps to the active memory rows.
 - [FeedbackBridgeLoaded](AtgCheck/FeedbackBridgeLoaded.lean) proves execution and self-application under placement and decoding hypotheses.
 

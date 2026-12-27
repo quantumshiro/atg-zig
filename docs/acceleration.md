@@ -37,10 +37,12 @@ The underlying `Near` estimate has precision $r^5E$. Reducing it to $1000E$ leav
 
 | Goal | Interface |
 |---|---|
+| Search finite sequences by total RAM steps | [`factors.search.find`](chain.md#search-for-a-shorter-execution) |
 | Build a route and recover all bit positions | [`restore.compile`](ports.md) |
 | Combine products of weighted templates while accounting for cancellation | [`substitution.wide.evaluate`](substitution.md) |
 | Find and verify an approximation with a separately priced correction | [`certified.search` and `certified.compare`](finite-acceleration.md) |
 | Replay all weighted stages and check the two recovery equations | [`pipeline.runWide`](rail-replay.md) |
+| Run balanced workers on the controller's own program | [`controller.execution.self`](feedback.md) |
 | Run the finite self-description example | [`controller.run`](finite-acceleration.md) |
 
 [Verification scope](verification.md) · [Documentation](README.md)

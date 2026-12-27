@@ -93,6 +93,44 @@ fn schedule(a: A, w: *std.Io.Writer, split: chain.Output) !void {
     try w.print("theorem chain_work : cost corrected = {d} + {d} ∧ work corrected.2 = {d} := by decide +kernel\nend ChainSchedule\n", .{ y.work, z.work, z.work });
 }
 
+fn forced(a: A, w: *std.Io.Writer) !void {
+    var s = try source.compile(a, .{
+        .bits = 3,
+        .pins = &.{0},
+        .copies = 1,
+        .shifts = &.{ 0, 0, 0 },
+        .vertices = &.{
+            .{ .ids = &.{1}, .data = &.{ 0, 1 } },
+            .{ .ids = &.{ 1, 2 }, .data = &.{ 1, 0, 0, 1 } },
+            .{ .ids = &.{ 0, 2 }, .data = &.{ 1, -1, -1, 1 } },
+        },
+    }, .{});
+    defer s.deinit();
+    const x = Input{ .layout = s.layout, .view = s.view };
+    var p = try atg.factors.search.find(a, x, .{});
+    defer p.deinit();
+    try w.writeAll(
+        \\
+        \\namespace FrozenBits
+        \\open AtgCheck.Chain.Search
+        \\def sign (p q : Bool) : ℤ := if p == q then 1 else -1
+        \\def entry (p : Bool) := ([false,true].map fun x =>
+        \\  ([false,true].map fun y => if x && (x == y) then sign p y else 0).sum).sum
+        \\
+    );
+    try w.writeAll("def reduced : Plan := ");
+    try exportPlan(w, p.output);
+    try w.print("\ntheorem frozen_cost : cost reduced + {d} = {d} ∧ {d} = 2 := by decide +kernel\n", .{ p.saved(), p.baseline, p.output.stats.frozen_bits });
+    for ([_]u1{ 0, 1 }) |pin| {
+        var y = try p.output.replay(a, x, &.{pin}, 1 << 24);
+        defer y.deinit();
+        if (p.output.kept.buckets.len != 1 or p.output.kept.buckets[0].exponent != 0 or y.discarded.paths != 0) return error.InvalidShape;
+        const result = try p.output.kept.buckets[0].program.contract(a, &.{pin}, 1 << 24);
+        try w.print("theorem frozen_pin{d} : entry {} = ({d}) ∧ cost reduced = {d} ∧ {d} = 1 := by decide +kernel\n", .{ pin, pin == 1, result.value, y.kept.work + y.discarded.work, y.kept.paths });
+    }
+    try w.writeAll("end FrozenBits\n");
+}
+
 pub fn emit(a: A, w: *std.Io.Writer) !void {
     var s = try sample(a);
     defer s.deinit();
@@ -116,6 +154,7 @@ pub fn emit(a: A, w: *std.Io.Writer) !void {
     var result = try compile(a, x, &.{ .{ .substitute = sub }, .normalize }, .{});
     defer result.deinit();
     try schedule(a, w, result);
+    try forced(a, w);
 
     try w.writeAll(
         \\
