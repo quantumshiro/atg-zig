@@ -122,7 +122,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 13.1 p.57 | Tagged routing layer | [`routing.Route.init`](../src/routing.zig) | [`Settings.Good.length`](../verify/AtgCheck/TagRouteLength.lean) | Checks finite circuits. Lean bounds the length under the numerical hypotheses and local descent policy, with the rounding, unused catalyst and emergency charges included. |
+| Lemma 13.1 p.57 | Tagged routing layer | [`routing.Route.init`](../src/routing.zig) | [`Hardware.permutations`](../verify/AtgCheck/TagRouteControl.lean) | Checks finite routes. Under exclusion of the next flat, Lean constructs a common controller for all large heights, permutations and local digit choices, with a normalized length bound. |
 
 ## Section 14
 
