@@ -122,7 +122,7 @@ The runtime lookups `result` and `equation` return `null` for an unknown referen
 
 | Reference | Topic | Zig | Related Lean declaration | Scope |
 |---|---|---|---|---|
-| Lemma 13.1 p.57 | Tagged routing layer | [`routing.Route.init`](../src/routing.zig) | [`Display.split`](../verify/AtgCheck/TagRouteDecompose.lean) | Under exclusion of the next flat, Lean constructs uniform permutation controllers. It proves the signed expansion and truncation bounds for locally certified cuts and constructs a Section 14 layer from the resulting integral products. |
+| Lemma 13.1 p.57 | Tagged routing layer | [`tag_cpu.compileDelayed`](../src/tag_cpu.zig) | [`Display.split`](../verify/AtgCheck/TagRouteDecompose.lean) | Zig builds the delayed RAM sorter and memory scan. Under exclusion of the next flat, Lean constructs uniform permutation controllers and proves the expansion and truncation bounds for locally certified cuts. |
 
 ## Section 14
 
