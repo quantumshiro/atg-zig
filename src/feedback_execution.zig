@@ -216,6 +216,14 @@ test "one public term sums distinct old traces with equal pins, plus one identit
     try t.expectEqual(2, exact.stats.selectors);
     try t.expectEqual(12, exact.stats.assignments);
     try t.expectEqual(-1, exact.z[0].signum());
+    var projected = Limits{};
+    projected.workers.kernel = .{ .projected = .{} };
+    var compact = try self(a, h, model, projected);
+    defer compact.deinit();
+    try compact.verify(a, h, model, projected);
+    for (exact.z, compact.z) |x, y| try t.expect(try x.eql(a, y));
+    projected.workers.kernel.projected.bits = 0;
+    try t.expectError(error.ProgramTooLong, self(a, h, model, projected));
     bits[0] ^= 1;
     var other = try run(a, h, model, .{});
     defer other.deinit();

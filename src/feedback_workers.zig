@@ -8,6 +8,7 @@ const math = std.math;
 const pg = @import("program.zig");
 const jobs = @import("feedback_jobs.zig");
 const trace = @import("feedback_trace.zig");
+const decoder = @import("feedback_decoder.zig");
 const factor = @import("feedback_factor.zig");
 const schema = @import("feedback_schema.zig");
 const Check = factor.Check;
@@ -23,10 +24,16 @@ const Port = struct {
 pub const Kernel = union(enum) {
     ram: factor.Limits,
     tables,
+    projected: decoder.Limits,
     fn run(k: Kernel, a: A, ops: []const Check, x: factor.Input) !i8 {
         return switch (k) {
             .ram => |b| factor.execute(a, ops, x, b),
             .tables => factor.product(ops, x),
+            .projected => |b| blk: {
+                var p = try decoder.Program.compile(a, ops, b);
+                defer p.deinit();
+                break :blk p.run(x);
+            },
         };
     }
 };
@@ -39,6 +46,11 @@ pub const Limits = struct {
 
 const Worker = struct {
     checks: std.ArrayList(Check) = .empty,
+    local: ?decoder.Program = null,
+    fn deinit(w: *Worker, a: A) void {
+        if (w.local) |*code| code.deinit();
+        w.checks.deinit(a);
+    }
     fn require(w: *Worker, a: A, p: Port, q: Port) !void {
         if (p.worker != q.worker) return error.RemoteInstruction;
         try w.checks.append(a, .equal(p.slot, q.slot));
@@ -59,7 +71,7 @@ pub const Plan = struct {
         p.spec.deinit();
         p.assignment.deinit();
         p.routing.deinit();
-        for (p.workers) |*w| w.checks.deinit(p.allocator);
+        for (p.workers) |*w| w.deinit(p.allocator);
         p.allocator.free(p.workers);
         p.* = undefined;
     }
@@ -74,7 +86,7 @@ pub const Plan = struct {
         const workers = try a.alloc(Worker, h.layout.channels.factors);
         @memset(workers, .{});
         errdefer {
-            for (workers) |*w| w.checks.deinit(a);
+            for (workers) |*w| w.deinit(a);
             a.free(workers);
         }
         var p = Plan{ .allocator = a, .spec = spec, .assignment = allocation, .routing = routing, .workers = workers, .limits = b, .steps = 0 };
@@ -148,7 +160,9 @@ pub const Plan = struct {
             try p.workers[worker].checks.append(a, try .gate(g, inputs[0..g.arity]));
         }
         if (cursor != spec.packet_base) return error.InvalidAssignment;
-        for (p.workers) |w| {
+        for (p.workers) |*w| {
+            if (p.limits.kernel == .projected)
+                w.local = try decoder.Program.compile(a, w.checks.items, p.limits.kernel.projected);
             const cost = try factor.Work.measure(w.checks.items.len, 2 * l.axes * l.p, l.channels.per_factor, 0);
             if (p.limits.kernel == .ram) {
                 const b = p.limits.kernel.ram;
@@ -174,6 +188,13 @@ pub const Plan = struct {
         try p.assignment.verify(a, h.layout, q.spec.public(), b.jobs);
         try p.routing.verify(a, h, p.assignment);
         for (p.workers, q.workers) |x, y| {
+            if ((x.local == null) != (y.local == null)) return error.InvalidInstructions;
+            if (x.local) |left| {
+                const right = y.local.?;
+                if (!std.mem.eql(u1, left.code, right.code) or left.pins.len != right.pins.len or left.visits != right.visits)
+                    return error.InvalidInstructions;
+                for (left.pins, right.pins) |u, v| if (!std.meta.eql(u, v)) return error.InvalidInstructions;
+            }
             if (x.checks.items.len != y.checks.items.len) return error.InvalidInstructions;
             for (x.checks.items, y.checks.items) |s, t| if (!std.meta.eql(s, t)) return error.InvalidInstructions;
         }
@@ -216,7 +237,7 @@ pub const Plan = struct {
         var sign: i8 = 1;
         for (p.workers, 0..) |worker, i| {
             const x = factor.Input{ .rail = rails[i * size ..][0..size], .shared = shared[i * width ..][0..width] };
-            sign *= try p.limits.kernel.run(a, worker.checks.items, x);
+            sign *= if (worker.local) |code| try code.run(x) else try p.limits.kernel.run(a, worker.checks.items, x);
         }
         return sign;
     }

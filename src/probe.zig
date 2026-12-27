@@ -6,6 +6,10 @@ const math = std.math;
 const Allocator = std.mem.Allocator;
 pub const layout = @import("probe_plan.zig");
 pub const colors = @import("probe_colors.zig");
+pub const switches = @import("probe_switch.zig");
+test {
+    _ = switches;
+}
 pub const route = @import("probe_route.zig");
 pub const sampler = @import("probe_joins.zig");
 pub const pack = @import("probe_pack.zig");
