@@ -45,6 +45,37 @@ pub fn emit(a: std.mem.Allocator, w: *Writer) !void {
         \\  t.testBit (4*(word.testBit i).toNat + 2*(word.testBit j).toNat + (word.testBit k).toNat)
         \\
     );
+    var plan = try atg.controller.auto.Plan.compile(a, .{
+        .rails = 1,
+        .source = &.{ 0, 0 },
+        .settings = &.{},
+        .catalog = .{
+            .selectors = &.{.{ .word = .{ .length = 0, .value = 0 }, .exponent = 0 }},
+            .descriptors = &.{.{ .word = .{ .length = 0, .value = 0 }, .exponent = 0 }},
+            .width = 2,
+            .pins = &.{ .{ .source = 0 }, .{ .source = 1 } },
+        },
+        .graph = .{ .bits = 4, .pins = &.{ 0, 1, 2, 3 }, .gates = &.{ .equal(0, 2), .equal(1, 3) } },
+    }, .{});
+    defer plan.deinit();
+    if (plan.settings.len != 2) return error.InvalidSize;
+    for (plan.settings, [_][]const u8{ "termA", "termB" }) |setting, name| {
+        const task = setting.task;
+        if (task.bits != 4 or task.gates.len != 2 or setting.exponent != 0 or setting.key.old != 0) return error.InvalidGate;
+        var checks: [2]factor.Check = undefined;
+        for (task.gates, &checks) |g, *check| {
+            var fields: [3]factor.Ref = undefined;
+            for (fields[0..g.arity], g.ids[0..g.arity]) |*dst, pin| dst.* = .{ .rail = pin };
+            check.* = try factor.Check.gate(g, fields[0..g.arity]);
+        }
+        try tables(w, name, &checks, 4, 0);
+    }
+    try w.writeAll(
+        \\def covered (x : ℕ) := (run termA (2*x)).toNat + (run termB (2*x)).toNat
+        \\theorem cover_all : (List.range 16).all (fun x => covered x == (decide (x / 4 = x % 4)).toNat) = true := by decide
+        \\theorem cover_count : ((List.range 16).filter fun x => covered x = 1).length = 4 := by decide
+        \\
+    );
     var idx = try reports.Index.init(a, &.{ 0, 0, 0 }, &.{0}, 0, .{});
     defer idx.deinit();
     var guards: [4]factor.Check = undefined;

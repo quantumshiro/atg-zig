@@ -8,6 +8,8 @@ The conditional argument in Sections 10–15 uses a single set of routing parame
 | How much does the descent cost? | A uniform bound of $e h^\epsilon$ including switches, a common precision bound and a strict correction saving, assuming the local construction. | The [chosen board](platform.md#a-ram-board-at-every-large-scale) realizes the physical calls for a coefficient function. Joint compilation still needs a detectable correction and a cost bound for computing the coefficients. |
 | How does the controller run on itself? | Compilation from signed local rules, correctness for every source word, then the exact identity $Z=I+F$ on the program itself. | The [report tests](platform.md#three-pin-tests-for-retained-settings) fit a physical worker for the binary catalog. Retained settings still need a correct graph digit test, allocator integration and a common schedule. |
 
+The [finite Zig construction](second-pass.md) selects a board and checks the controller on a supplied graph. The large-scale hypotheses in the table remain separate.
+
 ## From tags to switches
 
 `tags[out]` gives the input index. `destination(in)` goes in the inverse direction. The example sends input 3 to output 0.

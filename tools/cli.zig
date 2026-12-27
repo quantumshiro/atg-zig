@@ -10,16 +10,20 @@ const help =
     \\
     \\  price      Compute planar prices and an optional cut rank.
     \\  compress   Search and verify an exact contraction. Up to 16 bits.
+    \\  plan       Inspect settings and resource requirements before replay.
+    \\  self       Generate all retained settings and replay self-application.
     \\  digit      Compile a retained digit and run it on the signed RAM.
     \\
     \\Use - to read JSON from stdin. Output is JSON. Inputs must fit in 2 MiB.
     \\Examples: atg price examples/json/triangle.json
     \\          atg compress examples/json/wire.json
     \\          atg digit examples/json/digit.json
+    \\          atg plan examples/json/self.json
+    \\          atg self examples/json/self.json
     \\
 ;
 
-const Command = enum { price, compress, digit };
+const Command = enum { price, compress, digit, plan, self };
 
 fn explain(err: anyerror) []const u8 {
     return switch (err) {
@@ -37,7 +41,8 @@ fn explain(err: anyerror) []const u8 {
         error.InvalidShape => "Check dimensions, pin counts and the length of each table.",
         error.OutsideWindow => "Use a shift from -30E inclusive to 20E exclusive, where E is half the rail bit count.",
         error.CliLimit => "This input exceeds the CLI size limits. See docs/cli.md for the library API.",
-        error.WorkerLimit, error.GraphLimit, error.TruthLimit, error.PairLimit, error.ObservationLimit, error.OperationBudgetExceeded, error.PinBudgetExceeded => "The computation exceeded its budget. Try a smaller input or adjust the limits in the library.",
+        error.PinBudgetExceeded, error.ReceiptLimit, error.AssignmentLimit => "Use atg plan with the same input to check the required pins, receipts and assignments.",
+        error.CellLimit, error.GateLimit, error.CandidateLimit, error.SettingLimit, error.WorkerLimit, error.GraphLimit, error.TruthLimit, error.PairLimit, error.ObservationLimit, error.OperationBudgetExceeded => "The computation exceeded its budget. Try a smaller input or adjust the limits in the library.",
         error.Overflow => "A value is outside the supported numeric range.",
         else => "See docs/cli.md for input formats and limits.",
     };
@@ -99,6 +104,24 @@ const Program = struct {
     }
 };
 
+const Self = struct {
+    graph: Program,
+    selectors: []const i64,
+    descriptors: []const i64,
+    side_width: usize,
+    pins: []const ctl.side.Pin,
+    axes: usize,
+};
+
+fn catalog(a: A, d: anytype) !ctl.side.Catalog {
+    return .{
+        .selectors = try Digit.labels(a, d.selectors),
+        .descriptors = try Digit.labels(a, d.descriptors),
+        .pins = d.pins,
+        .width = d.side_width,
+    };
+}
+
 const Digit = struct {
     graph: Program,
     selectors: []const i64,
@@ -147,10 +170,41 @@ fn calculate(gpa: A, command: Command, raw: []const u8) ![]u8 {
             try result.verify(gpa, program);
             return json(gpa, .{ .verified = true, .operations_before = result.before, .operations_after = result.after, .trials = result.trials, .exponent = result.step.exponent, .program = try Program.view(result.step.program, a) });
         },
+        .plan, .self => {
+            const d = try parse(Self, a, raw);
+            var generated = try ctl.auto.Plan.compileFor(gpa, .{
+                .rails = d.axes,
+                .graph = try d.graph.make(a),
+                .catalog = try catalog(a, d),
+            }, .{});
+            defer generated.deinit();
+            if (command == .plan) {
+                const b = ctl.auto.RunLimits{};
+                const estimate = try generated.estimate(gpa, b.execution);
+                return json(gpa, .{
+                    .settings = generated.settings.len,
+                    .compilation = generated.stats,
+                    .estimate = estimate,
+                    .limits = .{ .pins = b.pins, .receipts = b.execution.receipts, .assignments = b.execution.assignments },
+                    .within_limits = .{ .pins = estimate.layout.channels.per_factor <= b.pins, .receipts = estimate.receipts <= b.execution.receipts, .assignments = estimate.assignments <= b.execution.assignments },
+                });
+            }
+            var run_report = try generated.checked(gpa, .{});
+            defer run_report.deinit();
+            const result = run_report.result;
+            return json(gpa, .{
+                .identity_verified = true,
+                .settings = generated.settings.len,
+                .compilation = generated.stats,
+                .layout = run_report.layout,
+                .execution = result.stats,
+                .comparison = result.comparison.stats,
+            });
+        },
         .digit => {
             const d = try parse(Digit, a, raw);
             if (d.rails.len == 0 or d.rails.len % 2 != 0) return error.InvalidShape;
-            const model = ctl.model.Model{ .rails = d.rails.len / 2, .source = d.source, .graph = try d.graph.make(a), .settings = &.{}, .catalog = .{ .selectors = try Digit.labels(a, d.selectors), .descriptors = try Digit.labels(a, d.descriptors), .pins = d.pins, .width = d.side_width } };
+            const model = ctl.model.Model{ .rails = d.rails.len / 2, .source = d.source, .graph = try d.graph.make(a), .settings = &.{}, .catalog = try catalog(a, d) };
             var worker = try ctl.digit.Worker.compile(gpa, model, d.setting, .{});
             defer worker.deinit();
             const answer = try worker.execute(gpa, d.pair, d.source, d.rails, .{});

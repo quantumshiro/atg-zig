@@ -405,14 +405,14 @@ const Edge = struct {
 const Builder = struct {
     a: A,
     gates: std.ArrayList(Check) = .empty,
-    idx: Index,
+    depth: usize,
     truth: Truth,
     limits: Limits,
     stride: usize,
 
     fn work(b: Builder, n: usize) !factor.Work {
-        const count = try math.add(usize, n, b.idx.depth + 3);
-        const w = try factor.Work.measure(count, b.truth.rails, b.idx.width(), n);
+        const count = try math.add(usize, n, b.depth + 3);
+        const w = try factor.Work.measure(count, b.truth.rails, 2 * b.depth + 1, n);
         if (w.steps > b.limits.worker.steps or w.words > b.limits.worker.words) return error.WorkerLimit;
         return w;
     }
@@ -441,7 +441,7 @@ const Builder = struct {
         return (try b.conjunction(left.flip(), right.flip())).flip();
     }
 
-    fn rail(b: *Builder, values: []const u1, level: usize) anyerror!Edge {
+    fn rail(b: *Builder, values: []const u1, level: usize) error{ WorkerLimit, Overflow, OutOfMemory }!Edge {
         if (values.len == 1) return .{ .invert = values[0] == 1 };
         const mid = values.len / 2;
         const low = try b.rail(values[0..mid], level + 1);
@@ -452,7 +452,7 @@ const Builder = struct {
 
     // Once the encoding has forked, its remaining data bits are the
     // ordinary big-endian binary suffix of the rank.
-    fn suffix(b: *Builder, start: usize, count: usize, level: usize) anyerror!Edge {
+    fn suffix(b: *Builder, start: usize, count: usize, level: usize) error{ WorkerLimit, Overflow, OutOfMemory }!Edge {
         if (count == 1) return b.rail(b.truth.values[start * b.stride ..][0..b.stride], 0);
         const mid = count / 2;
         const low = try b.suffix(start, mid, level + 1);
@@ -463,11 +463,11 @@ const Builder = struct {
     // The first 1 in the count contributes a full binary subtree.
     // Only ranks above it still wait for a fork. Skip invalid words
     // because the mandatory guard prefix already rejects them.
-    fn live(b: *Builder, start: usize, count: usize) anyerror!Edge {
+    fn live(b: *Builder, start: usize, count: usize) error{ WorkerLimit, Overflow, OutOfMemory }!Edge {
         if (count == 0) return .{};
         const shift = math.log2_int(usize, count);
         const full = @as(usize, 1) << shift;
-        const level = b.idx.depth - 1 - shift;
+        const level = b.depth - 1 - shift;
         const high = try b.suffix(start, full, level + 1);
         if (count == full) return high;
         const low = try b.live(start + full, count - full);
@@ -490,7 +490,7 @@ pub const Circuit = struct {
     pub fn compile(a: A, idx: Index, truth: Truth, limits: Limits) !Circuit {
         const stride = try truth.stride(idx);
         if (truth.values.len > limits.observations) return error.ObservationLimit;
-        var b = Builder{ .a = a, .idx = idx, .truth = truth, .stride = stride, .limits = limits };
+        var b = Builder{ .a = a, .depth = idx.depth, .truth = truth, .stride = stride, .limits = limits };
         defer b.gates.deinit(a);
         _ = try b.work(0);
         const last = try b.live(0, idx.matches.len);
@@ -584,4 +584,18 @@ test "report circuit obeys measured limits and handles a constant with no traces
     defer one.deinit();
     try t.expectEqual(0, one.private);
     try t.expectEqual(1, try one.execute(a, &.{}, &word, .{}));
+}
+
+/// Lower an ordinary truth table without report guards. All pins are
+/// external inputs. The last check selects the result of the tree.
+/// The caller frees the returned slice.
+pub fn boolean(a: A, truth: Truth, limits: Limits) ![]Check {
+    if (truth.rails >= @bitSizeOf(usize) or truth.values.len != @as(usize, 1) << @intCast(truth.rails))
+        return error.InvalidShape;
+    if (truth.values.len > limits.observations) return error.ObservationLimit;
+    var b = Builder{ .a = a, .depth = 0, .truth = truth, .stride = truth.values.len, .limits = limits };
+    defer b.gates.deinit(a);
+    const last = try b.rail(truth.values, 0);
+    try b.gates.append(a, try Check.init(&.{last.field}, &.{ last.eval(0), last.eval(1) }));
+    return b.gates.toOwnedSlice(a);
 }

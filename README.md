@@ -11,6 +11,8 @@ With Zig 0.16.0, run a calculation from the repository root. The JSON commands a
 | Compute a triangle's weight and cut rank | `zig build cli -- price examples/json/triangle.json` |
 | Find and verify a smaller circuit | `zig build cli -- compress examples/json/wire.json` |
 | Compile and run a digit on a signed RAM | `zig build worker` |
+| Estimate a controller's resource needs | `zig build cli -- plan examples/json/self.json` |
+| [Build a board and check self-application](docs/second-pass.md) | `zig build cli -- self examples/json/self.json` |
 | Run the quick checks | `zig build smoke` |
 
 [JSON input guide](docs/cli.md) · [Standalone Zig project](examples/client) · [API reference setup](docs/getting-started.md#browse-the-api)

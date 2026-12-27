@@ -16,6 +16,7 @@ pub const decoder = @import("feedback_decoder.zig");
 pub const factor = @import("feedback_factor.zig");
 pub const reports = @import("feedback_report.zig");
 pub const digit = @import("feedback_digit.zig");
+pub const auto = @import("feedback_auto.zig");
 pub const schema = @import("feedback_schema.zig");
 pub const workers = @import("feedback_workers.zig");
 pub const model = @import("feedback_plan.zig");

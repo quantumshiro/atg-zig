@@ -4,6 +4,8 @@
 def alter(body, mutant):
     tests = {}
     for header, old, new in (
+        ("theorem cover_all :", "x / 4", "x / 3"),
+        ("theorem cover_count :", "length = 4", "length = 5"),
         ("theorem packet_count :", "length = 3", "length = 4"),
         ("theorem packet_exact :", " = true", " = false"),
         ("theorem report_row_1 :", " = true", " = false"),

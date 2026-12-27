@@ -9,6 +9,8 @@
 | `Platform.Sources` | One `Machine` per eligible starting graph, with a single initial compression and a local transition for each enabled height | A coherent sequence of signed stages, the discarded tensor restrictions, cumulative gate and bit bounds, and `Platform.Supply` |
 | `Platform.Targets` | One `Dispatch.Second` for each stored successor satisfying `Fits` | The reduction for all short exteriors, worker assignments, tape permutations, a bounded interpreter and `Platform.Install` |
 
+For a runnable [finite second pass](second-pass.md), Zig generates the settings and the board together. [PlatformCover](../verify/AtgCheck/PlatformCover.lean) proves the exact sum and cost of the disjoint three-pin checks. Its cost can grow exponentially in the number of relevant bits.
+
 ## Witnesses in the OpenAI model
 
 [Acceleration.compile](../verify/AtgCheck/PlatformWitness.lean) takes $k\ge 2$ and `Mesh.Gap (k+1) g`. It provides a compiler at all sufficiently large OpenAI scales in the nested order $M,R_0,R,dS$. `cofinal` gives a scale with $dS$ above any requested minimum. The proof uses the intermediate construction lemmas directly. It never invokes the final flat theorem to eliminate the gap.

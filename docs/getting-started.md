@@ -10,6 +10,7 @@ Run commands from the project root.
 |---|---|
 | Run all [JSON examples](cli.md) and quick checks | `zig build smoke` |
 | Run the [digit worker](report-worker.md) | `zig build worker` |
+| [Plan the controller](second-pass.md) before replay | `zig build cli -- plan examples/json/self.json` |
 | Run the demo | `zig build demo` |
 | Run the Zig tests | `zig build test --summary all` |
 | Test with optimizations and safety checks | `zig build test -Doptimize=ReleaseSafe` |

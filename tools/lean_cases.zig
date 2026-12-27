@@ -151,6 +151,13 @@ pub fn main(init: std.process.Init) !void {
         \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.position
         \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.borrow
         \\#print axioms AtgCheck.Feedback.Bridge.Dyadic.Signed.extract
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.complete
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.size
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.count
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.score
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.exact
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.absolute
+        \\#print axioms AtgCheck.Feedback.Bridge.BitTask.Cover.disjoint
         \\
     );
     try w.writeAll("#audit_atg\n");

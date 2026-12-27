@@ -7,6 +7,8 @@ Run these commands from the checkout with Zig 0.16.0. The CLI uses the public Zi
 | `zig build cli -- price examples/json/triangle.json` | Weight 1.5 and cut rank 2 |
 | `zig build cli -- compress examples/json/wire.json` | Verified output, with the contraction bound reduced from 28 to 4 |
 | `zig build cli -- digit examples/json/digit.json` | Value 1 from a worker that checks its intermediate bits |
+| `zig build cli -- plan examples/json/self.json` | 16 pins, two receipts and 12 assignments |
+| `zig build cli -- self examples/json/self.json` | Successful identity check on the controller's own image |
 
 Build once for scripts and run the executable directly. Each success writes one JSON object to stdout. An error writes a diagnostic to stderr and returns a nonzero exit code. A dash reads stdin. The input limit is 2 MiB.
 
@@ -60,10 +62,19 @@ For $E$ axes the retained interval is $-30E\le\text{shift}<20E$. The report reje
 
 [The worker API](report-worker.md) lets you reuse the compiled checks for different pairs, coordinates and source values.
 
+## Plan and verify a controller
+
+Both commands take the [same input](../examples/json/self.json). Supply the graph, selectors, descriptors, side_width and pins from the digit format. Replace source, rails, pair and setting with a positive integer `axes`. The graph must expose exactly twice that number of rail bits followed by the side pins. Source indices refer to the controller's 256-bit image.
+
+1. Run `plan` first. It generates all nonzero retained settings and sizes the tape. Check the three flags under `within_limits`. A false value identifies a budget that would stop replay.
+2. Run `self` for physical execution. It checks the counts against the plan, compares the compressed graph and replays the RAM. Inspect `identity_verified` and `execution.self_applied`.
+
+See [finite second pass](second-pass.md) for an explanation of each count, a Zig example and the scope of the verification.
+
 ## Limits and troubleshooting
 
 The CLI accepts up to 256 points, 1,024 labels and 16 program bits with at most 512 gates. Compression defaults to 12 output pins, eight search orders and a contraction bound of one million operations. The digit compiler separately limits the graph, truth table, pairs, search and worker. A limit error gives no conclusion about whether a smaller implementation exists. Use [the Zig API](getting-started.md#use-atg-zig-in-another-project) to set budgets for a larger problem.
 
-Run `zig build smoke` to check the three examples and error handling. For the independent Lean checks see [verification](../verify/README.md).
+Run `zig build smoke` to check all five commands and error handling. For the independent Lean checks see [verification](../verify/README.md).
 
 [Documentation](README.md) · [Project overview](../README.md)

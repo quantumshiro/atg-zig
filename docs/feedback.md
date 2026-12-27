@@ -8,6 +8,8 @@ $$
 
 The contradiction in the paper requires **both** this identity and a strict spectral saving with the prescribed errors. A finite example can demonstrate the identity alone.
 
+To start with a graph and generate all the retained settings, see the [finite second pass](second-pass.md). It includes a resource estimate and a full replay.
+
 For a standalone graph with a known old exponent, [compile one retained digit](report-worker.md). The example uses the same checks for multiple source words.
 
 ## Run one rail
