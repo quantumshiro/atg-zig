@@ -20,22 +20,18 @@ structure Sample (y : Display u.Input frame.Index (V n) (D n)) where
   same : ∀ p x, y.graph p x = value (p.2.1 ∘ pins)
 
 namespace Sample
-def display (u : Board frame (b.controller n) ((h n)^2) (T n))
-    (d size : ℕ) (pins : Fin 3 → Fin ((h n)^2)) (value : Word 3 → ℤ) :
-    Display u.Input frame.Index (V n) d :=
+def wordDisplay (u : Board frame (b.controller n) ((h n)^2) (T n))
+    (d size : ℕ) (value : Word ((h n)^2) → ℤ) : Display u.Input frame.Index (V n) d :=
   Platform.Rig.scalar size (V n) d fun i _ =>
-    if i.2.2 = (fun _ => false) then value (i.2.1 ∘ pins) else 0
+    if i.2.2 = (fun _ => false) then value i.2.1 else 0
 
-def build (u : Board frame (b.controller n) ((h n)^2) (T n))
-    (D : ℕ → ℕ) (size : ℕ) (pins : Fin 3 → Fin ((h n)^2)) (value : Word 3 → ℤ) :
-    Sample (D:=D) (u:=u) (display u (D n) size pins value) where
-  pins := pins
-  value := value
-  same p x := by
-    let f := display u (D n) size pins value
+theorem wordValue (u : Board frame (b.controller n) ((h n)^2) (T n))
+    (d size : ℕ) (value : Word ((h n)^2) → ℤ) (p x) :
+    (Display.graph (u:=u) (wordDisplay u d size value) p x) = value p.2.1 := by
+    let f := wordDisplay u d size value
     let empty : Word (16*(b.controller n).limit) := fun _ => false
     have term (w : Word (16*(b.controller n).limit)) : f.contribution p w x =
-        if w = empty then value (p.2.1 ∘ pins) else 0 := by
+        if w = empty then value p.2.1 else 0 := by
       have h := (f.integer p.2.2 (p.1.routed p.2.1 w) (p.1.perm x)).choose_spec
       apply Int.cast_injective (α:=ℝ)
       refine h.symm.trans ?_
@@ -47,7 +43,7 @@ def build (u : Board frame (b.controller n) ((h n)^2) (T n))
           exact congrFun e j
         · rintro rfl
           rfl
-      change ((if w ∘ p.1.transfer = empty then value (p.2.1 ∘ pins) else 0:ℤ):ℝ) = _
+      change ((if w ∘ p.1.transfer = empty then value p.2.1 else 0:ℤ):ℝ) = _
       by_cases e : w = empty
       · rw [if_pos (iff.mpr e),if_pos e]
       · rw [if_neg (mt iff.mp e),if_neg e]
@@ -62,6 +58,18 @@ def build (u : Board frame (b.controller n) ((h n)^2) (T n))
       refine (@Finset.mem_filter (Word p.1.tape.size) p.1.tape.valid
         (fun w => Classical.propDecidable _) _ _).mpr ?_
       exact ⟨mem_univ _,fun _ => rfl,fun _ _ _ => rfl⟩
+
+def display (u : Board frame (b.controller n) ((h n)^2) (T n))
+    (d size : ℕ) (pins : Fin 3 → Fin ((h n)^2)) (value : Word 3 → ℤ) :
+    Display u.Input frame.Index (V n) d :=
+  wordDisplay u d size (fun q => value (q ∘ pins))
+
+def build (u : Board frame (b.controller n) ((h n)^2) (T n))
+    (D : ℕ → ℕ) (size : ℕ) (pins : Fin 3 → Fin ((h n)^2)) (value : Word 3 → ℤ) :
+    Sample (D:=D) (u:=u) (display u (D n) size pins value) where
+  pins := pins
+  value := value
+  same := wordValue u (D n) size (fun q => value (q ∘ pins))
 
 variable (s : Sample (D:=D) y) (adm : b.Admits n)
   (k : (binary y adm).Kept (b.E n))

@@ -2,7 +2,7 @@
 
 [`Platform.from_gap`](../verify/AtgCheck/PlatformCompile.lean) chooses one routing kit using the squared cube gap. Given the local data below, it constructs `Supply` and `Install` on the same board, obtains a compressed successor in that board's archive and proves the [size, price and self-application bounds](pipeline.md#accounting-across-heights). The theorem fixes the scale threshold before quantifying over platforms.
 
-**Two different models are involved.** [The OpenAI compiler](#witnesses-in-the-openai-model) produces both stages from the gap for its own worker and graph types. On the [chosen RAM board](#a-ram-board-at-every-large-scale), Lean proves both stages for [stored three-bit functions](#a-common-board-for-stored-three-bit-functions) and identifies a necessary correction for joint compilation starting from the boot network. Both constructions use classical choice. They give no Zig runtime bound for finding witnesses.
+**Two different models are involved.** [The OpenAI compiler](#witnesses-in-the-openai-model) produces both stages from the gap for its own worker and graph types. On the [chosen RAM board](#a-ram-board-at-every-large-scale), Lean proves both stages for [Boolean functions of the source](#a-common-board-for-boolean-functions-of-the-source) and identifies a necessary correction for joint compilation starting from the boot network. Both constructions use classical choice. They give no Zig runtime bound for finding witnesses.
 
 | Lean input | What it must contain | What Lean constructs |
 |---|---|---|
@@ -32,23 +32,28 @@ The same board admits two different readings of a stored digit $d$. Every digit 
 | [Rig.store](../verify/AtgCheck/PlatformImage.lean) | $d$ | Sources and Supply hold. The rounded boot graph precludes Targets. |
 | [Rig.lifted](../verify/AtgCheck/PlatformCut.lean) | $2^{V^4+2z}d$ with $z=20E$ | Targets holds. Every term vanishes in the second reduction, leaving only the physical identity branch. |
 
-### A common board for stored three-bit functions
+### A common board for Boolean functions of the source
 
 [Setting the input bits](../examples/json/parity.json) lets you try the simplest case. Run `zig build cli -- eval examples/json/parity.json`. The source word `[1,0,0]` has odd parity, so the retained digit is one. With `[1,1,0]` it is zero.
 
-[Rig.sampled_from_gap](../verify/AtgCheck/PlatformCompatible.lean) chooses the kit, clock, pass count and board under the gap hypothesis. At every sufficiently large scale it gives [Rig.together](../verify/AtgCheck/PlatformSampleCalls.lean) for the same archive. Every stored state fits, has a physical machine at all enabled heights, and admits an installation. The first machine preserves the stored state. The second pass uses a real retained branch.
+[Rig.predicates_from_gap](../verify/AtgCheck/PlatformCompatible.lean) chooses the kit, clock, pass count and board under the gap hypothesis. At every sufficiently large scale it applies [Rig.together](../verify/AtgCheck/PlatformSampleCalls.lean) for the same archive. Every stored state fits, has a physical machine at all enabled heights, and admits an installation. The first machine preserves the stored state. The second pass uses a real retained branch.
 
-A stored state picks three source positions and a Boolean truth table. Its coefficient equals the table value when the incoming tape is all zero and vanishes elsewhere. The graph sums over all valid tapes. Any permutation sends the zero tape to itself, and no other tape can map to zero. Thus exactly one tape can contribute. [Sample.build](../verify/AtgCheck/PlatformSample.lean) proves this for every output, source and coordinate, including the output after loading the firmware. [Rig.retained](../verify/AtgCheck/PlatformSampled.lean) shows that the old exponent zero and output exponent zero recover the truth table. The source machine uses a single coefficient path.
+A stored state is any Boolean function of the $d=h^2$ source bits. Its coefficient equals the table value when the incoming tape is all zero and vanishes elsewhere. The coefficient is independent of the rail coordinate and firmware. The graph sums over all valid tapes. Any permutation sends the zero tape to itself, and no other tape can map to zero. Thus exactly one tape can contribute. [Sample.wordValue](../verify/AtgCheck/PlatformSample.lean) proves this for every output, source and coordinate, including the output after loading the firmware.
+
+There are two compilation methods.
+
+- [Rig.truth](../verify/AtgCheck/PlatformWordBoard.lean) accepts any Boolean function of the source. For each old exponent, [Source.expand](../verify/AtgCheck/PlatformWord.lean) creates one public setting for each accepting word. A setting uses $d$ unary comparisons. Exactly one matches on an accepting input and all give zero otherwise. The empty function has no accepting words. [Source.recipe](../verify/AtgCheck/PlatformWordRecipe.lean) reserves $d$ additional header bits. The catalog can have $2^d$ entries for a single exponent. Its generation time and full storage are outside the local execution bound.
+- [Rig.sampled](../verify/AtgCheck/PlatformSampled.lean) uses one three-pin test per retained binary digit when only three source positions matter. [Rig.retained](../verify/AtgCheck/PlatformSampled.lean) shows that the old exponent zero and output exponent zero recover the truth table. The source machine for the full predicate archive uses a single coefficient path.
 
 | Construction | Verified guarantee |
 |---|---|
 | [Loopback.table](../verify/AtgCheck/PlatformLoopback.lean) and [route](../verify/AtgCheck/PlatformLoopRoutes.lean) | Each worker keeps its original rail intervals and has one reporting job. A local message of length $l$ per worker gives exactly $L=T l$ active bits. Every load coordinate is balanced. |
 | [Dispatch.cluster](../verify/AtgCheck/PlatformOutlet.lean) | On any allocated tape, if $T r$ bits fit, some worker can read $r$ distinct bits. Contiguous addresses are unnecessary. |
-| [Panel.fields](../verify/AtgCheck/PlatformPanel.lean) and [charge](../verify/AtgCheck/PlatformCharge.lean) | The report checks run on that worker. Each padding bit is tested by its own worker. With one digit gate there are at most $L+2$ tables, costing at most $412(L+2)$ instructions plus the fixed interpreter overhead. |
+| [Panel.fields](../verify/AtgCheck/PlatformPanel.lean) and [charge](../verify/AtgCheck/PlatformCharge.lean) | The report checks run on that worker. Each padding bit is tested by its own worker. For $2r+1$ report bits with $r+2$ report tests and at most $r+1$ job tests, [Plan.pay](../verify/AtgCheck/PlatformLoopCode.lean) bounds the total by $L+2$ tables, costing at most $412(L+2)$ instructions plus the fixed interpreter overhead. |
 | [Loopback.caps](../verify/AtgCheck/PlatformLoopBounds.lean) and [fits](../verify/AtgCheck/PlatformLoopPlan.lean) | A conservative bill of $412(L+2)$ for each reporting job fits the table caps and per-worker bounds under slow descriptor growth. Each selector uses the same allocation. |
 | [Plan.install](../verify/AtgCheck/PlatformLoopRun.lean) | Combine the identity branch, report checks and digit gate into one controller. Each selector has one schedule for all source words. The installation yields the exact self-application identity. |
 
-**Scope.** The proof gives `Platform.Install` by selecting an assignment and verifying it. The stronger `Platform.Targets` interface asks for tests for every admissible assignment of the layout. The local machine takes an existing stored state (`some s`). Extending `Platform.Sources` to the initial network (`none`) would require turning its outputs into suitable states with the prescribed correction. These two obligations remain open. The Zig parity example checks the resulting small graph directly. It does not search for the scale threshold or the routing kit.
+**Scope.** The proof gives `Platform.Install` by selecting an assignment and verifying it. The stronger `Platform.Targets` interface asks for tests for every admissible assignment of the layout. The local machine takes an existing stored state (`some s`). Extending `Platform.Sources` to the initial network (`none`) would require turning its outputs into suitable states with the prescribed correction. These two obligations remain open. The Zig parity example uses word comparisons on the three relevant pins. Changing `lowering` to `cover` uses a single three-pin gate. It does not search for the scale threshold or the routing kit.
 
 ### What the first pass pays for
 
@@ -112,7 +117,7 @@ For a bounded catalog and slow descriptor growth, [report_budget](../verify/AtgC
 
 For the dyadic binary catalog, [Socket.generated](../verify/AtgCheck/PlatformMount.lean) constructs a physical output for every setting. Each job has zero free graph bits. [Socket.place](../verify/AtgCheck/PlatformSocket.lean) extends the map from one worker's bucket to the first copy of the tape to a permutation. Every report and padding bit is readable on that worker for any source. The [capacity proof](../verify/AtgCheck/PlatformSocketSize.lean) includes all padding and one additional three-pin table for the digit. Across $T$ workers, the conservative command bound for a single setting is at most $B$.
 
-The direct output reserves space for a digit test. The [stored three-bit construction](#a-common-board-for-stored-three-bit-functions) uses the allocator, generates that test and shares the schedule across all sources. For general graphs, the cost of computing the accepted digit remains open. The identity branch has its own ROM requirement, discussed below.
+The direct output reserves space for a digit test. The [source predicate construction](#a-common-board-for-boolean-functions-of-the-source) uses the allocator, generates that test and shares the schedule across all sources. For general graphs, the cost of computing the accepted digit remains open. The identity branch has its own ROM requirement, discussed below.
 
 ## Why the platform matters
 

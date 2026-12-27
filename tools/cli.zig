@@ -40,6 +40,7 @@ fn explain(err: anyerror) []const u8 {
         error.MissingSource => "The eval command needs a source array. See examples/json/parity.json.",
         error.UnexpectedSource => "Use eval to supply source bits. The self and plan commands use the controller image.",
         error.InvalidFrame => "Use a positive number of axes and expose two rail bits per axis.",
+        error.InvalidEnumTag => "Select cover, words or tree for lowering.",
         error.InvalidSource => "A source pin must refer to a position in source.",
         error.InvalidGate => "Use up to three ids and exactly 2^arity entries from -1, 0, 1.",
         error.InvalidDimension => "Every label dimension must be positive.",
@@ -118,6 +119,7 @@ const Self = struct {
     pins: []const ctl.side.Pin,
     axes: usize,
     coordinate: usize = 0,
+    lowering: ctl.auto.Lowering = .cover,
     source: ?[]const u1 = null,
 
     fn compile(d: Self, gpa: A, a: A, command: Command) !ctl.auto.Plan {
@@ -131,10 +133,10 @@ const Self = struct {
                 .catalog = input.catalog,
                 .settings = &.{},
                 .source = d.source orelse return error.MissingSource,
-            }, .{});
+            }, .{ .lowering = d.lowering });
         }
         if (d.source != null) return error.UnexpectedSource;
-        return ctl.auto.Plan.compileFor(gpa, input, .{});
+        return ctl.auto.Plan.compileFor(gpa, input, .{ .lowering = d.lowering });
     }
 
     fn entry(d: Self, result: ctl.model.Result) Entry {
@@ -219,6 +221,7 @@ fn calculate(gpa: A, command: Command, raw: []const u8) ![]u8 {
                 try result.verify(gpa, try generated.model(source), .{});
                 return json(gpa, .{
                     .comparison_verified = true,
+                    .lowering = @tagName(d.lowering),
                     .settings = generated.settings.len,
                     .entry = d.entry(result),
                     .compilation = generated.stats,
@@ -229,6 +232,7 @@ fn calculate(gpa: A, command: Command, raw: []const u8) ![]u8 {
                 const b = ctl.auto.RunLimits{};
                 const estimate = try generated.estimate(gpa, b.execution);
                 return json(gpa, .{
+                    .lowering = @tagName(d.lowering),
                     .settings = generated.settings.len,
                     .compilation = generated.stats,
                     .estimate = estimate,
@@ -244,6 +248,7 @@ fn calculate(gpa: A, command: Command, raw: []const u8) ![]u8 {
                 .entry = d.entry(result.comparison),
                 .identity = @as(u1, @intFromBool(ctl.diagonal(d.coordinate, d.axes))),
                 .z = result.z[d.coordinate].digits.items,
+                .lowering = @tagName(d.lowering),
                 .settings = generated.settings.len,
                 .compilation = generated.stats,
                 .layout = run_report.layout,

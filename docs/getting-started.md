@@ -38,9 +38,18 @@ The [example client](../examples/client) has its own build and dependency manife
 
 ~~~sh
 (cd examples/client && zig build run)
+(cd examples/client && zig build self -Doptimize=ReleaseSafe)
 ~~~
 
-Expect `weight=1.50 cut_rank=2 operations=28->4`. To use the client in a separate directory, change the dependency path to the location of this library.
+The first command prints `weight=1.50 cut_rank=2 operations=28->4`. The [controller client](../examples/client/controller.zig) prints `settings=2 pins=16 assignments=12 identity_verified=true`.
+
+To fetch the public repository, run the following command in a Zig project with a dependency manifest. Commit the generated URL and package hash to keep a reproducible version. Then proceed to step 2.
+
+~~~sh
+zig fetch --save=atg git+https://github.com/quantumshiro/atg-zig.git
+~~~
+
+For a local checkout, start with step 1.
 
 1. Add `.atg = .{ .path = "../atg-zig" }` to `.dependencies` in your project’s `build.zig.zon`. Adjust the relative path to match your checkout.
 2. In `build.zig`, register the module after defining the executable `exe`. Use the same `target` and `optimize` settings as your executable.

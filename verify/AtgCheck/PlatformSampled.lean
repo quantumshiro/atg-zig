@@ -70,7 +70,7 @@ variable {D}
 def run (p : Dispatch.Loopback.Plan b D n) (ready : Ready b n) (s : Samples n) :
     Installation (D:=D) (board:=board b n v unit) b n ((sampled v unit D).archive.graph s) :=
   p.install (base b n v unit) (seats b n) (chip v unit ready)
-    (show 824*per b n + 12 ≤ rom b n from Nat.le_add_right ..) ready.time (signal v unit D s)
+    (show 824*per b n + 12 ≤ rom b n from Nat.le_add_right ..) ready.time (p.fromSample (signal v unit D s))
 
 theorem installation {r : Series.Rate} {c : Config r} (align : c.A = b.A)
     (margin : r.ε < c.A) (slow : Slow J (fun n => D n)) (z : ℕ) :

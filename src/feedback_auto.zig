@@ -12,11 +12,20 @@ const jobs = @import("feedback_jobs.zig");
 const side = @import("feedback_side.zig");
 const pg = @import("program.zig");
 
+pub const Lowering = enum {
+    /// Prefix comparisons and one truth table on up to three pins.
+    cover,
+    /// One public setting per satisfying word on essential pins.
+    words,
+    /// One setting per retained column, with internal witness bits.
+    tree,
+};
+
 pub const Limits = struct {
     input: digit.Limits = .{},
     /// A cover avoids hidden-variable enumeration. A tree can save
     /// public settings at the expense of internal witness bits.
-    lowering: enum { cover, tree } = .cover,
+    lowering: Lowering = .cover,
     /// Counts all exponent/shift candidates, including zero columns.
     candidates: usize = 4096,
     /// Total graph entries inspected while constructing digit tables.
@@ -252,6 +261,7 @@ pub const Plan = struct {
                     const truth = @import("feedback_report.zig").Truth{ .rails = input.graph.pins.len, .values = row };
                     const programs = switch (limits.lowering) {
                         .cover => try lower.cover(a, mem, truth, limits.settings - setting_list.items.len, limits.gates - stats.gates),
+                        .words => try lower.words(a, mem, truth, limits.settings - setting_list.items.len, limits.gates - stats.gates),
                         .tree => tree: {
                             const single = try mem.alloc(pg.Program, 1);
                             single[0] = try lower.build(a, mem, truth, limits.input.report, limits.gates - stats.gates);

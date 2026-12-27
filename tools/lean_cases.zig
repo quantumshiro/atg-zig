@@ -184,7 +184,18 @@ pub fn main(init: std.process.Init) !void {
         \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.localMachine
         \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.together
         \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.compatible
-        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.sampled_from_gap
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.predicates_from_gap
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.card
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.exact
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.count
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.score
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.expand
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.recipe
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Source.ready
+        \\#print axioms AtgCheck.Feedback.Bridge.Dispatch.Sample.wordValue
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.correct
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.execute
+        \\#print axioms AtgCheck.Feedback.Bridge.Platform.Rig.installed
         \\
     );
     try w.writeAll("#audit_atg\n");

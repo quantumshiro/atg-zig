@@ -48,7 +48,7 @@ Look for `kept 1/4 terms`. The example keeps one term and records the other thre
 ## Open problems
 
 - **General compression.** Construct the [necessary correction](docs/platform.md#why-the-two-passes-cannot-be-combined-here) and bound the evaluation cost of each compressed coefficient.
-- **Uniform controllers.** Extend the [common board for stored three-bit functions](docs/platform.md#a-common-board-for-stored-three-bit-functions) to arbitrary starting networks and prove the local tests work for every admissible placement.
+- **Uniform controllers.** Extend the [common board for Boolean functions of the source](docs/platform.md#a-common-board-for-boolean-functions-of-the-source) to arbitrary starting networks and prove the local tests work for every admissible placement.
 - **Proof coverage.** Extend the [Zig source proofs](docs/zig-semantics.md) to the circuit compiler, rounding and memory operations.
 
 The library does not guarantee a speedup for every input. See [verification scope and open problems](docs/verification.md) for the assumptions behind Theorem 9.1.

@@ -132,6 +132,16 @@ test "lower four-variable Boolean tables with shared inputs and unique private a
 /// suffix has at most three arguments. Distinct prefixes cannot both
 /// contribute, so the sum preserves the Boolean value and multiplicity.
 pub fn cover(a: A, mem: A, truth: reports.Truth, limit: usize, gates: usize) ![]const pg.Program {
+    return partition(a, mem, truth, limit, gates, 3);
+}
+
+/// One conjunction of unary gates per accepting word on the relevant
+/// pins. Constant one has one empty conjunction. Zero has none.
+pub fn words(a: A, mem: A, truth: reports.Truth, limit: usize, gates: usize) ![]const pg.Program {
+    return partition(a, mem, truth, limit, gates, 0);
+}
+
+fn partition(a: A, mem: A, truth: reports.Truth, limit: usize, gates: usize, comptime tail: u2) ![]const pg.Program {
     const n = truth.rails;
     if (n >= @bitSizeOf(usize) or truth.values.len != @as(usize, 1) << @intCast(n)) return error.InvalidShape;
     var active: [@bitSizeOf(usize)]usize = undefined;
@@ -145,7 +155,8 @@ pub fn cover(a: A, mem: A, truth: reports.Truth, limit: usize, gates: usize) ![]
             break;
         }
     }
-    const prefix = used -| 3;
+    const prefix = used -| tail;
+    const gate_count = prefix + @as(usize, @intFromBool(tail != 0));
     const pins = try mem.alloc(usize, n);
     for (pins, 0..) |*p, i| p.* = i;
     var list: std.ArrayList(pg.Program) = .empty;
@@ -161,11 +172,11 @@ pub fn cover(a: A, mem: A, truth: reports.Truth, limit: usize, gates: usize) ![]
         }
         if (std.mem.indexOfScalar(i8, table[0..suffix], 1) == null) continue;
         if (list.items.len >= limit) return error.SettingLimit;
-        if (list.items.len >= gates / (prefix + 1)) return error.GateLimit;
-        const row = try mem.alloc(pg.Gate, prefix + 1);
+        if (gate_count != 0 and list.items.len >= gates / gate_count) return error.GateLimit;
+        const row = try mem.alloc(pg.Gate, gate_count);
         for (row[0..prefix], 0..) |*g, k|
             g.* = .pin(active[k], @truncate(i >> @intCast(prefix - 1 - k)));
-        row[prefix] = try pg.Gate.init(active[prefix..used], table[0..suffix]);
+        if (tail != 0) row[prefix] = try pg.Gate.init(active[prefix..used], table[0..suffix]);
         try list.append(a, .{ .bits = n, .pins = pins, .gates = row });
     }
     return try mem.dupe(pg.Program, list.items);
@@ -188,4 +199,31 @@ test "disjoint cover preserves each truth value and ignores inactive coordinates
         for (&sum, z.data) |*x, v| x.* += v;
     }
     for (sum, data) |x, v| try t.expectEqual(@as(i128, v), x);
+}
+
+test "word matching handles constant tables, cap boundaries and source parity" {
+    const t = std.testing;
+    const a = t.allocator;
+    var arena = std.heap.ArenaAllocator.init(a);
+    defer arena.deinit();
+    const mem = arena.allocator();
+    const empty = try words(a, mem, .{ .rails = 0, .values = &.{0} }, 0, 0);
+    try t.expectEqual(0, empty.len);
+    const unit = try words(a, mem, .{ .rails = 0, .values = &.{1} }, 1, 0);
+    try t.expectEqual(1, unit.len);
+    try t.expectEqual(0, unit[0].gates.len);
+    const parity = reports.Truth{ .rails = 3, .values = &.{ 0, 1, 1, 0, 1, 0, 0, 1 } };
+    try t.expectError(error.SettingLimit, words(a, mem, parity, 3, 12));
+    try t.expectError(error.GateLimit, words(a, mem, parity, 4, 11));
+    const settings = try words(a, mem, parity, 4, 12);
+    try t.expectEqual(4, settings.len);
+    var sums = [_]i128{0} ** 8;
+    for (settings) |p| {
+        try t.expectEqual(3, p.gates.len);
+        for (p.gates) |g| try t.expectEqual(1, g.arity);
+        var r = try p.contract(a, true);
+        defer r.deinit();
+        for (r.data, &sums) |x, *out| out.* += x;
+    }
+    for (sums, parity.values) |v, bit| try t.expectEqual(@as(i128, bit), v);
 }

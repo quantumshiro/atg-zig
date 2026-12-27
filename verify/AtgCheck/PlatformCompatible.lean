@@ -1,7 +1,7 @@
 import AtgCheck.PlatformSampleCalls
 
 /-! Select the kit using the squared cube gap. The worker assignment
-and all local machines here concern the same stored sample archive. -/
+and all local machines here concern the same archive of source predicates. -/
 noncomputable section
 namespace AtgCheck.Feedback.Bridge.Platform.Rig
 open OAI.NumberTheory.Transcendence TensorRate TensorRate.Copy
@@ -14,7 +14,7 @@ variable (b : Budget) [NeZero b.k] {W l : ℕ} [NeZero l] {P : Params} {K : Kit 
 
 def Compatible (hw : 13 ≤ (rate b).κ*W) (g : Geometry) (C : ClockFor K)
     (L H m j z n : ℕ) : Prop :=
-  let a := sampled (axes b n) (norm b n) (fun _ => 0)
+  let a := truth (axes b n) (norm b n) (fun _ => 0)
   let c := config b hw
   Ready b n ∧ c.Valid n ∧ Covers C (rate b).κ L H m n ∧
     a.Install c j z ∧ ∀ s, a.Fits c j z (some s) ∧
@@ -39,7 +39,7 @@ theorem compatible (hw : 13 ≤ (rate b).κ*W) (g : Geometry) (C : ClockFor K)
   exact ⟨ready,valid,routed,h (axes b n) (norm b n) j⟩
 
 omit [NeZero l] in
-theorem sampled_from_gap {bits : ℕ} (gap : AtgCheck.Mesh.Gap (b.k+1) bits)
+theorem predicates_from_gap {bits : ℕ} (gap : AtgCheck.Mesh.Gap (b.k+1) bits)
     (p₀ : ℚ) (hp : 1 < p₀) (minW : ℕ) (g : Geometry) (z : ℕ) :
     ∃ (W : ℕ) (hw : 13 ≤ (rate b).κ*W), minW ≤ W ∧
       ∀ᶠ M : ℕ in atTop, ∃ P : Params,

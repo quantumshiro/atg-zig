@@ -6,5 +6,5 @@
     .dependencies = .{
         .atg = .{ .path = "../.." },
     },
-    .paths = .{ "build.zig", "build.zig.zon", "main.zig" },
+    .paths = .{ "build.zig", "build.zig.zon", "main.zig", "controller.zig" },
 }

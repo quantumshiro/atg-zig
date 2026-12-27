@@ -139,25 +139,48 @@ pub fn emit(a: std.mem.Allocator, w: *Writer) !void {
 // Here we evaluate the resulting Boolean graph for each source word.
 fn parity(a: std.mem.Allocator, w: *Writer) !void {
     const label = atg.controller.side.Label{ .word = .{ .length = 0, .value = 0 }, .exponent = 0 };
-    var p = try atg.controller.auto.Plan.compile(a, .{
+    const input = atg.controller.model.Model{
         .rails = 1,
         .source = &.{ 0, 0, 0 },
         .settings = &.{},
         .catalog = .{ .selectors = &.{label}, .descriptors = &.{label}, .width = 3, .pins = &.{ .{ .source = 0 }, .{ .source = 1 }, .{ .source = 2 } } },
         .graph = .{ .bits = 5, .pins = &.{ 0, 1, 2, 3, 4 }, .gates = &.{try atg.program.Gate.init(&.{ 2, 3, 4 }, &.{ 0, 1, 1, 0, 1, 0, 0, 1 })} },
-    }, .{});
+    };
+    var p = try atg.controller.auto.Plan.compile(a, input, .{});
     defer p.deinit();
+    var rows = try atg.controller.auto.Plan.compile(a, input, .{ .lowering = .words });
+    defer rows.deinit();
+    if (rows.settings.len != 4) return error.InvalidGate;
+    for (rows.settings, [_][]const u8{ "oddA", "oddB", "oddC", "oddD" }) |setting, name| {
+        if (setting.task.gates.len != 3 or setting.exponent != 0 or setting.key.old != 0) return error.InvalidGate;
+        var ops: [3]factor.Check = undefined;
+        for (&ops, setting.task.gates) |*op, pin| {
+            if (pin.arity != 1) return error.InvalidGate;
+            op.* = try factor.Check.gate(pin, &.{.{ .rail = pin.ids[0] }});
+        }
+        try tables(w, name, &ops, 5, 0);
+    }
+
     if (p.settings.len != 1 or p.settings[0].task.gates.len != 1 or p.settings[0].exponent != 0) return error.InvalidGate;
     const g = p.settings[0].task.gates[0];
     if (g.arity != 3) return error.InvalidGate;
     var fields: [3]factor.Ref = undefined;
     for (&fields, g.ids) |*dst, pin| dst.* = .{ .rail = pin };
     try tables(w, "parityGate", &.{try factor.Check.gate(g, &fields)}, 5, 0);
+    try w.writeAll(
+        \\def wordSum (x : ℕ) := ([oddA,oddB,oddC,oddD].map (fun g => (run g x).toNat)).sum
+        \\theorem words_match : (List.range 32).all (fun x => wordSum (2*x) == (run parityGate (2*x)).toNat) = true := by decide
+        \\
+    );
     for (0..8) |x| {
         const src = [_]u1{ @truncate(x >> 2), @truncate(x >> 1), @truncate(x) };
         var r = try p.evaluate(a, &src, .{});
         defer r.deinit();
         try r.verify(a, try p.model(&src), .{});
+        var expanded = try rows.evaluate(a, &src, .{});
+        defer expanded.deinit();
+        try expanded.verify(a, try rows.model(&src), .{});
+        for (r.reduced, expanded.reduced) |lhs, rhs| if (!try lhs.eql(a, rhs)) return error.InvalidReport;
         const expected = @popCount(x) % 2;
         var value = try atg.wide.Sum.fromAtom(a, .{ .m = expected, .exp = 0 });
         defer value.deinit(a);

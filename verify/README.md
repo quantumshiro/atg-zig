@@ -92,7 +92,7 @@ These are mathematical statements. General lemmas apply when their hypotheses ho
 
 ## Controller verification
 
-[Rig.sampled_from_gap](AtgCheck/PlatformCompatible.lean) constructs the [common board for stored three-bit functions](../docs/platform.md#a-common-board-for-stored-three-bit-functions). [Rig.together](AtgCheck/PlatformSampleCalls.lean) combines the physical stages with installation for every stored sample. [PlatformCover](AtgCheck/PlatformCover.lean) proves that summing disjoint three-pin settings recovers a visible predicate. The [Zig generator](../tools/report_cases.zig) exports the two four-input settings, the parity gate and signed RAM traces. Lean checks the 16 cover inputs and all eight parity inputs. The negative suite includes altered parity and cover assertions.
+[Rig.predicates_from_gap](AtgCheck/PlatformCompatible.lean) constructs the [common board for Boolean functions of the source](../docs/platform.md#a-common-board-for-boolean-functions-of-the-source). [Rig.together](AtgCheck/PlatformSampleCalls.lean) combines the physical stages with installation for every stored Boolean function of the source. [PlatformCover](AtgCheck/PlatformCover.lean) proves that summing disjoint three-pin settings recovers a visible predicate. The [Zig generator](../tools/report_cases.zig) exports the two four-input settings, the parity gate and signed RAM traces. Lean checks the 16 cover inputs, all eight parity inputs and agreement between the unary and ternary implementations on all 32 source and rail combinations. The negative suite includes altered parity and cover assertions.
 
 ## Integrated examples
 

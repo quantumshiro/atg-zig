@@ -1,5 +1,6 @@
 {
   "axes": 1,
+  "lowering": "words",
   "graph": {
     "bits": 5,
     "pins": [0, 1, 2, 3, 4],

@@ -1,4 +1,4 @@
-import AtgCheck.PlatformSampled
+import AtgCheck.PlatformWordBoard
 
 /-! The same stored state has a launch, a physical invocation at every
 enabled height, and an installation. This construction starts with a
@@ -14,19 +14,19 @@ open AtgCheck.TagRoute.Hardware
 open scoped Classical
 
 variable {b : Budget} {n k : ℕ} (v : Fin (b.E n) → Euc.Space k)
-  (unit : ∀ j, ‖v j‖ = 1) {r : Rate} {c : Config r} (s : Samples n)
+  (unit : ∀ j, ‖v j‖ = 1) {r : Rate} {c : Config r} (s : Predicate n)
 
 def bit (p : (board b n v unit).Input) (_ : Point (b.E n)) (_ : Unit) : ℤ :=
-  if p.2.2 = (fun _ => false) then (s.2 (p.2.1 ∘ s.1)).toNat else 0
+  if p.2.2 = (fun _ => false) then (s p.2.1).toNat else 0
 
 theorem binary (p y i) : bit v unit s p y i = 0 ∨ bit v unit s p y i = 1 := by
   unfold bit
   split
-  · cases s.2 (p.2.1 ∘ s.1) <;> simp
+  · cases s p.2.1 <;> simp
   · exact Or.inl rfl
 
 theorem eval (D : ℕ → ℕ) (p y) :
-    (sampled v unit D).archive.program.value (some s) p y = (bit v unit s p y ():ℝ) :=
+    (truth v unit D).archive.program.value (some s) p y = (bit v unit s p y ():ℝ) :=
   value (2*b.E n+digits b n) (V n) (D n) (fun p y => bit v unit s p y ()) p y
 
 theorem stable (p y) :
@@ -64,7 +64,7 @@ variable {W l : ℕ} [NeZero k] [NeZero l] {P : Params} {K : Kit P k W l}
   (C : ClockFor K) (L H m : ℕ)
 
 def localMachine (D : ℕ → ℕ) :
-    Machine (sampled v unit D) c g a rails (some s) C L H m where
+    Machine (truth v unit D) c g a rails (some s) C L H m where
   State _ := Unit
   value _ _ := TagRoute.Call.Center.signal (par:=c.params rails 0 le_rfl) (bit v unit s)
   cost i _ := used c n (2*b.E n+digits b n) i
@@ -93,14 +93,14 @@ theorem together {D : ℕ → ℕ} (align : c.A = b.A) (margin : r.ε < c.A)
     (small : r.κ ≤ 1) (positive : 0 < c.C) (price : ∀ᶠ n in atTop, 2 ≤ c.hardware n)
     (slow : Slow J (fun n => D n)) (z : ℕ) :
     ∀ᶠ n in atTop, ∀ (v : Fin (b.E n) → Euc.Space k) (unit : ∀ j, ‖v j‖ = 1) j,
-      (sampled v unit D).Install c j z ∧
-        ∀ s, (sampled v unit D).Fits c j z (some s) ∧
+      (truth v unit D).Install c j z ∧
+        ∀ s, (truth v unit D).Fits c j z (some s) ∧
           ∀ (a : c.Valid n) (rails : Rails c.A n (b.E n)),
-            Nonempty (Machine (sampled v unit D) c g a rails (some s) C L H m) := by
-  filter_upwards [installation (k:=k) (b:=b) (c:=c) align margin slow z,
+            Nonempty (Machine (truth v unit D) c g a rails (some s) C L H m) := by
+  filter_upwards [installed (k:=k) (b:=b) (c:=c) align margin slow z,
     room (k:=k) c align small positive price] with n installed r v unit j
-  obtain ⟨target,admit⟩ := installed v unit j
-  exact ⟨target,fun s => ⟨admit s,fun a rails =>
+  obtain ⟨target,eligible⟩ := installed v unit j
+  exact ⟨target,fun s => ⟨eligible s,fun a rails =>
     ⟨localMachine v unit s r g a rails C L H m D⟩⟩⟩
 
 end AtgCheck.Feedback.Bridge.Platform.Rig

@@ -7,7 +7,7 @@ Run these commands from the checkout with Zig 0.16.0. The CLI uses the public Zi
 | `zig build cli -- price examples/json/triangle.json` | Weight 1.5 and cut rank 2 |
 | `zig build cli -- compress examples/json/wire.json` | Verified output, with the contraction bound reduced from 28 to 4 |
 | `zig build cli -- digit examples/json/digit.json` | Value 1 from a worker that checks its intermediate bits |
-| `zig build cli -- eval examples/json/parity.json` | One retained term with value 1 and zero errors |
+| `zig build cli -- eval examples/json/parity.json` | Four settings, value 1 and zero errors |
 | `zig build cli -- plan examples/json/self.json` | 16 pins, two receipts and 12 assignments |
 | `zig build cli -- self examples/json/self.json` | Successful identity check on the controller's own image |
 
@@ -79,6 +79,18 @@ Both commands take the [same input](../examples/json/self.json). Supply the grap
 2. Run `self` for physical execution. It checks the counts against the plan, compares the compressed graph and replays the RAM. Inspect `identity_verified` and `execution.self_applied`. At the selected coordinate the value of `z` equals `identity` plus `entry.reduced`. The example selects coordinate 2, where the retained contribution is one.
 
 See [finite second pass](second-pass.md) for an explanation of each count, a Zig example and the scope of the verification.
+
+## Choose a compilation method
+
+Set the optional `lowering` field in the JSON input for `plan`, `self` or `eval`. Changing the method can affect counts and runtime. The compiler skips zero columns and shares identical tables.
+
+| Method | How a retained digit is represented |
+|---|---|
+| `cover` | Default. Fix a prefix of the relevant pins and use one final table on up to three pins. |
+| `words` | Compare every relevant bit for each accepting word. Each setting contains only unary gates. |
+| `tree` | Use one public setting with internal witness bits when needed. Check `plan` for the assignment count before running. |
+
+In [parity.json](../examples/json/parity.json), `words` emits four settings with three gates each. Change it to `cover` to obtain the same value from one three-input gate. The Zig modes drop irrelevant pins. The [general Lean construction](platform.md#a-common-board-for-boolean-functions-of-the-source) uses the entire source word.
 
 ## Limits and troubleshooting
 
